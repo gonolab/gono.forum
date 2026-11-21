@@ -73,12 +73,25 @@ async fn mysql_baseline_has_position_keys_and_bounded_read_paths() {
             .all(|thread| thread.posts.is_empty() && thread.body.iter().all(String::is_empty))
     );
     // Two single-table queries for the thread count and the current page, plus one `IN` query for the thumbnails by
-    // this page's thread IDs (`gonof_forum_thread_image`).
-    let (thumbnails, list_queries): (Vec<_>, Vec<_>) = application_records(&profile, 3)
+    // this page's thread IDs (`gonof_forum_thread_image`) and one for the recent posters by the ranges of the page's
+    // threads' latest floors on the post primary key (docs/queries.md, "List posters").
+    let (extra, list_queries): (Vec<_>, Vec<_>) = application_records(&profile, 4)
+        .into_iter()
+        .partition(|record| {
+            record.sql.contains("gonof_forum_thread_image")
+                || record.sql.contains("FROM gonof_forum_post p")
+        });
+    let (thumbnails, posters): (Vec<_>, Vec<_>) = extra
         .into_iter()
         .partition(|record| record.sql.contains("gonof_forum_thread_image"));
     assert_eq!(thumbnails.len(), 1, "thumbnails add exactly one query");
     assert!(thumbnails[0].sql.contains("ti.tid IN ("));
+    assert_eq!(posters.len(), 1, "the posters add exactly one query");
+    assert!(posters[0].sql.contains("(p.tid=? AND p.position>?) OR"));
+    assert!(
+        !posters[0].sql.contains("message"),
+        "the posters read no post bodies"
+    );
     for query in &list_queries {
         let sql = query.sql.to_ascii_lowercase();
         assert!(
