@@ -96,6 +96,15 @@
           {% include "partials/tip_summary.html" %}
         </div>
       </div>
+      {#- Optional thread summary after the opening post, hidden unless a skin shows it (docs/skins.md, "Optional elements"): who began the thread and when, its last reply, and the reply and view counts as number and word. It repeats the head's counts, which a stylesheet that shows it may hide; a reply posted with HTMX updates its reply count out of band. #}
+      <div class="thread-summary" data-optional>
+        <div class="thread-summary__item thread-summary__created"><span class="thread-summary__label">{{ p.t.topic_summary_created() }}</span><span class="thread-summary__who">{% let avatar = opening_avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{% if thread.author_deleted %}{{ p.t.common_deleted_user() }}{% else %}{{ thread.author }}{% endif %}</span></span><time class="thread-summary__time" datetime="{{ crate::clock::iso(thread.created as i64) }}">{{ thread.created_time }}</time></div>
+        {%- if let Some(last) = summary_last %}
+        <div class="thread-summary__item thread-summary__last"><span class="thread-summary__label">{{ p.t.topic_summary_last_reply() }}</span><span class="thread-summary__who">{% let avatar = last.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ last.name }}</span></span><time class="thread-summary__time" datetime="{{ last.at }}">{{ last.time }}</time></div>
+        {%- endif %}
+        <div class="thread-summary__item thread-summary__replies" id="thread-summary-replies"><span class="stat">{{ p.t.topic_summary_replies(p.stat_value(thread.reply_count), p.stat_label(p.t.topic_summary_replies_label(thread.reply_count)))|safe }}</span></div>
+        <div class="thread-summary__item thread-summary__views"><span class="stat">{{ p.t.topic_summary_views(p.stat_value(thread.views), p.stat_label(p.t.topic_summary_views_label(thread.views)))|safe }}</span></div>
+      </div>
     </article>
 
     {# Re-rendered alone after an HTMX reply; the reply form swaps #topic-replies (outerHTML). data-read-through is the floor this page counts as read up to, for site.js after a swap (docs/skins.md, "Unread"); data-last-position the thread's highest floor, for the timeline and progress modules after a swap (docs/skins.md, "Behavior modules"). #}
@@ -301,8 +310,9 @@
         {%- endif %}
       </section>
       {%- if is_fragment %}
-      {# Out-of-band copies for the count in the thread header and the activity card (#activity-card, rendered with hx-swap-oob in the fragment); only in the fragment, so ids stay unique on the full page. #}
+      {# Out-of-band copies for the count in the thread header, the thread summary's count and the activity card (#activity-card, rendered with hx-swap-oob in the fragment); only in the fragment, so ids stay unique on the full page. #}
       <span class="thread-stats__count" id="topic-reply-count" hx-swap-oob="true">{{ p.t.topic_reply_count(thread.reply_count) }}</span>
+      <div class="thread-summary__item thread-summary__replies" id="thread-summary-replies" hx-swap-oob="true"><span class="stat">{{ p.t.topic_summary_replies(p.stat_value(thread.reply_count), p.stat_label(p.t.topic_summary_replies_label(thread.reply_count)))|safe }}</span></div>
       {{ activity_html|safe }}
       {%- endif %}
     </section>

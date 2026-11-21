@@ -413,6 +413,35 @@ async fn thread_profile_and_directory_hooks_are_present() {
     assert!(thread.contains(&format!(
         "<article class=\"thread\" data-board=\"{showcase}\" aria-labelledby=\"thread-title\">"
     )));
+    // The optional thread summary after the opening post: its start and last reply, each with a <time>, and the counts
+    // as number and word.
+    let summary = &thread[thread
+        .find("<div class=\"thread-summary\" data-optional>")
+        .expect("the summary")..];
+    let summary = &summary[..summary.find("</article>").unwrap()];
+    assert!(
+        summary.contains("<span class=\"thread-summary__label\">Created</span>"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("<span class=\"sr-only\" translate=\"no\">southwind</span>"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("<span class=\"thread-summary__label\">Last reply</span>"),
+        "{summary}"
+    );
+    assert_eq!(
+        summary
+            .matches("<time class=\"thread-summary__time\" datetime=\"")
+            .count(),
+        2,
+        "{summary}"
+    );
+    assert!(summary.contains(
+        "<div class=\"thread-summary__item thread-summary__replies\" id=\"thread-summary-replies\"><span class=\"stat\"><span class=\"stat__value\">78</span> <span class=\"stat__label\">replies</span></span></div>"
+    ), "{summary}");
+    assert!(summary.contains("<div class=\"thread-summary__item thread-summary__views\"><span class=\"stat\"><span class=\"stat__value\">"), "{summary}");
     // The optional board badge opens the head's tags; a child board's thread names the child board.
     assert!(thread.contains(
         "<p class=\"thread-head__tags\">\n          <span class=\"thread-head__board\" data-optional><a class=\"board-chip\" href=\"/showcase\">Showcase</a></span>"

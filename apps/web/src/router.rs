@@ -2449,6 +2449,31 @@ impl TopicPermissions {
     }
 }
 
+/// The thread summary's last reply: who wrote it, from the thread row's copies, and when.
+struct SummaryLast {
+    avatar: AvatarView,
+    name: String,
+    time: String,
+    at: String,
+}
+
+impl SummaryLast {
+    /// The thread's last reply, `None` while it has none.
+    fn of(thread: &Thread) -> Option<Self> {
+        if thread.reply_count == 0 || thread.last_reply_pid.is_none() {
+            return None;
+        }
+        let name = content::copies::shown_name(thread.last_reply_author.clone());
+        let at = i64::try_from(thread.updated).unwrap_or(i64::MAX);
+        Some(Self {
+            avatar: list_avatar(thread.last_reply_uid, &name),
+            name,
+            time: crate::clock::short_datetime(at, &crate::clock::current()),
+            at: crate::clock::iso(at),
+        })
+    }
+}
+
 #[derive(Template)]
 #[template(path = "topic/detail.html", blocks = ["reply_fragment"])]
 struct TopicTemplate<'a> {
@@ -2462,6 +2487,8 @@ struct TopicTemplate<'a> {
     opening_html: String,
     activity_html: String,
     opening_avatar: AvatarView,
+    /// The last reply in the optional thread summary (docs/skins.md, "Optional elements"); `None` without replies.
+    summary_last: Option<SummaryLast>,
     opening_level: Option<crate::growth::Level>,
     opening_badge: Option<crate::directory::Badge>,
     opening_honors: Vec<crate::honors::HonorBadge>,
@@ -3217,6 +3244,7 @@ async fn topic_response(
             thread.authorid.filter(|_| !thread.author_deleted),
             &thread.author,
         ),
+        summary_last: SummaryLast::of(thread),
         opening_level: author_level(state, thread.authorid, thread.author_deleted, growth),
         opening_badge: author_badge(thread.authorid, thread.author_deleted, &badges),
         opening_honors: author_honors(thread.authorid, thread.author_deleted, &honors),

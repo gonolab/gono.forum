@@ -7,6 +7,16 @@ topic-members-only = 仅会员
 topic-move = 移动主题
 topic-reply-count = { $count } 回复
 topic-view-count = { $count } 浏览
+topic-summary-created = 创建于
+topic-summary-last-reply = 最后回复
+topic-summary-replies-label = { $count ->
+   *[other] 回复
+}
+topic-summary-replies = { $value_html } { $label_html }
+topic-summary-views-label = { $count ->
+   *[other] 浏览
+}
+topic-summary-views = { $value_html } { $label_html }
 topic-author = 作者
 topic-quote = 引用
 topic-opening-permalink = 首帖永久链接

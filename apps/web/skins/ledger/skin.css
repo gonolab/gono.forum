@@ -704,6 +704,84 @@ html:not([data-composer-dock="open"]) .reply-box,
   padding-inline: 0;
 }
 
+/* The optional thread summary (docs/skins.md, "Optional elements") under the opening post, lined up with its text:
+   who began it and its last reply, each under a small label, then the replies and views as a number over its word.
+   It replaces the counts under the title. */
+.thread-stats__count,
+.thread-stats__views {
+  display: none;
+}
+
+.thread-stats__tools {
+  margin-inline-start: 0;
+}
+
+.thread-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 32px;
+  padding-block: 10px 14px;
+  padding-inline: 62px 0;
+  border-block-start: 1px solid var(--line);
+}
+
+.thread-summary__created,
+.thread-summary__last {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "label label"
+    "who time";
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.thread-summary__label {
+  grid-area: label;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.thread-summary__who {
+  grid-area: who;
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.thread-summary__who > .avatar {
+  inline-size: 100%;
+  block-size: 100%;
+  font-size: 8px;
+}
+
+.thread-summary__time {
+  grid-area: time;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.thread-summary .stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.thread-summary .stat__value {
+  color: var(--accent);
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.thread-summary .stat__label {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .spotlight,
 .replies-head,
 .replies-pane__pager,
@@ -964,6 +1042,11 @@ html:not([data-composer-dock="open"]) .reply-box {
 
   .rows--topics .row-meta__time {
     font-size: 13px;
+  }
+
+  .thread-summary {
+    gap: 10px 24px;
+    padding-inline: 0;
   }
 
   .floor:not(.floor--sub) {

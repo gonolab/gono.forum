@@ -28,6 +28,27 @@ topic-view-count =
         [one] { $count } view
        *[other] { $count } views
     }
+# The optional thread summary after the opening post, which some skins show: who began the thread and when, who
+# wrote its last reply and when, and its reply and view counts.
+topic-summary-created = Created
+topic-summary-last-reply = Last reply
+# The word of the summary's reply count; $count only picks the plural form.
+topic-summary-replies-label =
+    { $count ->
+        [one] reply
+       *[other] replies
+    }
+# The summary's reply count: $value_html is the number and $label_html the word (topic-summary-replies-label), each
+# in its own element so that skins can put the number above the word. Put them in your language's order.
+topic-summary-replies = { $value_html } { $label_html }
+# The word of the summary's view count; $count only picks the plural form.
+topic-summary-views-label =
+    { $count ->
+        [one] view
+       *[other] views
+    }
+# The summary's view count, built like topic-summary-replies; approximate (docs/queries.md, "Views").
+topic-summary-views = { $value_html } { $label_html }
 # The badge next to the thread author's name on the opening post.
 topic-author = Author
 topic-quote = Quote
