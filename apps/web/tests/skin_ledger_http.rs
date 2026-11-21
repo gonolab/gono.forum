@@ -104,8 +104,10 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         "{}",
         html_tag(&thread.body)
     );
+    // Thread pages show only the timeline beside the posts.
     let aside = part(&thread.body, "<aside class=\"layout__aside\"", "</aside>");
-    has_blocks(aside, &["me-thread", "outline"]);
+    has_blocks(aside, &["outline"]);
+    assert_eq!(aside.matches("data-block=\"").count(), 1, "{aside}");
     assert!(
         aside.contains("block--thread-outline block--timeline"),
         "{aside}"
