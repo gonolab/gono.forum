@@ -279,6 +279,40 @@ html:not([data-composer-dock="open"]) .reply-box,
   border-inline-start: 0;
 }
 
+/* The optional column heads (docs/skins.md, "Optional elements") over the rows' columns: the topic, then replies,
+   views and activity above their numbers; the poster column has no head. */
+.rows-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 64px 64px 104px;
+  grid-template-areas: "topic . replies views activity";
+  align-items: center;
+  padding-block: 10px;
+  padding-inline: 8px;
+  border-block-end: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.rows-head__topic {
+  grid-area: topic;
+}
+
+.rows-head__replies {
+  grid-area: replies;
+  text-align: center;
+}
+
+.rows-head__views {
+  grid-area: views;
+  text-align: center;
+}
+
+.rows-head__activity {
+  grid-area: activity;
+  text-align: end;
+}
+
 /* Topic rows (docs/skins.md, "List rows"): the pin and lock icons and the title, with the page links at the end of
    that line, over the board badge and the labels; then the poster, replies, views and activity as columns. The
    body, headline, labels and meta line give their items to the row's grid, which places them in reading order, so
@@ -393,8 +427,9 @@ html:not([data-composer-dock="open"]) .reply-box,
   justify-content: flex-end;
 }
 
+/* The column heads name the counts, so their icons are left out. */
 .rows--topics :is(.row-meta__replies, .row-meta__views) > .meta-glyph {
-  color: var(--text-subtle);
+  display: none;
 }
 
 /* The cross-forum pins write their counts with a word; the columns show the number, and the word stays for screen
@@ -703,7 +738,12 @@ html:not([data-composer-dock="open"]) .reply-box {
       "chip featured kind unread . avatar replies time";
   }
 
-  :where(.layout:has(> .layout__aside > *)) .rows--topics .row-meta__views {
+  :where(.layout:has(> .layout__aside > *)) .rows-head {
+    grid-template-columns: minmax(0, 1fr) 48px 64px 104px;
+    grid-template-areas: "topic . replies activity";
+  }
+
+  :where(.layout:has(> .layout__aside > *)) :is(.rows--topics .row-meta__views, .rows-head__views) {
     display: none;
   }
 }
@@ -716,7 +756,13 @@ html:not([data-composer-dock="open"]) .reply-box {
       "chip featured kind unread . avatar replies time";
   }
 
-  .rows--topics .row-meta__views {
+  .rows-head {
+    grid-template-columns: minmax(0, 1fr) 48px 64px 104px;
+    grid-template-areas: "topic . replies activity";
+  }
+
+  .rows--topics .row-meta__views,
+  .rows-head__views {
     display: none;
   }
 
@@ -752,6 +798,11 @@ html:not([data-composer-dock="open"]) .reply-box {
     grid-column: 2 / 7;
   }
 
+  /* Phone rows are no longer columns, so they have no heads. */
+  .rows-head {
+    display: none;
+  }
+
   /* A phone row has no room for the page links beside the title; the thread page has its own pager. */
   .rows--topics .row-pages {
     display: none;
@@ -782,10 +833,6 @@ html:not([data-composer-dock="open"]) .reply-box {
 
   .rows--topics .row-meta__replies {
     font-size: 16px;
-  }
-
-  .rows--topics .row-meta__replies > .meta-glyph {
-    display: none;
   }
 
   .rows--topics .row-meta__time {

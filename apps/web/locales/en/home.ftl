@@ -47,6 +47,12 @@ home-thread-pages = Thread pages
 home-thread-page = { $title }, page { $number }
 home-empty = No threads match.
 home-thread-list = Threads
+# The optional column heads of a thread list, which some skins show above the rows (the default look does not):
+# the thread, its reply count, its view count and the time of its last activity.
+home-column-topic = Topic
+home-column-replies = Replies
+home-column-views = Views
+home-column-activity = Activity
 home-sidebar = Community overview
 # The sidebar card of threads this browser opened recently (kept only in the browser).
 home-recent = Recently viewed

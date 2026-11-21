@@ -64,6 +64,10 @@
           {%- endif %}
         </div>
 
+        {#- Optional column heads of the list, hidden unless a skin shows them (docs/skins.md, "Optional elements"). They stand in for nothing: every count names itself, so screen readers skip them. #}
+        {%- if !rows.is_empty() %}
+        <div class="rows-head" aria-hidden="true" data-optional><span class="rows-head__topic">{{ p.t.home_column_topic() }}</span><span class="rows-head__replies">{{ p.t.home_column_replies() }}</span><span class="rows-head__views">{{ p.t.home_column_views() }}</span><span class="rows-head__activity">{{ p.t.home_column_activity() }}</span></div>
+        {%- endif %}
         {%- include "partials/cross_pins.html" %}
 
         {#- navigation.js restores the scroll position from the first [data-scroll-list]; every link of a row must sit inside its [data-thread-id] item.

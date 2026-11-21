@@ -284,6 +284,9 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     );
     assert!(!plain.contains("row-labels") && !plain.contains("row-icon"));
     assert_iso_times(&home);
+    // The optional column heads above the list, for the eye only.
+    let heads = "<div class=\"rows-head\" aria-hidden=\"true\" data-optional><span class=\"rows-head__topic\">Topic</span><span class=\"rows-head__replies\">Replies</span><span class=\"rows-head__views\">Views</span><span class=\"rows-head__activity\">Activity</span></div>";
+    assert_eq!(home.matches(heads).count(), 1, "{home}");
 
     // A parent board names a child board's thread, and page 1 shows the other families' site-wide pins.
     let board = page(&app, "/showcase", None).await;
@@ -323,6 +326,11 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     let search = page(&app, "/search?q=RSS", None).await;
     assert_list_row_hooks(row(&search, FEATURED));
     assert!(opening_tag(row(&search, FEATURED)).contains("data-maxposition=\"79\""));
+    assert!(search.contains(heads));
+    // A list without rows has no column heads.
+    let nothing = page(&app, "/search?q=no-such-thread-anywhere", None).await;
+    assert!(nothing.contains("<li class=\"empty\">"), "{nothing}");
+    assert!(!nothing.contains("rows-head"));
     services.cleanup().await.unwrap();
 }
 
