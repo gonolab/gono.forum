@@ -1830,6 +1830,34 @@ static DISPLAY: Section = Section {
             0,
             5
         ),
+        Field {
+            name: "display_heat_replies",
+            label: Lang::config_field_display_heat_replies,
+            help: Lang::config_field_display_heat_replies_help,
+            kind: Kind::Text {
+                get: |s| runtime::list_text(&s.display.heat_replies),
+                set: |s, value| {
+                    s.display.heat_replies = heat_thresholds(value)?;
+                    Ok(())
+                },
+                rows: 1,
+                maxlength: 40,
+            },
+        },
+        Field {
+            name: "display_heat_views",
+            label: Lang::config_field_display_heat_views,
+            help: Lang::config_field_display_heat_views_help,
+            kind: Kind::Text {
+                get: |s| runtime::list_text(&s.display.heat_views),
+                set: |s, value| {
+                    s.display.heat_views = heat_thresholds(value)?;
+                    Ok(())
+                },
+                rows: 1,
+                maxlength: 40,
+            },
+        },
         flag!(
             "display_footer_metrics",
             Lang::config_field_display_footer_metrics,
@@ -1839,6 +1867,16 @@ static DISPLAY: Section = Section {
     ],
     visible: None,
 };
+
+/// The heat thresholds as typed: comma-separated whole numbers (the full-width comma, U+FF0C, as typed with a Chinese
+/// input method, separates as well); whether there are three of them, ascending, is checked with the other settings.
+fn heat_thresholds(value: &str) -> std::result::Result<Vec<i64>, &'static str> {
+    value
+        .split([',', '\u{ff0c}'])
+        .map(|part| part.trim().parse::<i64>())
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(|_| crate::i18n::current().config_error_heat_integers())
+}
 
 static READING: Section = Section {
     id: "reading",

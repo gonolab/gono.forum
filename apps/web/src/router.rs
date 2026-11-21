@@ -701,6 +701,10 @@ struct Row<'a> {
     /// no copy of them).
     forum_name: String,
     forum_slug: String,
+    /// How busy the reply and view counts are, 0 to 3, by the site's heat thresholds (`data-heat`, docs/skins.md,
+    /// "List rows"). The same for every visitor, so lists stay cacheable.
+    reply_heat: u8,
+    view_heat: u8,
 }
 
 /// One row of a list: shared by the home page, forum pages and the cross-forum pin block.
@@ -724,6 +728,8 @@ fn list_row<'t>(
         child_forum: false,
         forum_name: content::forum_name(&state.frame.all_forums, thread.fid),
         forum_slug: content::forum_slug(&state.frame.all_forums, thread.fid),
+        reply_heat: state.frame.settings.display.reply_heat(thread.reply_count),
+        view_heat: state.frame.settings.display.view_heat(thread.views),
         thread,
         // List avatars get their address by uid: the thread row has no avatar copy. A deleted author, known from the
         // author copy, gets no uid in the avatar or profile address.

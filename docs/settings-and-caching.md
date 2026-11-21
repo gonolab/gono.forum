@@ -14,7 +14,7 @@ migration seeds.
 
 | Table and keys | What it holds | Code |
 | --- | --- | --- |
-| `gonof_common_settings`, `settings.{group}.{field}` | 136 scalar settings, one row each | `apps/web/src/runtime.rs`, `runtime/settings.rs`, `runtime/kv.rs` |
+| `gonof_common_settings`, `settings.{group}.{field}` | 138 scalar settings, one row each | `apps/web/src/runtime.rs`, `runtime/settings.rs`, `runtime/kv.rs` |
 | `gonof_common_settings`, `settings.navigation.{body,title,updated_at}` | the header navigation document | `runtime.rs` |
 | `gonof_common_settings`, `settings.layout.{body,title,updated_at}` and `settings.domain_layout.<domain id>.{body,title,updated_at}` | the site's skin choice, seed colors and places, and each domain's override ([skins.md](skins.md), "Choosing a skin" and "Places and blocks"; [styles.md](styles.md), "Seed colors") | `skins/selection.rs` |
 | `gonof_common_settings`, `settings.layout_draft.site.{body,title,updated_at}` and `settings.layout_draft.<domain id>.…` | the layout editor's unpublished drafts ([skins.md](skins.md), "Editing a layout"); read only by a previewing administrator's page frame | `skins/selection.rs` |
@@ -25,7 +25,7 @@ migration seeds.
 | `gonof_common_credit_rule` | credit reward rules (`reply`, `signin`, `thread`), with a `version` column for optimistic locking | `activities/ledger.rs` |
 
 `gonof_common_settings` has two columns, `skey varchar(190)` (primary key, `utf8mb4_bin`) and `svalue text`. The
-migrations seed 144 rows: the 136 scalar settings, the three navigation rows, the three rows of the layout document and
+migrations seed 146 rows: the 138 scalar settings, the three navigation rows, the three rows of the layout document and
 the two lock rows; the JSON rows are inserted on their first save, a domain's layout document when its own skin is
 first chosen, its colors first set or its places first published (it is deleted with the domain, or when the domain
 follows the site again in all three), and a layout draft by the first change in the layout editor (deleted when it is

@@ -231,6 +231,22 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     for tid in [PINNED, FEATURED, LOCKED_POLL, PLAIN, SITE_PIN] {
         assert_list_row_hooks(row(&home, tid));
     }
+    // Busy counts carry their heat level by the site's thresholds (20, 50, 100 replies; 1,000, 2,000, 3,500 views):
+    // the featured thread's 78 replies are level 2, its views and the other rows' counts are below the first.
+    assert!(
+        row(&home, FEATURED).contains("aria-label=\"78 replies\" data-heat=\"2\">"),
+        "{}",
+        row(&home, FEATURED)
+    );
+    for tid in [PINNED, FEATURED, LOCKED_POLL, PLAIN, SITE_PIN] {
+        let row = row(&home, tid);
+        let views = &row[row.find("class=\"row-meta__views\"").unwrap()..];
+        assert!(
+            !views[..views.find('>').unwrap()].contains("data-heat"),
+            "{row}"
+        );
+    }
+    assert!(!row(&home, PLAIN).contains("data-heat"));
     // Rows with replies name the last replier.
     assert!(row(&home, FEATURED).contains("<span class=\"row-meta__last\" translate=\"no\">"));
     // The title time keeps its hover text.

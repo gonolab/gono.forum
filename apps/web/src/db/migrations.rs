@@ -58,6 +58,7 @@ const SOURCES: &[Source] = sources! {
     8 => "0008_notification_retention.sql", "site notification retention settings";
     9 => "0009_rank_member.sql", "per-member leaderboard totals";
     10 => "0010_outbox_indexes.sql", "outbox claim and aggregate indexes";
+    11 => "0011_list_heat.sql", "heat thresholds of thread lists";
 };
 
 /// The latest migration version. Tests read it when asserting "migrated to the latest", so adding a migration does not

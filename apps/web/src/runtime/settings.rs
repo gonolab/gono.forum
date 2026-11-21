@@ -164,6 +164,36 @@ pub struct DisplaySettings {
     /// How many thumbnails each thread list row shows (static images in the first post, in order of appearance); 0
     /// shows none.
     pub list_thumbnails: i64,
+    /// The reply counts from which a thread list row marks its reply count as busy, levels 1 to 3 (`data-heat`,
+    /// docs/skins.md, "List rows"): three strictly increasing counts; stored comma-separated.
+    pub heat_replies: Vec<i64>,
+    /// The view counts from which a row marks its view count as busy, built like `heat_replies`.
+    pub heat_views: Vec<i64>,
+}
+
+impl DisplaySettings {
+    /// The heat level of a reply count in a thread list: 0 below the first threshold, else 1 to 3.
+    pub fn reply_heat(&self, replies: usize) -> u8 {
+        heat_level(replies, &self.heat_replies)
+    }
+
+    /// The heat level of a view count in a thread list, as [`Self::reply_heat`].
+    pub fn view_heat(&self, views: usize) -> u8 {
+        heat_level(views, &self.heat_views)
+    }
+}
+
+/// How many of `thresholds` (ascending) `value` reaches.
+fn heat_level(value: usize, thresholds: &[i64]) -> u8 {
+    let value = i64::try_from(value).unwrap_or(i64::MAX);
+    u8::try_from(thresholds.iter().filter(|&&at| value >= at).count()).unwrap_or(u8::MAX)
+}
+
+/// Heat thresholds: exactly three counts, each 1 to 1 billion, strictly ascending.
+pub fn valid_heat(thresholds: &[i64]) -> bool {
+    thresholds.len() == 3
+        && thresholds.iter().all(|at| (1..=1_000_000_000).contains(at))
+        && thresholds.windows(2).all(|pair| pair[0] < pair[1])
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -933,6 +963,22 @@ pub fn decode(r: &Rows) -> Result<SiteSettings> {
                 5,
                 t.config_check_display_list_thumbnails(),
             )?,
+            heat_replies: {
+                let text = r.text(
+                    "settings.display.heat_replies",
+                    t.config_check_display_heat_replies(),
+                    |value| parse_list(value).is_some_and(|values| valid_heat(&values)),
+                )?;
+                parse_list(&text).expect("just validated")
+            },
+            heat_views: {
+                let text = r.text(
+                    "settings.display.heat_views",
+                    t.config_check_display_heat_views(),
+                    |value| parse_list(value).is_some_and(|values| valid_heat(&values)),
+                )?;
+                parse_list(&text).expect("just validated")
+            },
         },
         domains: DomainSettings {
             enabled: r.flag("settings.domains.enabled", t.config_check_domains_enabled())?,
@@ -1738,6 +1784,14 @@ pub fn encode(s: &SiteSettings) -> Vec<(&'static str, String)> {
             "settings.display.list_thumbnails",
             int(s.display.list_thumbnails),
         ),
+        (
+            "settings.display.heat_replies",
+            list_text(&s.display.heat_replies),
+        ),
+        (
+            "settings.display.heat_views",
+            list_text(&s.display.heat_views),
+        ),
         ("settings.domains.enabled", flag(s.domains.enabled)),
         ("settings.email.enabled", flag(s.email.enabled)),
         ("settings.feed.items", int(s.feed.items)),
@@ -2084,6 +2138,8 @@ pub(crate) mod tests {
             ("settings.display.sub_replies_per_page", "20"),
             ("settings.display.footer_metrics", "true"),
             ("settings.display.list_thumbnails", "3"),
+            ("settings.display.heat_replies", "20,50,100"),
+            ("settings.display.heat_views", "1000,2000,3500"),
             ("settings.domains.enabled", "false"),
             ("settings.email.enabled", "false"),
             ("settings.feed.items", "30"),
@@ -2193,12 +2249,12 @@ pub(crate) mod tests {
         let rows = encode(&settings);
         assert_eq!(
             rows.len(),
-            136,
-            "the encoding writes one row per scalar setting, 136 in all"
+            138,
+            "the encoding writes one row per scalar setting, 138 in all"
         );
         let mut keys: Vec<_> = rows.iter().map(|(key, _)| *key).collect();
         keys.dedup();
-        assert_eq!(keys.len(), 136, "the encoding repeats a key");
+        assert_eq!(keys.len(), 138, "the encoding repeats a key");
         assert!(keys.iter().all(|key| key.starts_with("settings.")));
         for excluded in [
             "settings.mail.",
@@ -2331,6 +2387,20 @@ pub(crate) mod tests {
         value.tip.amounts = vec![5, 1];
         assert_eq!(check(&value).unwrap_err().key, "settings.tip.amounts");
 
+        for heat in [
+            vec![20, 50],
+            vec![50, 20, 100],
+            vec![0, 50, 100],
+            vec![20, 20, 100],
+        ] {
+            let mut value = seeded();
+            value.display.heat_views = heat;
+            assert_eq!(
+                check(&value).unwrap_err().key,
+                "settings.display.heat_views"
+            );
+        }
+
         let mut value = seeded();
         value.site.url = "https://example.com/".into();
         assert_eq!(check(&value).unwrap_err().key, "settings.site.url");
@@ -2352,6 +2422,26 @@ pub(crate) mod tests {
     /// Invite code prefixes: the empty table is valid; each is 2–6 letters, digits, underscores or hyphens, all
     /// different, at most 50;
     /// matching is case-sensitive, and when several match the longest is taken.
+    #[test]
+    fn heat_levels_count_the_thresholds_reached() {
+        let display = seeded().display;
+        assert_eq!(display.heat_replies, [20, 50, 100]);
+        for (replies, level) in [
+            (0, 0),
+            (19, 0),
+            (20, 1),
+            (49, 1),
+            (50, 2),
+            (99, 2),
+            (100, 3),
+            (5000, 3),
+        ] {
+            assert_eq!(display.reply_heat(replies), level, "{replies}");
+        }
+        assert_eq!(display.view_heat(999), 0);
+        assert_eq!(display.view_heat(3500), 3);
+    }
+
     #[test]
     fn invite_prefixes_are_bounded_and_matched_longest_first() {
         let mut value = seeded();

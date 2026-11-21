@@ -432,6 +432,19 @@ html:not([data-composer-dock="open"]) .reply-box,
   display: none;
 }
 
+/* Busy counts (data-heat, docs/skins.md, "List rows") warm up from amber through orange to red. */
+.rows--topics [data-heat="1"] {
+  color: var(--warning);
+}
+
+.rows--topics [data-heat="2"] {
+  color: var(--tag-pinned-text);
+}
+
+.rows--topics [data-heat="3"] {
+  color: var(--tag-redpacket-text);
+}
+
 /* The cross-forum pins write their counts with a word; the columns show the number, and the word stays for screen
    readers (hidden the way sr-only hides). */
 [data-cross-pins] :is(.row-meta__replies, .row-meta__views) .stat__label {
