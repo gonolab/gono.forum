@@ -13,6 +13,10 @@
     <article class="thread" data-board="{{ thread.fid }}" aria-labelledby="thread-title">
       <header class="thread-head">
         <p class="thread-head__tags">
+          {#- Optional board badge: the thread's board, the breadcrumb's last item, as a link; hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
+          {%- if let Some(board) = breadcrumb.last() %}
+          <span class="thread-head__board" data-optional><a class="board-chip" href="{{ crate::site::href(board.1) }}">{{ board.0 }}</a></span>
+          {%- endif %}
           {%- if thread.pinned %}
           <span class="tag tag--pinned">{{ p.t.common_pinned() }}</span>
           {%- endif %}

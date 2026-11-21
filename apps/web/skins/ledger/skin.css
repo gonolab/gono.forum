@@ -653,16 +653,45 @@ html:not([data-composer-dock="open"]) .reply-box,
 }
 
 /* Topic page: the title leads, flat posts below it. */
+/* The title leads; under it the board badge and the tags, with the head's tools at the end of that line. */
 .thread-head {
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title title"
+    "tags tools";
+  align-items: center;
+  gap: 6px 12px;
   padding-block: 4px 14px;
   padding-inline: 0;
 }
 
+.thread-head__tags {
+  grid-area: tags;
+}
+
+.thread-head > .thread-stats {
+  grid-area: tools;
+}
+
 .thread-head__title {
-  order: -1;
+  grid-area: title;
   font-size: 27px;
   line-height: 1.3;
+}
+
+/* The optional board badge under the title (docs/skins.md, "Optional elements") names the board, so the breadcrumb
+   above the title is left out; the side column still lists the boards. */
+.thread-head__board {
+  display: inline-flex;
+}
+
+.topic__main > .crumbs {
+  display: none;
+}
+
+.thread-head__tags {
+  align-items: center;
+  gap: 4px 12px;
 }
 
 /* The optional Reply shortcut of the head (docs/skins.md, "Optional elements"); it opens the docked reply box. */

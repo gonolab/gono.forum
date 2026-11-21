@@ -413,6 +413,14 @@ async fn thread_profile_and_directory_hooks_are_present() {
     assert!(thread.contains(&format!(
         "<article class=\"thread\" data-board=\"{showcase}\" aria-labelledby=\"thread-title\">"
     )));
+    // The optional board badge opens the head's tags; a child board's thread names the child board.
+    assert!(thread.contains(
+        "<p class=\"thread-head__tags\">\n          <span class=\"thread-head__board\" data-optional><a class=\"board-chip\" href=\"/showcase\">Showcase</a></span>"
+    ), "{thread}");
+    let poll = page(&app, &format!("/thread-{LOCKED_POLL}"), None).await;
+    assert!(poll.contains(
+        "<span class=\"thread-head__board\" data-optional><a class=\"board-chip\" href=\"/ai\">AI</a></span>"
+    ), "{poll}");
     // The action icons are <use> references to symbols drawn once per page.
     assert_eq!(
         thread
