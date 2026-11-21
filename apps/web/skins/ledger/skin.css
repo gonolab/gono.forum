@@ -1051,6 +1051,12 @@ html:not([data-composer-dock="open"]) .reply-box {
     padding-inline: 0;
   }
 
+  /* The opening post's byline right above already says who began the thread and when; the row keeps the last reply
+     and the counts on one line. */
+  .thread-summary__created {
+    display: none;
+  }
+
   .floor:not(.floor--sub) {
     grid-template-columns: 40px minmax(0, 1fr);
   }
