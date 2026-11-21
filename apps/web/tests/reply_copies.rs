@@ -15,6 +15,11 @@ use gono_forum_web::{
     test_support::TestFixture,
 };
 
+/// The tests of this file share the lock for reading; the rows-read test takes it for writing, so it measures while
+/// no other test of the file runs. Its counters are the MySQL server's, and test binaries run one at a time, so the
+/// other tests of this file are the only other readers.
+static COUNTERS: tokio::sync::RwLock<()> = tokio::sync::RwLock::const_new(());
+
 const NOW: i64 = 1_800_050_000;
 const ADMIN: Actor = Actor {
     uid: 1,
@@ -154,6 +159,7 @@ async fn copies(db: &Database, tid: i64) -> (i64, Option<i64>) {
 /// post): after every step the copies equal a recount, and the content consistency check finds nothing.
 #[tokio::test]
 async fn moderation_keeps_the_live_reply_copies_equal_to_a_recount() {
+    let _shared = COUNTERS.read().await;
     let fixture = TestFixture::migrated().await.unwrap();
     let db = &fixture.db;
     let fid = site(db).await;
@@ -219,6 +225,7 @@ async fn moderation_keeps_the_live_reply_copies_equal_to_a_recount() {
 /// rewrite's affected rows and the last reply is read from the end of the primary key.
 #[tokio::test]
 async fn hiding_floors_counts_nothing() {
+    let _shared = COUNTERS.read().await;
     let fixture = TestFixture::migrated().await.unwrap();
     let db = &fixture.db;
     let fid = site(db).await;
@@ -250,8 +257,8 @@ async fn hiding_floors_counts_nothing() {
 }
 
 /// The rows the MySQL server has read so far (`Handler_read_*`). Moderation's write transaction closes its connection
-/// afterwards, so the session counters cannot be read; the server's include other connections' reads, so callers take
-/// the smallest of several rounds.
+/// afterwards, so the session counters cannot be read; the server's include other connections' reads, so callers hold
+/// `COUNTERS` for writing and take the smallest of several rounds.
 async fn rows_read(db: &Database) -> i64 {
     db::query_scalar(
         "SELECT CAST(SUM(VARIABLE_VALUE) AS SIGNED) FROM performance_schema.global_status WHERE VARIABLE_NAME LIKE 'Handler_read%'",
@@ -266,6 +273,7 @@ async fn rows_read(db: &Database) -> i64 {
 #[tokio::test]
 async fn mysql_hiding_a_reply_reads_the_same_rows_however_long_the_thread() {
     gono_forum_web::mysql_only!();
+    let _alone = COUNTERS.write().await;
     const REPLIES: i64 = 3000;
     let fixture = TestFixture::migrated().await.unwrap();
     let db = &fixture.db;
