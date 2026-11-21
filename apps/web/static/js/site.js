@@ -158,7 +158,7 @@
 // as head-support adds its skin stylesheet, so a page with another skin (such as /manage/skins, which always uses
 // the default) never pairs one skin's stylesheet with another's palette name. The language and direction come along:
 // the site language may have changed since this page loaded, and screen readers read the page in <html lang>.
-const frameAttributes = ['lang', 'dir', 'data-skin', 'data-skin-source', 'data-palette', 'data-nav', 'data-header-boards', 'data-avatar-shape', 'data-behaviors'];
+const frameAttributes = ['lang', 'dir', 'data-skin', 'data-skin-source', 'data-palette', 'data-nav', 'data-header-boards', 'data-header', 'data-avatar-shape', 'data-behaviors'];
 document.addEventListener('htmx:afterSwap', event => {
   if (!event.detail?.boosted) return;
   const tag = (event.detail.xhr?.responseText || '').match(/<html\b[^>]*>/i);
@@ -356,17 +356,22 @@ document.addEventListener('click', event => {
   }
 });
 
-// The header "More" menu: closes on a click outside the menu or on Escape. Without JS the native details still opens
-// and closes as usual; it just does not close on an outside click.
+// The header "More" menu and the compact header's search panel: they close on a click outside them or on Escape.
+// Without JS the native details still opens and closes as usual; it just does not close on an outside click.
 document.addEventListener('click', event => {
-  for (const more of document.querySelectorAll('.forum-more[open]')) {
-    if (!more.contains(event.target)) more.open = false;
+  for (const menu of document.querySelectorAll('.forum-more[open], .masthead__find[open]')) {
+    if (!menu.contains(event.target)) menu.open = false;
   }
 });
 document.addEventListener('keydown', event => {
-  const more = event.key === 'Escape' ? document.querySelector('.forum-more[open]') : null;
-  if (more) { more.open = false; more.querySelector('summary').focus(); }
+  const menu = event.key === 'Escape' ? document.querySelector('.forum-more[open], .masthead__find[open]') : null;
+  if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
 });
+// Opening the search panel puts the cursor in its field.
+document.addEventListener('toggle', event => {
+  const find = event.target;
+  if (find instanceof Element && find.matches('.masthead__find') && find.open) find.querySelector('.masthead__query')?.focus();
+}, true);
 
 // On narrow screens the admin module bar (.admin-menu) and the tab bar (.section-tabs) scroll horizontally with the
 // scrollbar hidden: a current item further along (such as "Tools & maintenance" or "Verification guidelines") is out of

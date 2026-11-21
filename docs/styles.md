@@ -240,6 +240,8 @@ The estimate is only right while the CSS matches the constants in `nav_fit.rs`:
 - `.masthead__action` (the visitor's log-in and sign-up buttons): `padding-inline: 10px` and a 1px border.
 - `.masthead__brand`: 16px, weight 600.
 - `.masthead__search`: a fixed 150px box wherever the header navigation shows.
+- Under the compact header ([skins.md](skins.md), "Compact header") the header has no board navigation, so nothing
+  is fitted; its search box sits at full width in the search button's panel.
 
 - Beside side navigation ([skins.md](skins.md), "Side navigation") the drawer toggle (36px, then the 12px gap) also
   shows from 1099px down, so the tiers below 1100 lose 48px there.

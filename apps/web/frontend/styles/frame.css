@@ -1,4 +1,4 @@
-/* Page frame: skip-link, container, site-main, masthead (brand, logo, boards, board-list, board, search, tools, action, notifications), forum-more, theme-switch, account-nav, account-menu, mobile-nav, drawer-toggle, drawer, banner-row, banner, colophon, site-frame, side-nav. */
+/* Page frame: skip-link, container, site-main, masthead (brand, logo, boards, board-list, board, search, find, tools, action, notifications), forum-more, theme-switch, account-nav, account-menu, mobile-nav, drawer-toggle, drawer, banner-row, banner, colophon, site-frame, side-nav. */
 
 /* ------------------------------------------------------------------ */
 /* Page skeleton                                                       */
@@ -468,6 +468,71 @@ html[data-theme="dark"] .theme-switch__auto {
 html[data-theme="light"] .theme-switch__light,
 html[data-theme="dark"] .theme-switch__dark {
   display: block;
+}
+
+/* The compact header (html[data-header="compact"], docs/skins.md, "Frame"): no board navigation and no search box
+   in the row, so the tools take the end of the header; the search is a button whose panel hangs under the header at
+   the end side, with the search box at full width inside it. The rules key on the search button rather than on the
+   attribute of <html>: the build's guard copies put the built-in skin's root before every selector. */
+.masthead__tools:has(> .masthead__find) {
+  margin-inline-start: auto;
+}
+
+.masthead__find {
+  flex: none;
+}
+
+.masthead__find-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--r-pill);
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.masthead__find-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.masthead__find-toggle:hover,
+.masthead__find[open] > .masthead__find-toggle {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.masthead__find-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.masthead__find-toggle svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.masthead__find-panel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  inline-size: min(360px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+}
+
+.masthead__find-panel .masthead__search {
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-inline-start: 0;
 }
 
 /* Guest buttons. nav_fit.rs: 14px text, 10px padding on each side plus a 1px border. */

@@ -165,3 +165,6 @@ js-progress-value = Floor { $position } of { $last }
 # The docked-composer behavior module: the button on the bar at the bottom of a thread page.
 js-dock-open = Write a reply
 js-dock-close = Hide the reply box
+# The side-nav-toggle behavior module's button at the start of the header, which hides and shows the side navigation.
+js-side-nav-hide = Hide the side navigation
+js-side-nav-show = Show the side navigation

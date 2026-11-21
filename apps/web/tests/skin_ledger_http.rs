@@ -61,7 +61,7 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         "{tag}"
     );
     assert!(
-        tag.contains("data-nav=\"side\" data-header-boards=\"false\""),
+        tag.contains("data-nav=\"side\" data-header-boards=\"false\" data-header=\"compact\""),
         "{tag}"
     );
     assert!(tag.contains("data-avatar-shape=\"circle\""), "{tag}");
@@ -93,6 +93,26 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
     );
     assert_eq!(side.matches("href=\"/showcase\"").count(), 1, "{side}");
     assert!(!home.body.contains("class=\"masthead__boards"));
+    // The compact header: no search box in the row, a search button with its panel last among the tools, and
+    // sign-up before log-in.
+    let header = part(&home.body, "<header class=\"masthead\">", "</header>");
+    let tools = &header[header.find("<div class=\"masthead__tools\">").unwrap()..];
+    assert_eq!(
+        header.matches("<form class=\"masthead__search\"").count(),
+        1,
+        "{header}"
+    );
+    let register = tools.find("masthead__action--register").expect("sign-up");
+    let login = tools.find("href=\"/login\"").expect("log-in");
+    let find = tools
+        .find("<details class=\"masthead__find\">")
+        .expect("the search button");
+    assert!(register < login && login < find, "{tools}");
+    assert!(
+        tools[find..]
+            .contains("<div class=\"masthead__find-panel\">\n    <form class=\"masthead__search\""),
+        "{tools}"
+    );
     // The lists have no aside: the place is empty, and the stylesheet folds an aside without blocks away.
     has_no_blocks(part(
         &home.body,
@@ -122,8 +142,9 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
     let thread = site.get("/thread-103", None).await;
     assert_eq!(thread.status, StatusCode::OK);
     assert!(
-        html_tag(&thread.body)
-            .contains(" data-behaviors=\"timeline progress autohide-header docked-composer\">"),
+        html_tag(&thread.body).contains(
+            " data-behaviors=\"timeline progress autohide-header docked-composer side-nav-toggle\">"
+        ),
         "{}",
         html_tag(&thread.body)
     );
@@ -135,7 +156,13 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         aside.contains("block--thread-outline block--timeline"),
         "{aside}"
     );
-    for name in ["timeline", "progress", "autohide-header", "docked-composer"] {
+    for name in [
+        "timeline",
+        "progress",
+        "autohide-header",
+        "docked-composer",
+        "side-nav-toggle",
+    ] {
         assert!(
             thread
                 .body
@@ -206,6 +233,15 @@ async fn ledger_palettes_are_choices_of_their_own() {
     use_ledger(&site, Some("night")).await;
     assert!(html_tag(&site.get("/", None).await.body).contains("data-palette=\"blue\""));
 
+    // The admin area keeps the top navigation with the header's boards, so it keeps the standard header too.
+    let manage = site.get("/manage", Some(&site.admin)).await;
+    assert_eq!(manage.status, StatusCode::OK);
+    let tag = html_tag(&manage.body);
+    assert!(
+        tag.contains("data-skin=\"ledger\"") && tag.contains("data-nav=\"top\""),
+        "{tag}"
+    );
+    assert!(!tag.contains("data-header=") && !manage.body.contains("masthead__find"));
     let page = site.get("/manage/skins", Some(&site.admin)).await;
     assert_eq!(page.status, StatusCode::OK);
     for palette in ["blue", "teal", "indigo", "contrast"] {

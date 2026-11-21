@@ -41,10 +41,12 @@ html:not([data-composer-dock="open"]) .reply-box,
   border-radius: var(--r-sm);
 }
 
-/* Header: square corners on the search box and both guest buttons filled; only corners and colors change. */
+/* Header: square corners on the search box, its button and panel, and both guest buttons filled; only corners and
+   colors change. */
 .masthead__search,
 .masthead__query,
 .masthead__search-button,
+.masthead__find-toggle,
 .masthead__action {
   border-radius: var(--r-sm);
 }

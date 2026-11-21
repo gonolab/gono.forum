@@ -1,5 +1,6 @@
-# The built-in Ledger skin: flat white pages ruled into columns, the boards in a column at the side, a timeline beside
-# long threads and the reply box docked at the bottom of the window (docs/skins.md, "Built-in skins"). See skin.css.
+# The built-in Ledger skin: flat white pages ruled into columns, the boards in a column at the side that a header
+# button hides and shows, a timeline beside long threads and the reply box docked at the bottom of the window
+# (docs/skins.md, "Built-in skins"). See skin.css.
 contract = 1
 id = "ledger"
 version = "1.0.0"
@@ -21,6 +22,8 @@ header_boards = false
 avatar_shape = "circle"
 page_head = "column"
 home = "threads"
+# The compact header: the brand at the start; sign-up, log-in and a search button at the end (docs/skins.md, "Frame").
+header = "compact"
 
 # The side column holds the board tree and the header's navigation entries (which the header leaves out here; while
 # the site has no navigation document they would be the boards again, and nav-links shows nothing). The home and
@@ -39,4 +42,4 @@ home = "threads"
 ]
 
 [behaviors]
-enabled = ["timeline", "progress", "autohide-header", "docked-composer"]
+enabled = ["timeline", "progress", "autohide-header", "docked-composer", "side-nav-toggle"]

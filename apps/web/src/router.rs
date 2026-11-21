@@ -1190,6 +1190,14 @@ impl PageMeta<'_> {
         !self.side || self.skin.manifest.frame.header_boards
     }
 
+    /// The header takes its compact layout (docs/skins.md, "Frame"): the skin asks for it and the page shows side
+    /// navigation without the header's boards. A page that falls back to the top navigation keeps the standard
+    /// header, whose search box and board navigation router/nav_fit.rs fits.
+    fn header_compact(&self) -> bool {
+        !self.header_boards()
+            && self.skin.manifest.frame.header == crate::skins::manifest::Header::Compact
+    }
+
     /// The site's name for its points in this request's language (`settings.site.credit_name`, filled with the
     /// language's default by the page frame, docs/architecture.md, "Languages"): the `{ $credit }` of translations.
     fn credit(&self) -> &str {

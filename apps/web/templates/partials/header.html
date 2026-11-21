@@ -1,5 +1,6 @@
 {#- Sticky site header: phone drawer, brand, board navigation with "More", search, theme switch, notifications and the account
-    menu (or the log-in buttons). router/nav_fit.rs estimates the board navigation against the sizes in frame.css (docs/styles.md,
+    menu (or the log-in buttons). Under a skin with the compact header (docs/skins.md, "Frame") the search is a button with a panel
+    among the tools (partials/header_find.html) and sign-up comes before log-in. router/nav_fit.rs estimates the board navigation against the sizes in frame.css (docs/styles.md,
     "Header navigation widths"); keep the two in step. The board navigation must not carry anything that changes from page to page other than
     aria-current (tests/browsing.rs compares it byte for byte). #}
 <header class="masthead">
@@ -72,11 +73,9 @@
       {%- endif %}
     </nav>
     {%- endif %}
-    <form class="masthead__search" role="search" method="get" action="{{ crate::site::base() }}/search" hx-push-url="true">
-      <label class="sr-only" for="site-search">{{ p.t.frame_search_label() }}</label>
-      <input class="masthead__query" id="site-search" type="search" name="q" placeholder="{{ p.t.frame_search_placeholder() }}" maxlength="{{ p.search_max_length() }}" value="{{ p.query }}">
-      <button class="masthead__search-button" type="submit" aria-label="{{ p.t.frame_search_submit() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></button>
-    </form>
+    {%- if !p.header_compact() %}
+    {% include "partials/header_search.html" %}
+    {%- endif %}
     <div class="masthead__tools">
       {#- site.js removes hidden and rewrites aria-label and title for the current theme; frame.css shows the matching icon. #}
       <button class="theme-switch" type="button" data-theme-toggle aria-label="{{ p.t.frame_theme_system() }}" title="{{ p.t.frame_theme_toggle_title() }}" hidden>
@@ -85,6 +84,9 @@
         <svg class="theme-switch__dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 13.2A8 8 0 1 1 10.8 4a6.2 6.2 0 0 0 9.2 9.2Z"/></svg>
       </button>
       {%- if p.authenticated %}
+      {%- if p.header_compact() %}
+      {% include "partials/header_find.html" %}
+      {%- endif %}
       {#- The account toggle below names this link in aria-describedby, and frame.css reads its data-unread-count for the dot. #}
       {% let fragment = false %}{% include "partials/notification_link.html" %}
       <details class="account-nav">
@@ -119,6 +121,13 @@
           </form>
         </div>
       </details>
+      {%- else if p.header_compact() %}
+      {#- The compact header puts sign-up first and the search last. #}
+      {%- if p.registration_open() %}
+      <a class="masthead__action masthead__action--register" href="{{ crate::site::base() }}/register" hx-boost="false">{{ p.t.frame_register() }}</a>
+      {%- endif %}
+      <a class="masthead__action" href="{{ crate::site::base() }}/login" hx-boost="false">{{ p.t.frame_log_in() }}</a>
+      {% include "partials/header_find.html" %}
       {%- else %}
       <a class="masthead__action" href="{{ crate::site::base() }}/login" hx-boost="false">{{ p.t.frame_log_in() }}</a>
       {%- if p.registration_open() %}

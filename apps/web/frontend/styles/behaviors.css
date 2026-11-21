@@ -1,6 +1,7 @@
 /* Behavior modules (docs/skins.md, "Behavior modules"): what the built-in scripts of static/js/behaviors/ add to a
    page. Nothing here matches the markup the server writes, so a page without a module, or without JavaScript, looks as
-   it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock. */
+   it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock,
+   side-nav-toggle. */
 
 /* ------------------------------------------------------------------ */
 /* timeline                                                            */
@@ -218,5 +219,58 @@ html[data-composer-dock] .page-jump {
 
   .timeline__track {
     block-size: 160px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* side-nav-toggle                                                     */
+/* ------------------------------------------------------------------ */
+
+/* The button at the start of the header that hides and shows the side navigation column (aria-expanded); while the
+   column is hidden (html[data-side-nav-hidden]) the page takes the whole width. From 1099px down the column folds
+   into the drawer, whose own toggle takes the button's place. */
+.side-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 36px;
+  block-size: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.side-nav-toggle:hover {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.side-nav-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.side-nav-toggle svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+html[data-side-nav-hidden] .site-frame {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-side-nav-hidden] .side-nav {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  .side-nav-toggle {
+    display: none;
   }
 }

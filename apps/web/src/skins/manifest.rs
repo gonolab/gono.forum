@@ -70,6 +70,23 @@ impl PageHead {
     }
 }
 
+/// The header's layout (docs/skins.md, "Frame"): the standard one, or a compact one whose search is a button that
+/// opens the search field in a panel and whose guest buttons put sign-up first. Compact needs side navigation without
+/// the header's boards, so the header has no board navigation for `router/nav_fit.rs` to fit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Header {
+    #[default]
+    Standard,
+    Compact,
+}
+
+impl Header {
+    fn is_standard(&self) -> bool {
+        *self == Self::Standard
+    }
+}
+
 /// What page 1 of the home page opens with (docs/skins.md, "Board directory home"): the thread list alone, or the
 /// board directory above it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -140,6 +157,9 @@ pub struct Frame {
     /// default.
     #[serde(default, skip_serializing_if = "HomeView::is_threads")]
     pub home: HomeView,
+    /// The header's layout. Left out while it is the default.
+    #[serde(default, skip_serializing_if = "Header::is_standard")]
+    pub header: Header,
 }
 
 impl Frame {
@@ -171,13 +191,20 @@ impl Default for Frame {
             avatar_shape: AvatarShape::Member,
             page_head: PageHead::Column,
             home: HomeView::Threads,
+            header: Header::Standard,
         }
     }
 }
 
 /// The built-in behavior modules a skin may turn on (docs/skins.md, "Behavior modules"): scripts compiled into the
 /// binary, `static/js/behaviors/<name>.js`.
-pub const BEHAVIORS: &[&str] = &["timeline", "progress", "autohide-header", "docked-composer"];
+pub const BEHAVIORS: &[&str] = &[
+    "timeline",
+    "progress",
+    "autohide-header",
+    "docked-composer",
+    "side-nav-toggle",
+];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -376,6 +403,11 @@ impl Manifest {
                 field: "frame.header_boards".into(),
             });
         }
+        if self.frame.header == Header::Compact && self.frame.header_boards {
+            error(Problem::ManifestValue {
+                field: "frame.header".into(),
+            });
+        }
         if let Some(height) = &self.frame.masthead_height {
             let valid = height
                 .strip_suffix("px")
@@ -550,6 +582,25 @@ avatar_shape = "circle"
             &problems(&format!("{base}[frame]\nheader_boards = false\n"))[..],
             [Problem::ManifestValue { field }] if field == "frame.header_boards"
         ));
+        // The compact header only beside side navigation without the header's boards, and stored only when chosen.
+        let compact = Manifest::from_toml(&format!(
+            "{base}[frame]\nnav = \"side\"\nheader_boards = false\nheader = \"compact\"\n{side_nav}"
+        ))
+        .unwrap();
+        assert_eq!(compact.check(Trust::External), []);
+        assert!(compact.to_json().contains(r#""header":"compact""#));
+        assert!(matches!(
+            &problems(&format!(
+                "{base}[frame]\nnav = \"side\"\nheader = \"compact\"\n{side_nav}"
+            ))[..],
+            [Problem::ManifestValue { field }] if field == "frame.header"
+        ));
+        assert!(
+            !Manifest::from_toml(base)
+                .unwrap()
+                .to_json()
+                .contains("header\"")
+        );
         // The page head and the home page keep the stored form of manifests that leave them at their defaults.
         let framed = Manifest::from_toml(&format!(
             "{base}[frame]\npage_head = \"banner\"\nhome = \"boards\"\n"

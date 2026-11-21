@@ -115,3 +115,5 @@ js-progress-label = 阅读进度
 js-progress-value = 第 { $position } 层，共 { $last } 层
 js-dock-open = 写回复
 js-dock-close = 收起回复框
+js-side-nav-hide = 收起侧栏导航
+js-side-nav-show = 展开侧栏导航

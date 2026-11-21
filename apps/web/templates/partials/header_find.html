@@ -1,0 +1,7 @@
+{#- The compact header's search (docs/skins.md, "Frame"): a button that opens the search field in a panel under the header; the native details opens it without JS, and site.js puts the cursor in the field and closes it on Escape or a click outside. -#}
+<details class="masthead__find">
+  <summary class="masthead__find-toggle" aria-label="{{ p.t.frame_search_label() }}" title="{{ p.t.frame_search_label() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></summary>
+  <div class="masthead__find-panel">
+    {% include "partials/header_search.html" %}
+  </div>
+</details>
