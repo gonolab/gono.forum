@@ -1153,6 +1153,11 @@ impl PageMeta<'_> {
         self.page_data.fid() == Some(*fid)
     }
 
+    /// The page is the site's thread list (`/`, `/page-N`), for the link to all threads in side navigation.
+    fn is_home_list(&self) -> bool {
+        self.page_data.kind() == page_data::Kind::Home
+    }
+
     /// The page head's blocks go into a band across the page under the header (docs/skins.md, "Page head banner"):
     /// the skin chooses `frame.page_head = "banner"` and the page has head blocks.
     fn head_banner(&self) -> bool {

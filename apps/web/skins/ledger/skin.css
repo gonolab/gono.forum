@@ -139,6 +139,52 @@ html:not([data-composer-dock="open"]) .reply-box,
   font-weight: 500;
 }
 
+/* The optional parts of the board tree (docs/skins.md, "Optional elements"): all threads at the top, a small heading
+   over the boards and the forum directory under them. */
+.side-nav .block-nav__home,
+.side-nav .block-nav__all {
+  display: flex;
+  align-items: center;
+  min-block-size: 34px;
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.side-nav .block-nav__all {
+  min-block-size: 30px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.side-nav :is(.block-nav__home, .block-nav__all):hover {
+  background: var(--panel-hover);
+  color: var(--text-strong);
+}
+
+.side-nav :is(.block-nav__home, .block-nav__all)[aria-current] {
+  background: var(--accent-soft);
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.side-nav .block-nav__title {
+  display: block;
+  margin-block: 16px 6px;
+  margin-inline: 0;
+  padding-block-start: 12px;
+  padding-inline: 8px;
+  border-block-start: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
 /* The header's navigation entries under the boards, as a quieter list. */
 .side-nav .block-nav__links {
   display: grid;

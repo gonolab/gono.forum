@@ -74,6 +74,23 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
     );
     has_blocks(side, &["side-boards"]);
     assert!(!side.contains("data-block=\"side-links\""), "{side}");
+    // The tree's optional parts: all threads (the page here), the heading that names the navigation, the directory.
+    assert!(
+        side.contains("aria-labelledby=\"block-side-boards-title\">"),
+        "{side}"
+    );
+    assert!(
+        side.contains("<a class=\"block-nav__home\" href=\"/\" data-optional aria-current=\"page\">All threads</a>"),
+        "{side}"
+    );
+    assert!(
+        side.contains("<h2 class=\"block-nav__title\" id=\"block-side-boards-title\" data-optional>Forums</h2>"),
+        "{side}"
+    );
+    assert!(
+        side.contains("<a class=\"block-nav__all\" href=\"/forums\" data-optional>All forums</a>"),
+        "{side}"
+    );
     assert_eq!(side.matches("href=\"/showcase\"").count(), 1, "{side}");
     assert!(!home.body.contains("class=\"masthead__boards"));
     // The lists have no aside: the place is empty, and the stylesheet folds an aside without blocks away.
@@ -92,6 +109,12 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         "<aside class=\"layout__aside\"",
         "</aside>",
     ));
+    // Away from the home page the link to all threads is not current.
+    assert!(
+        board
+            .body
+            .contains("<a class=\"block-nav__home\" href=\"/\" data-optional>All threads</a>")
+    );
     // The board head stays in the main column (no banner).
     assert!(board.body.contains("<div class=\"page-head\">"));
     assert!(!board.body.contains("page-hero"));

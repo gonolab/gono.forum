@@ -140,6 +140,11 @@ impl PageData {
         self.fid
     }
 
+    /// The kind of page.
+    pub(super) fn kind(&self) -> Kind {
+        self.kind
+    }
+
     /// A thread list: the home page, a board page or the search results, at `page`. `fid` is the board of a board
     /// page.
     pub(super) fn list(kind: Kind, fid: Option<i64>, page: usize) -> Self {
