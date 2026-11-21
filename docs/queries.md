@@ -19,7 +19,8 @@ forums and their child forums.
 - Page totals come from count tables maintained by the write paths, and lists stop at 1,000 pages.
 - What a list row shows is on the thread row: the author name, the last replier and the top-level forum are copies.
   Forum names and URLs come from the process forum cache by `fid`, avatars by uid (`/avatar/<uid>`), so list
-  statements join nothing.
+  statements join nothing. A page reads two more things by thread id after its rows, each in one bounded statement:
+  the thumbnails and the recent posters ("Scopes and filters", "List posters").
 - Counters the thread page shows live on the rows they count and change in the transaction that writes the detail
   rows.
 - These rules are for read paths. Statements that recheck permissions under a lock inside write transactions keep
@@ -116,8 +117,40 @@ ORDER BY t.displayorder DESC, t.lastpost DESC, t.tid DESC LIMIT ? OFFSET ?
   `LOWER` is MySQL's mapping on both backends (`db/lower.rs`). A search whose capped count is 0 runs no list
   statement.
 - **Thumbnails**: `thread_images::attach` reads the page's thumbnails in one `IN` query on
-  `gonof_forum_thread_image`, skipping withdrawn and erased threads. `thread_images::rewrite` rewrites a thread's set
+  `gonof_forum_thread_image`, skipping withdrawn and erased threads.
+- **Posters**: `posters::attach` reads the authors of the page's latest floors in one more statement (see "List
+  posters"). `thread_images::rewrite` rewrites a thread's set
   when the thread is posted or its first post edited; erasing the first post deletes it.
+
+## List posters
+
+The poster avatars of list rows ([skins.md](skins.md), "Optional elements") show the author and up to four members
+who wrote the thread's latest floors. The thread row only has the last replier, so a page of the home page, a board
+or search reads the others in one statement after its rows (`content::posters::attach`), for every thread on the
+page with replies that is neither withdrawn nor erased (none when no thread qualifies):
+
+```sql
+SELECT p.tid,p.position,p.authorid,m.username,m.account_state
+FROM gonof_forum_post p FORCE INDEX (PRIMARY) JOIN gonof_common_member m ON m.uid=p.authorid
+WHERE ((p.tid=? AND p.position>?) OR (p.tid=? AND p.position>?) OR …)
+  AND p.invisible = 0 AND p.deleted_at = 0 AND p.erased_at = 0 AND p.root_invisible = 0
+```
+
+- Each thread's range is its last 30 floors (`position > maxposition − 30`, never the opening post) on the post
+  primary key `(tid, position)`, so a page reads at most 30 floors per thread however long its threads are; the
+  member is read by primary key for the name and the account state. MySQL 8.4: `range` on `PRIMARY` and `eq_ref` on
+  the member; SQLite: a multi-index `OR` with one `SEARCH … (tid=? AND position>?)` per thread on the primary key's
+  index and the member by `rowid`.
+- No `ORDER BY`: SQLite would sort the union of the searches in a temporary B-tree, and the rows are few, so the code
+  puts them in floor order. It keeps per thread the distinct authors other than the thread's author, by their latest
+  floor, the most recent four; hidden, withdrawn and erased floors, floors under a hidden floor and deleted accounts do
+  not count.
+- The posters go into the anonymous list cache with the rows. A reply changes the list version, and moderation,
+  renames and account deletion advance the site-wide content version, so the key changes with whatever can change
+  them. Members the viewer blocked are left out when the row is shown; the cross-forum pins do not read posters and
+  show the author and the last replier from the thread row.
+- `tests/list_posters.rs` compares the posters with a reference computed from the raw rows and checks that the page
+  sends one such statement with these plans.
 
 ## Page totals and the page cap
 

@@ -283,7 +283,7 @@ html:not([data-composer-dock="open"]) .reply-box,
    views and activity above their numbers; the poster column has no head. */
 .rows-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px 64px 64px 104px;
+  grid-template-columns: minmax(0, 1fr) 140px 64px 64px 104px;
   grid-template-areas: "topic . replies views activity";
   align-items: center;
   padding-block: 10px;
@@ -320,10 +320,10 @@ html:not([data-composer-dock="open"]) .reply-box,
    missing collapses to nothing, and the items bring their own space at their end. */
 .rows--topics > .rows__item {
   display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto 48px 64px 64px 104px;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto 140px 64px 64px 104px;
   grid-template-areas:
-    "title title title title pages avatar replies views time"
-    "chip featured kind unread . avatar replies views time";
+    "title title title title pages posters replies views time"
+    "chip featured kind unread . posters replies views time";
   align-items: center;
   column-gap: 0;
   row-gap: 4px;
@@ -397,11 +397,34 @@ html:not([data-composer-dock="open"]) .reply-box,
   grid-row: 3;
 }
 
+/* Posters (docs/skins.md, "Optional elements"): the author and up to four recent posters as small round avatars in
+   the poster column, the latest ringed; they stand in for the row's single avatar, and their names are read out in
+   place of the hidden author and last replier. */
 .rows--topics > .rows__item > .row-avatar {
-  grid-area: avatar;
-  justify-self: center;
-  inline-size: 28px;
-  block-size: 28px;
+  display: none;
+}
+
+.rows--topics > .rows__item > .row-posters {
+  grid-area: posters;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+}
+
+.row-poster {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.row-poster > .avatar {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.row-poster--latest > .avatar {
+  box-shadow: 0 0 0 1px var(--panel), 0 0 0 2px var(--accent);
 }
 
 .rows--topics .row-meta__replies,
@@ -745,14 +768,14 @@ html:not([data-composer-dock="open"]) .reply-box {
    grid at 640px). */
 @media (max-width: 900px) {
   :where(.layout:has(> .layout__aside > *)) .rows--topics > .rows__item {
-    grid-template-columns: auto auto auto minmax(0, 1fr) auto 48px 64px 104px;
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto 140px 64px 104px;
     grid-template-areas:
-      "title title title title pages avatar replies time"
-      "chip featured kind unread . avatar replies time";
+      "title title title title pages posters replies time"
+      "chip featured kind unread . posters replies time";
   }
 
   :where(.layout:has(> .layout__aside > *)) .rows-head {
-    grid-template-columns: minmax(0, 1fr) 48px 64px 104px;
+    grid-template-columns: minmax(0, 1fr) 140px 64px 104px;
     grid-template-areas: "topic . replies activity";
   }
 
@@ -763,14 +786,14 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 @media (max-width: 760px) {
   .rows--topics > .rows__item {
-    grid-template-columns: auto auto auto minmax(0, 1fr) auto 48px 64px 104px;
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto 140px 64px 104px;
     grid-template-areas:
-      "title title title title pages avatar replies time"
-      "chip featured kind unread . avatar replies time";
+      "title title title title pages posters replies time"
+      "chip featured kind unread . posters replies time";
   }
 
   .rows-head {
-    grid-template-columns: minmax(0, 1fr) 48px 64px 104px;
+    grid-template-columns: minmax(0, 1fr) 140px 64px 104px;
     grid-template-areas: "topic . replies activity";
   }
 
@@ -838,10 +861,26 @@ html:not([data-composer-dock="open"]) .reply-box {
     padding-inline-start: 8px;
   }
 
-  .rows--topics > .rows__item > .row-avatar {
-    justify-self: start;
+  /* One avatar on a phone, the author's; the other posters stay for screen readers only. */
+  .rows--topics > .rows__item > .row-posters {
+    grid-area: avatar;
+  }
+
+  .rows--topics .row-poster--author {
     inline-size: 40px;
     block-size: 40px;
+  }
+
+  .rows--topics .row-poster--latest > .avatar {
+    box-shadow: none;
+  }
+
+  .rows--topics .row-poster:not(.row-poster--author) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .rows--topics .row-meta__replies {

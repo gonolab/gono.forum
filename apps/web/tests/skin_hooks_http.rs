@@ -247,6 +247,40 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
         );
     }
     assert!(!row(&home, PLAIN).contains("data-heat"));
+    // The optional posters: the author first, then the recent posters, the last replier marked latest and last.
+    let posters = {
+        let row = row(&home, FEATURED);
+        let start = row
+            .find("<span class=\"row-posters\" data-optional>")
+            .expect("the posters");
+        &row[start..start + row[start..].find("<span class=\"row-end\"").unwrap()]
+    };
+    assert!(
+        posters.starts_with("<span class=\"row-posters\" data-optional><span class=\"sr-only\">Posters</span><span class=\"row-poster row-poster--author\">"),
+        "{posters}"
+    );
+    assert_eq!(
+        posters.matches("<span class=\"row-poster\"").count()
+            + posters
+                .matches("<span class=\"row-poster row-poster--")
+                .count(),
+        5,
+        "{posters}"
+    );
+    assert_eq!(
+        posters.matches("row-poster--latest").count(),
+        1,
+        "{posters}"
+    );
+    let latest = &posters[posters.find("row-poster--latest").unwrap()..];
+    assert!(
+        !latest.contains("<span class=\"row-poster "),
+        "the latest comes last: {posters}"
+    );
+    assert!(
+        posters.contains("<span class=\"sr-only\" translate=\"no\">southwind</span>"),
+        "{posters}"
+    );
     // Rows with replies name the last replier.
     assert!(row(&home, FEATURED).contains("<span class=\"row-meta__last\" translate=\"no\">"));
     // The title time keeps its hover text.

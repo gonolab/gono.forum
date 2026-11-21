@@ -705,17 +705,75 @@ struct Row<'a> {
     /// "List rows"). The same for every visitor, so lists stay cacheable.
     reply_heat: u8,
     view_heat: u8,
+    /// The optional poster avatars (`span.row-posters`, docs/skins.md, "Optional elements"): the author, then up to
+    /// four recent posters with the most recent last.
+    posters: Vec<RowPoster>,
+}
+
+/// One avatar of a list row's posters, with the name screen readers hear.
+struct RowPoster {
+    avatar: AvatarView,
+    name: String,
+    /// The author of the thread's last reply (or the author while it has none).
+    latest: bool,
+}
+
+/// The posters of a list row: the author first, then the recent posters the list read ([`content::posters`]) without
+/// the members the viewer blocked; a row without them (the cross-forum pins, which do not read them) takes the last
+/// replier from the thread row. The one who wrote the last reply is marked latest.
+fn row_posters(thread: &content::Thread, author: &AvatarView, blocked: &[i64]) -> Vec<RowPoster> {
+    let latest = thread.last_reply_uid.or(thread.authorid);
+    let mut posters = vec![RowPoster {
+        avatar: author.clone(),
+        name: thread.author.clone(),
+        latest: !thread.author_gone && thread.authorid.is_some() && thread.authorid == latest,
+    }];
+    let others: Vec<(i64, &str)> = if thread.recent_posters.is_empty() {
+        thread
+            .last_reply_uid
+            .filter(|uid| Some(*uid) != thread.authorid)
+            .map(|uid| (uid, thread.last_reply_author.as_str()))
+            .into_iter()
+            .collect()
+    } else {
+        thread
+            .recent_posters
+            .iter()
+            .map(|poster| (poster.uid, poster.name.as_str()))
+            .collect()
+    };
+    posters.extend(
+        others
+            .into_iter()
+            .filter(|(uid, _)| !blocked.contains(uid))
+            .take(content::posters::KEPT)
+            .map(|(uid, name)| RowPoster {
+                avatar: list_avatar(Some(uid), name),
+                name: name.to_owned(),
+                latest: Some(uid) == latest,
+            }),
+    );
+    posters
 }
 
 /// One row of a list: shared by the home page, forum pages and the cross-forum pin block.
-/// The third argument is this request's time style and the absolute style for hovering (see the caller).
+/// The third argument is this request's time style and the absolute style for hovering (see the caller); `blocked`
+/// the members the viewer blocked, left out of the posters.
 fn list_row<'t>(
     state: &AppState,
     reading: &crate::reading::Reading,
     (format, absolute): (&crate::clock::TimeFormat, &crate::clock::TimeFormat),
     thread: &'t content::Thread,
+    blocked: &[i64],
 ) -> Row<'t> {
+    // List avatars get their address by uid: the thread row has no avatar copy. A deleted author, known from the
+    // author copy, gets no uid in the avatar or profile address.
+    let avatar = list_avatar(
+        thread.authorid.filter(|_| !thread.author_gone),
+        &thread.author,
+    );
     Row {
+        posters: row_posters(thread, &avatar, blocked),
         time: crate::clock::short_datetime(thread.updated as i64, format),
         time_title: crate::clock::datetime(thread.updated as i64, absolute),
         href: reading.title_href(thread.id, thread.last_reply_pid),
@@ -731,12 +789,7 @@ fn list_row<'t>(
         reply_heat: state.frame.settings.display.reply_heat(thread.reply_count),
         view_heat: state.frame.settings.display.view_heat(thread.views),
         thread,
-        // List avatars get their address by uid: the thread row has no avatar copy. A deleted author, known from the
-        // author copy, gets no uid in the avatar or profile address.
-        avatar: list_avatar(
-            thread.authorid.filter(|_| !thread.author_gone),
-            &thread.author,
-        ),
+        avatar,
     }
 }
 
@@ -772,6 +825,7 @@ fn list_thumbs(state: &AppState, thread: &content::Thread) -> Vec<ThumbView> {
         .collect()
 }
 
+#[derive(Clone)]
 struct AvatarView {
     url: String,
     label: String,
@@ -1742,12 +1796,12 @@ async fn browse(
         .iter()
         .map(|thread| Row {
             child_forum: own_fid.is_some_and(|fid| fid != thread.fid),
-            ..list_row(&state, &reading, (&format, &absolute), thread)
+            ..list_row(&state, &reading, (&format, &absolute), thread, &blocked)
         })
         .collect();
     let cross_pins = cross_pins
         .iter()
-        .map(|thread| list_row(&state, &reading, (&format, &absolute), thread))
+        .map(|thread| list_row(&state, &reading, (&format, &absolute), thread, &blocked))
         .collect();
     let active_sort = sort;
     let tabs = [Sort::Latest, Sort::Created, Sort::Pinned, Sort::Featured]

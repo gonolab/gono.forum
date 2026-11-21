@@ -29,6 +29,7 @@ home-column-topic = 主题
 home-column-replies = 回复
 home-column-views = 浏览
 home-column-activity = 活动
+home-posters = 参与者
 home-sidebar = 社区概览
 home-recent = 最近浏览
 home-recent-clear = 清空

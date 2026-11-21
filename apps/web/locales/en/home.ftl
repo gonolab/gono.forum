@@ -53,6 +53,9 @@ home-column-topic = Topic
 home-column-replies = Replies
 home-column-views = Views
 home-column-activity = Activity
+# Read by screen readers before the names of a thread's posters in a list (the author, then those who replied most
+# recently), where a skin shows their avatars.
+home-posters = Posters
 home-sidebar = Community overview
 # The sidebar card of threads this browser opened recently (kept only in the browser).
 home-recent = Recently viewed

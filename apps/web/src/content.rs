@@ -13,6 +13,7 @@ pub mod feeds;
 pub mod home;
 pub mod members;
 pub mod pins;
+pub mod posters;
 pub mod profiles;
 pub mod sample;
 mod seed;
@@ -133,6 +134,11 @@ pub struct Thread {
     /// so the cache key changes with it.
     #[serde(default)]
     pub thumbnails: Vec<thread_images::Thumbnail>,
+    /// The authors of the latest floors other than the thread's author, for the list's poster avatars
+    /// ([`posters::attach`]): at most [`posters::KEPT`], the most recent last. Only set in thread lists and goes into
+    /// the anonymous cache with the list.
+    #[serde(default)]
+    pub recent_posters: Vec<posters::Poster>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -836,6 +842,7 @@ pub async fn list_scope_for_viewer(
         .context("page offset out of range")?;
     let mut threads = list_rows(db, &list, (&filter, &args), page_size, offset).await?;
     thread_images::attach(db, &mut threads).await?;
+    posters::attach(db, &mut threads).await?;
     Ok(ThreadPage {
         threads,
         total,
@@ -1679,6 +1686,7 @@ fn decode_thread_row(row: DbRow, with_opening: bool) -> Result<Thread> {
             && (row.try_get::<Option<i64>, _>("author_freeze")?.unwrap_or(1) != 0
                 || row.try_get::<Option<String>, _>("author_state")?.as_deref() != Some("active")),
         thumbnails: Vec::new(),
+        recent_posters: Vec::new(),
     })
 }
 

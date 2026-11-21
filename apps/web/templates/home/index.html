@@ -109,6 +109,8 @@
               <div class="row-thumbs">{% for thumb in row.thumbs %}<img class="row-thumb" src="{{ crate::site::href(thumb.url) }}" alt="" width="{{ thumb.width }}" height="{{ thumb.height }}" loading="lazy" decoding="async">{% endfor %}</div>
               {%- endif %}
             </div>
+            {#- Optional poster avatars, hidden unless a skin shows them: the author, then the recent posters with the latest last, each named for screen readers. They stand in for .row-avatar, .row-meta__author and .row-meta__last (docs/skins.md, "Optional elements"). #}
+            <span class="row-posters" data-optional><span class="sr-only">{{ p.t.home_posters() }}</span>{% for poster in row.posters %}<span class="row-poster{% if loop.first %} row-poster--author{% endif %}{% if poster.latest %} row-poster--latest{% endif %}">{% let avatar = poster.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ poster.name }}</span></span>{% endfor %}</span>
             {#- Optional board badge, hidden unless a skin shows it; it stands in for .row-meta__board (docs/skins.md, "Optional elements"). #}
             <span class="row-end" data-optional><a class="board-chip" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a></span>
           </li>
