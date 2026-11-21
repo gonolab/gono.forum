@@ -23,24 +23,17 @@ page_head = "column"
 home = "threads"
 
 # The side column holds the board tree and the header's navigation entries (which the header leaves out here; while
-# the site has no navigation document they would be the boards again, and nav-links shows nothing); the lists keep
-# an aside with the member card, hot threads and statistics; thread pages put the timeline under the member card. The
-# other places follow the core default (the board head on board pages, nothing in the footer).
+# the site has no navigation document they would be the boards again, and nav-links shows nothing). The home and
+# board lists have no aside: their columns of replies, views and activity take the whole main column, and skin.css
+# folds the empty aside away. Thread pages put the timeline under the member card. The other places follow the core
+# default (the board head on board pages, nothing in the footer).
 [layout]
 "side.nav" = [
   { id = "side-boards", source = "nav-boards" },
   { id = "side-links", source = "nav-links" },
 ]
-"home.aside" = [
-  { id = "me", source = "member-card" },
-  { id = "hot", source = "threads", view = "mini-list", params = { scope = "current", sort = "hot", limit = "site" }, title = { key = "block-title-hot" } },
-  { id = "stats", source = "site.stats", view = "figures", params = { scope = "site" }, title = { key = "block-title-stats" } },
-]
-"board.aside" = [
-  { id = "me-board", source = "member-card" },
-  { id = "hot-board", source = "threads", view = "mini-list", params = { scope = "current", sort = "hot", limit = "site" }, title = { key = "block-title-hot" } },
-  { id = "stats-board", source = "site.stats", view = "figures", params = { scope = "current" }, title = { key = "block-title-stats" } },
-]
+"home.aside" = []
+"board.aside" = []
 "thread.aside" = [
   { id = "me-thread", source = "member-card" },
   { id = "outline", source = "thread.outline", view = "timeline", params = { tid = "current" }, title = { key = "block-title-outline" } },

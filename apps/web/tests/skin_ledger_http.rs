@@ -44,6 +44,10 @@ fn has_blocks(html: &str, ids: &[&str]) {
     }
 }
 
+fn has_no_blocks(html: &str) {
+    assert!(!html.contains("data-block=\""), "{html}");
+}
+
 #[tokio::test]
 async fn ledger_brings_its_frame_layout_and_behavior_modules() {
     let site = Site::new(true).await;
@@ -72,19 +76,22 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
     assert!(!side.contains("data-block=\"side-links\""), "{side}");
     assert_eq!(side.matches("href=\"/showcase\"").count(), 1, "{side}");
     assert!(!home.body.contains("class=\"masthead__boards"));
-    has_blocks(
-        part(&home.body, "<aside class=\"layout__aside\"", "</aside>"),
-        &["me", "hot", "stats"],
-    );
+    // The lists have no aside: the place is empty, and the stylesheet folds an aside without blocks away.
+    has_no_blocks(part(
+        &home.body,
+        "<aside class=\"layout__aside\"",
+        "</aside>",
+    ));
     // The thread list opens the home page; the board directory stays a choice of the layout.
     assert!(!home.body.contains("data-board-directory"));
 
     let board = site.get("/showcase", None).await;
     assert_eq!(board.status, StatusCode::OK);
-    has_blocks(
-        part(&board.body, "<aside class=\"layout__aside\"", "</aside>"),
-        &["me-board", "hot-board", "stats-board"],
-    );
+    has_no_blocks(part(
+        &board.body,
+        "<aside class=\"layout__aside\"",
+        "</aside>",
+    ));
     // The board head stays in the main column (no banner).
     assert!(board.body.contains("<div class=\"page-head\">"));
     assert!(!board.body.contains("page-hero"));
@@ -128,6 +135,10 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         );
     }
     assert!(css.body.contains(".rows--topics > .rows__item {"));
+    assert!(
+        css.body
+            .contains(".layout:not(:has(> .layout__aside > *)) {")
+    );
     site.services.cleanup().await.unwrap();
 }
 

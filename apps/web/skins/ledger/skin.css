@@ -590,8 +590,24 @@ html:not([data-composer-dock="open"]) .reply-box {
   background: var(--panel-alt);
 }
 
-/* Breakpoints (docs/styles.md, "Breakpoints"). Narrower main columns lose the views column first. */
+/* Breakpoints (docs/styles.md, "Breakpoints"). The lists have no aside, so their main column keeps all four columns
+   until the page becomes one column at 760px; narrower lists lose the views column first. A layout that gives the
+   lists an aside again narrows them, and they lose it from 900px down (:where keeps these rules below the phone
+   grid at 640px). */
 @media (max-width: 900px) {
+  :where(.layout:has(> .layout__aside > *)) .rows--topics > .rows__item {
+    grid-template-columns: auto auto auto minmax(0, 1fr) 40px 56px 96px;
+    grid-template-areas:
+      "title title title title avatar replies time"
+      "chip labels pages unread avatar replies time";
+  }
+
+  :where(.layout:has(> .layout__aside > *)) .rows--topics .row-meta__views {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
   .rows--topics > .rows__item {
     grid-template-columns: auto auto auto minmax(0, 1fr) 40px 56px 96px;
     grid-template-areas:
@@ -602,9 +618,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   .rows--topics .row-meta__views {
     display: none;
   }
-}
 
-@media (max-width: 760px) {
   .thread-head__title {
     font-size: 23px;
   }
