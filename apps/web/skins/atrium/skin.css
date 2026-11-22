@@ -815,6 +815,46 @@ html:not([data-composer-dock="open"]) .reply-box {
     font-size: 17px;
   }
 
+  /* Topic rows: the title, then one line with the labels, the board badge and the replies and views as plain figures
+     at its end. The author (whose avatar leads the row), the last replier and the time fold away, and the pin icon
+     stands in for the pinned tag (docs/skins.md, "Optional elements"). The meta line then holds only the two figures:
+     it is one box again, so they wrap together, and it moves after the badge; it holds nothing focusable that shows,
+     so the focus order stays the visual order. */
+  .rows--topics > .rows__item {
+    gap: 6px 8px;
+    min-block-size: 40px;
+    padding-block: 14px;
+    padding-inline-start: 52px;
+  }
+
+  .rows--topics > .rows__item > .row-avatar {
+    inset-block-start: 14px;
+  }
+
+  .rows--topics :is(.row-meta__author, .row-meta__last, .row-meta__time),
+  .rows--topics .row-labels > .tag--pinned {
+    display: none;
+  }
+
+  .rows--topics .row-icon--pinned {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+
+  .rows--topics .row-meta {
+    display: flex;
+    flex-wrap: nowrap;
+    order: 1;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+
+  .rows--topics :is(.row-meta__replies, .row-meta__views) {
+    block-size: auto;
+    padding-inline: 0;
+    border: 0;
+  }
+
   .thread > .floor--opening,
   .rows--posts > .floor {
     grid-template-columns: 32px minmax(0, 1fr);
