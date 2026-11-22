@@ -77,9 +77,14 @@ impl Place {
             (Self::ThreadAside, Kind::Source(Source::ThreadOutline)) => true,
             (_, Kind::Source(Source::ThreadOutline)) => false,
             (place, Kind::Source(_)) if place.aside() => true,
-            (place, Kind::Core(core)) if place.aside() => !matches!(core, Core::BoardHead),
-            (Self::HeadHome | Self::HeadThread, Kind::Core(Core::Markdown)) => true,
-            (Self::HeadBoard, Kind::Core(Core::Markdown | Core::BoardHead)) => true,
+            (place, Kind::Core(core)) if place.aside() => {
+                !matches!(core, Core::BoardHead | Core::SiteIntro)
+            }
+            (
+                Self::HeadHome | Self::HeadBoard | Self::HeadThread,
+                Kind::Core(Core::Markdown | Core::SiteIntro),
+            ) => true,
+            (Self::HeadBoard, Kind::Core(Core::BoardHead)) => true,
             (
                 Self::HeadHome | Self::HeadBoard | Self::HeadThread,
                 Kind::Source(Source::SiteStats),
@@ -146,10 +151,12 @@ pub enum Core {
     NavLinks,
     /// Text written in Markdown, per language.
     Markdown,
+    /// The site's name and description, as the page data block carries them.
+    SiteIntro,
 }
 
 impl Core {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::MemberCard,
         Self::RecentLocal,
         Self::SiteOverview,
@@ -158,6 +165,7 @@ impl Core {
         Self::NavBoards,
         Self::NavLinks,
         Self::Markdown,
+        Self::SiteIntro,
     ];
 
     pub fn name(self) -> &'static str {
@@ -170,6 +178,7 @@ impl Core {
             Self::NavBoards => "nav-boards",
             Self::NavLinks => "nav-links",
             Self::Markdown => "markdown",
+            Self::SiteIntro => "site-intro",
         }
     }
 
@@ -178,7 +187,7 @@ impl Core {
         match self {
             Self::MemberCard | Self::SiteOverview => "card",
             Self::RecentLocal | Self::FriendLinks | Self::NavLinks => "list",
-            Self::BoardHead => "head",
+            Self::BoardHead | Self::SiteIntro => "head",
             Self::NavBoards => "tree",
             Self::Markdown => "prose",
         }
@@ -215,7 +224,7 @@ impl Kind {
             Self::Core(core) => match core {
                 Core::MemberCard | Core::SiteOverview => &["card"],
                 Core::RecentLocal | Core::FriendLinks | Core::NavLinks => &["list"],
-                Core::BoardHead => &["head"],
+                Core::BoardHead | Core::SiteIntro => &["head"],
                 Core::NavBoards => &["tree"],
                 Core::Markdown => &["prose"],
             },
@@ -936,6 +945,21 @@ mod tests {
                 Problem::NotHere,
             ),
             (
+                json!({"home.aside": [{"id": "x", "source": "site-intro"}]}),
+                "places.home.aside[0].source",
+                Problem::NotHere,
+            ),
+            (
+                json!({"footer": [{"id": "x", "source": "site-intro"}]}),
+                "places.footer[0].source",
+                Problem::NotHere,
+            ),
+            (
+                json!({"page.head.home": [{"id": "x", "source": "site-intro", "title": {"key": "block-title-notice"}}]}),
+                "places.page.head.home[0].title",
+                Problem::Unknown,
+            ),
+            (
                 json!({"home.aside": [hot.clone(), hot.clone()]}),
                 "places.home.aside[1].id",
                 Problem::Duplicate,
@@ -1004,6 +1028,8 @@ mod tests {
                 {"id": "notice", "source": "markdown", "title": {"key": "block-title-notice"}, "body": {"en": "**Hello**"}},
             ],
             "footer": [{"id": "links", "source": "site.links", "params": {"place": "directory"}, "view": "links"}],
+            "page.head.home": [{"id": "intro", "source": "site-intro"}],
+            "page.head.board": [{"id": "intro-board", "source": "site-intro", "view": "head"}],
         });
         let parsed = places(value).unwrap();
         assert_eq!(Places::parse(&parsed.json()).unwrap(), parsed);

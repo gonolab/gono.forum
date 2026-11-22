@@ -237,6 +237,72 @@ async fn a_skin_layout_fills_the_places_the_site_leaves_alone() {
 }
 
 #[tokio::test]
+async fn the_site_intro_block_shows_the_site_name_and_description() {
+    let site = Site::new(true).await;
+    layout(
+        &site,
+        json!({
+            "page.head.home": [{"id": "intro", "source": "site-intro"}],
+            "page.head.board": [{"id": "intro-board", "source": "site-intro"}, {"id": "head", "source": "board-head"}],
+        }),
+    )
+    .await;
+    // An empty description reads as the language's default, as in the page data block.
+    test_support::set_setting(site.db(), "settings.site.description", "")
+        .await
+        .unwrap();
+    site.changed();
+    let home = site.get("/", None).await;
+    assert_eq!(home.status, StatusCode::OK);
+    let data = page_data(&home.body);
+    let english = gono_forum_web::i18n::Lang::parse("en").unwrap();
+    assert_eq!(
+        data["site"]["description"],
+        english.brand_site_description()
+    );
+    let name = data["site"]["name"].as_str().unwrap();
+    assert!(
+        home.body.contains(&format!(
+            "<div class=\"site-intro block block--site-intro block--head\" data-block=\"intro\">\n  <p class=\"site-intro__name\" translate=\"no\">{name}</p>\n  <p class=\"site-intro__desc\">{}</p>\n</div>",
+            english.brand_site_description()
+        )),
+        "{}",
+        home.body
+    );
+    let head = home
+        .body
+        .find("<div class=\"page-head\">")
+        .expect("a page head");
+    assert!(head < home.body.find("data-block=\"intro\"").unwrap());
+
+    // The site's own words, escaped like any template output; the name stays a paragraph, so the page keeps its heading.
+    test_support::set_setting(site.db(), "settings.site.name", "Tea & Code")
+        .await
+        .unwrap();
+    test_support::set_setting(site.db(), "settings.site.description", "Brewing <notes>")
+        .await
+        .unwrap();
+    site.changed();
+    let home = site.get("/", None).await;
+    assert!(
+        home.body
+            .contains("<p class=\"site-intro__name\" translate=\"no\">Tea &#38; Code</p>")
+    );
+    assert!(
+        home.body
+            .contains("<p class=\"site-intro__desc\">Brewing &#60;notes&#62;</p>")
+    );
+    assert!(home.body.contains("<h1 class=\"sr-only\">"));
+    let board = site.get("/showcase", None).await;
+    assert_eq!(board.status, StatusCode::OK);
+    let head = &board.body[board.body.find("<div class=\"page-head\">").unwrap()..];
+    let intro = head.find("data-block=\"intro-board\"").unwrap();
+    let board_head = head.find("data-block=\"head\"").unwrap();
+    assert!(intro < board_head, "{head}");
+    site.services.cleanup().await.unwrap();
+}
+
+#[tokio::test]
 async fn the_debug_panel_lists_every_block_with_its_time() {
     let site = Site::new(true).await;
     layout(

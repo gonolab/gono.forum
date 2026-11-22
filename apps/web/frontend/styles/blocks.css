@@ -259,6 +259,29 @@
   color: var(--text-muted);
 }
 
+/* site-intro: the site's name over its description, for a page head. */
+.site-intro {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.site-intro__name {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.site-intro__desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 /* thread.outline without a behavior module: the pages as links, in the timeline view with the date each begins. */
 .block-outline__pages {
   display: grid;

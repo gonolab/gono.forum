@@ -1,6 +1,7 @@
 /* Harbor, a built-in skin (apps/web/skins/harbor): board navigation in a column at the side, a white ground with
-   flat surfaces, 4px corners, round avatars, a topic list with board labels and a reply count column, title bands in
-   the board's color over boards and threads, and posts beside a large avatar column. It keeps every rule of
+   flat surfaces, 4px corners, round avatars, a topic list with board labels and a reply count column, a welcome band
+   with the site's name on the home page, title bands in the board's color over boards and threads, and posts beside
+   a large avatar column. It keeps every rule of
    docs/styles.md: the header keeps the sizes router/nav_fit.rs measured, the post actions stay visible, and colors
    come from the palettes. Blocks: sizes, avatars, masthead, colored masthead, controls, side navigation, layout and
    aside, listing, topic rows, labels, banner and board head, topic page, floors, actions, post body, board
@@ -526,6 +527,25 @@
   margin-inline: auto;
 }
 
+/* The home page's welcome band: the site's name over its description (the site-intro block), centered like a board
+   head in the hero colors. */
+.page-head--banner .site-intro {
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.page-head--banner .site-intro__name {
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.page-head--banner .site-intro__desc {
+  max-inline-size: 640px;
+  font-size: 15px;
+}
+
 .page-head--banner .board-head__guide-body {
   background: var(--panel);
   color: var(--text);
@@ -837,6 +857,14 @@ html:not([data-composer-dock="open"]) .reply-box {
   .page-head--banner .board-head__title,
   .thread-head__title {
     font-size: 17px;
+  }
+
+  .page-head--banner .site-intro__name {
+    font-size: 19px;
+  }
+
+  .page-head--banner .site-intro__desc {
+    font-size: 14px;
   }
 }
 

@@ -1,6 +1,7 @@
 # The built-in Harbor skin: board navigation in a column at the start of the page, a white ground with flat
-# surfaces, round avatars, title bands over boards and threads, and posts with a large avatar column. It follows
-# every rule of docs/styles.md, as built-in skins must (docs/skins.md, "Two kinds of rules").
+# surfaces, round avatars, a welcome band on the home page, title bands over boards and threads, and posts with a
+# large avatar column. It follows every rule of docs/styles.md, as built-in skins must (docs/skins.md, "Two kinds of
+# rules").
 contract = 1
 id = "harbor"
 version = "1.0.0"
@@ -28,6 +29,11 @@ home = "threads"
 # The new-thread button and the boards, with their colors and glyphs.
 "side.nav" = [
   { id = "side-boards", source = "nav-boards" },
+]
+# The home page opens with a welcome band (frame.page_head = "banner"): the site's own name and description, so
+# the skin brings no words of its own.
+"page.head.home" = [
+  { id = "welcome", source = "site-intro" },
 ]
 # The home and board lists take the whole main column.
 "home.aside" = []

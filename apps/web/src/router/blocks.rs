@@ -175,6 +175,13 @@ pub(super) struct MarkdownData {
     pub html: String,
 }
 
+/// The site's name and description for the site-intro block: the words the page data block carries as `site`, this
+/// domain's own name where it has one and the description filled with the language's default when it is empty.
+pub(super) struct SiteIntroData {
+    pub name: String,
+    pub description: String,
+}
+
 /// What a block shows.
 pub(super) enum Body {
     MemberCard,
@@ -185,6 +192,7 @@ pub(super) enum Body {
     NavBoards(BoardsData),
     NavLinks(NavLinksData),
     Markdown(MarkdownData),
+    SiteIntro(SiteIntroData),
     Threads(ThreadsData),
     Boards(BoardsData),
     Members(MembersData),
@@ -231,6 +239,7 @@ view!(BoardHeadView, "blocks/board-head/head.html", BoardHead);
 view!(NavBoardsView, "blocks/nav-boards/tree.html", BoardsData);
 view!(NavLinksView, "blocks/nav-links/list.html", NavLinksData);
 view!(MarkdownView, "blocks/markdown/prose.html", MarkdownData);
+view!(SiteIntroView, "blocks/site-intro/head.html", SiteIntroData);
 view!(
     ThreadsMiniList,
     "blocks/threads/mini-list.html",
@@ -283,6 +292,7 @@ pub(super) fn render(p: &PageMeta<'_>, block: &BlockView) -> askama::Result<Stri
         (Body::NavBoards(data), _) => NavBoardsView { p, block, data }.render(),
         (Body::NavLinks(data), _) => NavLinksView { p, block, data }.render(),
         (Body::Markdown(data), _) => MarkdownView { p, block, data }.render(),
+        (Body::SiteIntro(data), _) => SiteIntroView { p, block, data }.render(),
         (Body::Threads(data), "list") => ThreadsList { p, block, data }.render(),
         (Body::Threads(data), "cards") => ThreadsCards { p, block, data }.render(),
         (Body::Threads(data), _) => ThreadsMiniList { p, block, data }.render(),
@@ -657,6 +667,13 @@ async fn read(
             let source = block.body.as_ref().map_or("", |body| body.get(t.tag()));
             Body::Markdown(MarkdownData {
                 html: crate::markdown::render(source, &std::collections::BTreeMap::new(), None),
+            })
+        }
+        Kind::Core(Core::SiteIntro) => {
+            let settings = &state.frame.settings;
+            Body::SiteIntro(SiteIntroData {
+                name: crate::site::site_name(settings),
+                description: settings.site.description.clone(),
             })
         }
         Kind::Source(source) => {

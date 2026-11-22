@@ -1,0 +1,7 @@
+{#- The site-intro block (docs/skins.md, "Core blocks"): the site's name and description for a page head. The name is a paragraph, not a heading, so the page keeps its own heading (the screen-reader one of the home page, or the board head). #}
+<div class="site-intro{{ block.hooks() }}"{{ block.attribute()|safe }}>
+  <p class="site-intro__name" translate="no">{{ data.name }}</p>
+  {%- if !data.description.is_empty() %}
+  <p class="site-intro__desc">{{ data.description }}</p>
+  {%- endif %}
+</div>
