@@ -896,7 +896,7 @@ html[data-theme="dark"] .theme-switch__dark {
   font-weight: 500;
 }
 
-/* Only needed when a logo pushes the header's theme switch out (420px and below). */
+/* Only shown from 420px down, where the header's theme switch moves into the drawer. */
 .drawer__theme {
   display: none;
 }
@@ -1353,13 +1353,29 @@ html[data-theme="dark"] .theme-switch__dark {
     padding-inline: 3px;
   }
 
-  /* A logo leaves no room for the theme switch and the guest buttons; the drawer offers both. */
-  .masthead:has(.masthead__logo) .masthead__tools > .theme-switch,
-  .masthead:has(.masthead__logo) .masthead__action {
+  /* The theme switch moves into the drawer: down to 320px that leaves the drawer toggle, the brand, a search box of
+     at least 64px and "Log in" room in the row. The drawer's entry needs site.js, as the switch does. */
+  .masthead__tools > .theme-switch {
     display: none;
   }
 
-  .masthead:has(.masthead__logo) .drawer__theme {
+  html[data-js="true"] .drawer__theme {
     display: block;
+  }
+
+  /* The search box takes the room the others leave, up to 150px. Only once it is down to 64px does the brand shorten
+     with an ellipsis, so a long site name cannot push the tools off the page. */
+  .masthead__brand {
+    flex: 0 1 auto;
+  }
+
+  .masthead__inner > .masthead__search {
+    flex: 1 1 0;
+    max-inline-size: 150px;
+  }
+
+  /* A logo also leaves no room for the guest buttons; the drawer offers them. */
+  .masthead:has(.masthead__logo) .masthead__action {
+    display: none;
   }
 }

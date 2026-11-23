@@ -1,7 +1,8 @@
-// Visual checks on every listed page, desktop and phone, light and dark: no horizontal scrolling, no errors in the
-// console, a visible keyboard focus, and, on the English site, no Chinese text anywhere on the page or in its labels
-// (the only exceptions are the Simplified Chinese name of that language on the language pickers and the sample of the
-// Chinese date format in the admin area).
+// Visual checks on every listed page, desktop and phone, light and dark: no horizontal scrolling (on phones also at
+// 375, 360 and 320px, where the header row must keep inside the page's side padding), no errors in the console, a
+// visible keyboard focus, and, on the English site, no Chinese text anywhere on the page or in its labels (the only
+// exceptions are the Simplified Chinese name of that language on the language pickers and the sample of the Chinese
+// date format in the admin area).
 import { expect, test } from '@playwright/test';
 import { instances, pages, pathOf } from './support/pages.js';
 
@@ -14,7 +15,7 @@ for (const instance of instances()) {
     test.describe(`checks ${instance.language} ${who}`, () => {
       if (who === 'admin') test.use({ storageState: instance.adminState });
       for (const entry of pages.filter((entry) => entry.who === who)) {
-        test(`${instance.language} ${entry.name}`, async ({ page }) => {
+        test(`${instance.language} ${entry.name}`, async ({ page, isMobile }) => {
           const problems = [];
           page.on('console', (message) => {
             // A page that is meant to answer 404 logs its own status; that is not a problem.
@@ -25,8 +26,38 @@ for (const instance of instances()) {
           const response = await page.goto(`${instance.origin}${pathOf(entry, instance)}`, { waitUntil: 'networkidle' });
           expect(response.status()).toBe(entry.status || 200);
 
-          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          // Against the layout viewport (clientWidth): on the phone projects Chrome zooms a page that is too wide out
+          // until it fits, and window.innerWidth grows with it, so it would hide the overflow.
+          const sideways = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          const overflow = await page.evaluate(sideways);
           expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(1);
+
+          // Narrower phones, down to 320px: the page must not scroll sideways, and every part of the header row must
+          // stay inside the page's side padding (the header's own fit at 420px and below, docs/styles.md,
+          // "Breakpoints"). The rest of the test runs at the project's own viewport again.
+          if (isMobile) {
+            const viewport = page.viewportSize();
+            for (const width of [375, 360, 320]) {
+              await page.setViewportSize({ width, height: viewport.height });
+              const narrow = await page.evaluate(sideways);
+              expect(narrow, `the page scrolls sideways at ${width}px`).toBeLessThanOrEqual(1);
+              const outside = await page.evaluate(() => {
+                const row = document.querySelector('.masthead__inner');
+                if (!row) return [];
+                const box = row.getBoundingClientRect();
+                const style = getComputedStyle(row);
+                const start = box.left + parseFloat(style.paddingLeft);
+                const end = box.right - parseFloat(style.paddingRight);
+                return [...row.children].flatMap((part) => {
+                  const rect = part.getBoundingClientRect();
+                  if (rect.width === 0 || (rect.left >= start - 1 && rect.right <= end + 1)) return [];
+                  return [`${part.className} at ${Math.round(rect.left)}-${Math.round(rect.right)}px`];
+                });
+              });
+              expect(outside, `the header row runs into the page's side padding at ${width}px`).toEqual([]);
+            }
+            await page.setViewportSize(viewport);
+          }
 
           if (instance.language === 'en') {
             const text = await page.evaluate(() => {

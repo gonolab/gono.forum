@@ -103,7 +103,8 @@ npm run test:unread                      # unread marks and the reading state ke
 npm run test:e2e                         # all of these, and the update page's wait through an upgrade restart
 ```
 
-`checks` and `screens` cover 23 pages in four viewports (1440 and 390 px wide, light and dark).
+`checks` and `screens` cover 23 pages in four viewports (1440 and 390 px wide, light and dark); on the phone viewports
+`checks` also narrows each page to 375, 360 and 320 px.
 
 For changes to styles there are two more tools; their output stays in `.local/` and is not committed:
 

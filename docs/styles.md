@@ -217,7 +217,7 @@ Styles are written for wide screens and narrowed with `@media (max-width: …)` 
 | 700px | The footer becomes one centered column |
 | 640px | Two-column admin forms become one; row forms move under the row text; floors put the avatar beside the head; policy links become a row of pills |
 | 480px | Six-figure tallies become three columns; list thumbnails shrink |
-| 420px | Board chips in list rows are hidden; form controls are 16px; the header drops the notifications link and the account caret |
+| 420px | Board chips in list rows are hidden; form controls are 16px; the header drops the notifications link and the account caret and moves the theme switch into the drawer, and its brand shortens with an ellipsis once the search box is down to 64px |
 
 Do not add other widths. The only exception is the navigation: the header navigation switches at 1199, 1099 and 999px
 (see "Header navigation widths"), and the side navigation of skins with `frame.nav = "side"` folds into the drawer at
@@ -419,9 +419,10 @@ the Chinese one) and a signed-in administrator, removed afterwards. Nothing conn
 Redis or a remote host. The pages are listed in `tests/e2e/support/pages.js`, and each is opened at 1440 × 900 and
 390 × 844, light and dark.
 
-- `test:checks` runs on the English and the Simplified Chinese site. It fails on sideways scrolling, console errors,
-  a Tab stop without a visible focus ring (or, on a form field, an edge that darkens), or Chinese characters on an
-  English page (apart from a language's own name and the sample Chinese date format).
+- `test:checks` runs on the English and the Simplified Chinese site. It fails on sideways scrolling (on the phone
+  viewports also at 375, 360 and 320px, where a part of the header row reaching into the page's side padding fails
+  too), console errors, a Tab stop without a visible focus ring (or, on a form field, an edge that darkens), or Chinese
+  characters on an English page (apart from a language's own name and the sample Chinese date format).
 - `test:screens` takes full-page screenshots on the English and Chinese sites into
   `.local/visual/<label>/<language>/<viewport>/`, where the label is `GONOF_VISUAL_LABEL` (default `latest`).
 - `test:unread` checks the unread marks ([skins.md](skins.md), "Unread") at 1440px light, on an English site of its

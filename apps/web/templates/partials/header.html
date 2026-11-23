@@ -39,7 +39,7 @@
           <li><a class="drawer__link" href="{{ crate::site::base() }}/register" hx-boost="false">{{ p.t.frame_register() }}</a></li>
           {%- endif %}
           {%- endif %}
-          {#- Shown only where a logo pushes the header's own theme switch out (frame.css, 420px and below). #}
+          {#- Shown from 420px down, where the header's own theme switch moves here (frame.css). #}
           <li class="drawer__theme"><button class="drawer__button" type="button" data-theme-toggle hidden>{{ p.t.frame_theme_toggle_mobile() }}</button></li>
         </ul>
       </nav>
