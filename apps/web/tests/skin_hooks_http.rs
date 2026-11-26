@@ -227,6 +227,27 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     assert!(board.contains(&format!(
         "data-block=\"board-head\" data-board=\"{daily}\">"
     )));
+    // Its optional elements: the board's glyph before the heading, and its counts, split like the directory's.
+    assert!(
+        board.contains(
+            "<span class=\"board-head__glyph\" aria-hidden=\"true\" data-optional><svg viewBox=\"0 0 24 24\""
+        ),
+        "{board}"
+    );
+    assert!(
+        board.contains(
+            "<p class=\"board-head__counts\" data-optional><span class=\"row-meta__threads\"><span class=\"stat\"><span class=\"stat__value\">"
+        ) && board.contains(
+            "<span class=\"row-meta__today\"><span class=\"stat\"><span class=\"stat__label\">Today</span> <span class=\"stat__value\">"
+        ),
+        "{board}"
+    );
+    // The search results' head is the same block without a board: no glyph and no counts.
+    let search = page(&app, "/search?q=a", None).await;
+    assert!(
+        !search.contains("board-head__glyph") && !search.contains("board-head__counts"),
+        "{search}"
+    );
 
     for tid in [PINNED, FEATURED, LOCKED_POLL, PLAIN, SITE_PIN] {
         assert_list_row_hooks(row(&home, tid));

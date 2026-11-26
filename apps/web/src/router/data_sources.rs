@@ -456,7 +456,10 @@ pub(super) async fn fetch(
 const MAX_GROUPS: usize = 10;
 
 /// The slugs of a board and, for a top-level board, its readable child boards: what board statistics add up.
-fn family_slugs<'a>(frame: &'a super::frame::SiteFrame, forum: &'a ForumRecord) -> Vec<&'a str> {
+pub(super) fn family_slugs<'a>(
+    frame: &'a super::frame::SiteFrame,
+    forum: &'a ForumRecord,
+) -> Vec<&'a str> {
     std::iter::once(forum.slug.as_str())
         .chain(
             frame

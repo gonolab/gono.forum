@@ -331,6 +331,37 @@
   letter-spacing: -0.02em;
 }
 
+/* The board's glyph on a square in its color beside the name, and its counts as stat badges under it: the optional
+   elements of the board head (docs/skins.md, "Optional elements"). */
+.board-head__glyph[data-optional] {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--r-sm);
+  background: var(--board-color, var(--panel-hover));
+  color: var(--board-on-color, var(--text));
+}
+
+.board-head__glyph > svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.board-head__counts[data-optional] {
+  display: flex;
+  gap: 8px;
+}
+
+.board-head__counts > * {
+  display: inline-flex;
+  align-items: center;
+  block-size: 24px;
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  background: var(--panel-alt);
+}
+
 /* ------------------------------------------------------------------ */
 /* Topic rows                                                          */
 /* ------------------------------------------------------------------ */

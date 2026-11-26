@@ -27,6 +27,11 @@ pub(super) struct BoardHead {
     pub fid: Option<i64>,
     pub heading: String,
     pub icon: String,
+    /// The board's glyph, for the optional glyph beside the heading; a board with an uploaded icon shows that.
+    pub glyph: Option<&'static crate::organization::glyphs::Glyph>,
+    /// The board's thread count and posts today, for the optional counts: `None` where the board statistics have
+    /// none (a board anonymous visitors cannot read, statistics turned off for the directory) and for search.
+    pub count: Option<crate::content::ForumCount>,
     pub follow: Option<super::social::Control>,
     pub filter: Option<super::forum_filters::Control>,
     pub description: String,

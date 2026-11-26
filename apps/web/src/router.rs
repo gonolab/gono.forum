@@ -2005,6 +2005,8 @@ async fn browse(
         fid: None,
         heading: heading.clone(),
         icon: String::new(),
+        glyph: None,
+        count: None,
         follow: None,
         filter: None,
         description: String::new(),
@@ -2022,11 +2024,26 @@ async fn browse(
     } else {
         None
     };
+    // The head's optional counts are the directory's (docs/skins.md, "Optional elements"): the shared board
+    // statistics, which count public content only, where the directory shows them.
+    let forum_count = match current_forum.filter(|f| {
+        !search
+            && state.frame.settings.forum.directory_statistics
+            && state.frame.anonymous_readable(f)
+    }) {
+        Some(f) => match state.forum_statistics().await {
+            Ok(statistics) => Some(statistics.total(data_sources::family_slugs(&state.frame, f))),
+            Err(error) => return database_error(&state, error),
+        },
+        None => None,
+    };
     let board_head = current_forum
         .filter(|_| !search)
         .map(|f| blocks::BoardHead {
             fid: Some(f.fid),
             icon: forum_icon.clone(),
+            glyph: crate::organization::glyphs::find(&f.glyph),
+            count: forum_count,
             follow: forum_follow,
             filter: forum_filter,
             description: f.description.clone(),

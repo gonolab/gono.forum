@@ -2,7 +2,9 @@
 //! the start of the body exactly as the templates did before layouts existed, apart from the block hooks every block
 //! carries (`block block--<source> block--<view>` on its outer element, `data-block`), the `data-board` of the board
 //! head and the `div.page-head` wrapper around a page head that has blocks. The reference HTML in `tests/default_layout/` was recorded from the templates
-//! before layouts; `GONOF_WRITE_DEFAULT_LAYOUT=1` records it again from the current templates.
+//! before layouts, and again when the board head gained its optional glyph and counts (docs/skins.md, "Optional
+//! elements"), which the default look hides; `GONOF_WRITE_DEFAULT_LAYOUT=1` records it again from the current
+//! templates.
 #[path = "support/http_auth.rs"]
 mod http_auth;
 

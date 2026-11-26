@@ -135,6 +135,32 @@
   object-fit: cover;
 }
 
+/* The optional glyph of a board without an uploaded icon and the optional counts (docs/skins.md, "Optional
+   elements"): site.css hides both until a skin shows them. */
+.board-head__glyph {
+  flex: none;
+  color: var(--board-color, var(--accent));
+}
+
+.board-head__glyph > svg {
+  display: block;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.board-head__counts {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.board-head__counts .stat__value {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
 .board-head__title {
   flex: 1 1 auto;
   min-inline-size: 0;
