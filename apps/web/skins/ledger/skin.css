@@ -271,8 +271,9 @@ html:not([data-composer-dock="open"]) .reply-box,
 }
 
 /* Board pages: every row's badge would name the page's own board, so only rows of another board keep it (a child
-   board's thread in its parent's list and the cross-forum pins, the rows with a .row-meta__board). */
-.listing:has(.panel.board-head) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-end {
+   board's thread in its parent's list and the cross-forum pins, the rows with a .row-meta__board). The head of the
+   search results is the same block without a board, and their rows keep every badge. */
+.listing:has(.panel.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-end {
   display: none;
 }
 
@@ -284,8 +285,9 @@ html:not([data-composer-dock="open"]) .reply-box,
   font-size: 24px;
 }
 
-/* A board without an uploaded icon gets a square in its color before its name, like the badges in the rows. */
-.board-head__top:not(:has(.board-head__icon))::before {
+/* A board without an uploaded icon gets a square in its color before its name, like the badges in the rows; the
+   search results' head has no board and no square. */
+.board-head[data-board] > .board-head__top:not(:has(.board-head__icon))::before {
   content: "";
   flex: none;
   inline-size: 16px;
