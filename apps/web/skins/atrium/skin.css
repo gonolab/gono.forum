@@ -297,6 +297,23 @@
   display: none;
 }
 
+/* The rows of the other lists in a pane (a member's space, the member area, rankings, member search) start at the
+   pane's edge like its tabs, and take no ground on hover. An unread notification keeps its tinted ground, with room
+   inside it. Topic rows and the forum directory set their own further down. */
+.pane .rows__item {
+  padding-inline: 0;
+}
+
+.pane .rows__item:hover {
+  background: none;
+}
+
+.pane .rows__item.is-unread[data-notification-id] {
+  padding-inline: 12px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+}
+
 /* The board head opens the column as plain text. */
 .panel.board-head {
   padding-block: 0 8px;
@@ -476,6 +493,38 @@
   block-size: 56px;
 }
 
+/* The last replier's avatar, from the optional posters (docs/skins.md, "Optional elements"), stands in for the glyph
+   before the name. Only that poster shows, and only as a picture: the name beside it is the meta line's, so the
+   posters' own words for screen readers are left out. A row whose last replier has no poster (a deleted account, a
+   member the reader blocked) keeps the glyph. */
+.rows--topics > .rows__item > .row-posters[data-optional] {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline-end: 126px;
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.rows--topics .row-posters > :not(.row-poster--latest),
+.rows--topics .row-poster--latest > .sr-only {
+  display: none;
+}
+
+.rows--topics .row-poster--latest > .avatar {
+  inline-size: 20px;
+  block-size: 20px;
+  font-size: 9px;
+}
+
+.rows--topics > .rows__item:has(.row-poster--latest) .row-meta__last {
+  padding-inline-start: 38px;
+}
+
+.rows--topics > .rows__item:has(.row-poster--latest) .row-meta__last > .meta-glyph {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ */
 /* Unread                                                              */
 /* ------------------------------------------------------------------ */
@@ -607,24 +656,55 @@
 /* Forum directory                                                     */
 /* ------------------------------------------------------------------ */
 
-/* The forum directory page (site/forums.html) in the same manner: flat rows, large names, counts as stat badges. */
-.rows__item:has(> .row-body > .row-meta > .row-meta__threads) {
+/* The forum directory page (site/forums.html) in the same manner: flat rows, large names, counts as stat badges.
+   Each top-level board opens with its glyph on a square in its color, as in the board directory: a dot for a board
+   without a glyph, a neutral square for one without a color. A board with an uploaded icon shows that instead.
+   Child boards keep their place beside their parent's rule, with names a size smaller. */
+.rows[data-forum-directory] > .rows__item {
+  position: relative;
   padding-block: 16px;
   padding-inline: 0;
 }
 
-.rows:has(> .rows__item > .row-body > .row-meta > .row-meta__threads) > * + * {
+.rows[data-forum-directory] > * + * {
   border-block-start-color: var(--line);
 }
 
-.rows__item:has(> .row-body > .row-meta > .row-meta__threads):hover {
-  background: none;
+.rows[data-forum-directory] > .rows__item:not(:has(> .row-avatar))::before {
+  content: "";
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--r-sm);
+  background: var(--board-color, var(--panel-hover));
 }
 
-.rows__item:has(> .row-body > .row-meta > .row-meta__threads) > .row-body > .row-headline > .row-title {
+.rows[data-forum-directory] > .rows__item:not(:has(> .row-avatar))::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 25px;
+  inset-inline-start: 9px;
+  inline-size: 22px;
+  block-size: 22px;
+  background: var(--board-on-color, var(--text-muted));
+  mask-image: var(--board-glyph, radial-gradient(circle, currentColor 28%, transparent 32%));
+  mask-size: 100% 100%;
+}
+
+.rows[data-forum-directory] .row-title {
   color: var(--text-strong);
   font-size: 18px;
   letter-spacing: -0.02em;
+}
+
+.rows[data-forum-directory] .rows--children > .rows__item {
+  padding-block: 8px;
+  padding-inline: 12px 0;
+}
+
+.rows[data-forum-directory] .rows--children .row-title {
+  font-size: 15px;
+  letter-spacing: 0;
 }
 
 .row-meta > :is(.row-meta__threads, .row-meta__today) {
@@ -814,6 +894,19 @@ html:not([data-composer-dock="open"]) .reply-box {
     block-size: 24px;
   }
 
+  /* The last replier is a label again, with the glyph and without the avatar. */
+  .rows--topics > .rows__item > .row-posters[data-optional] {
+    display: none;
+  }
+
+  .rows--topics > .rows__item:has(.row-poster--latest) .row-meta__last {
+    padding-inline-start: 6px;
+  }
+
+  .rows--topics > .rows__item:has(.row-poster--latest) .row-meta__last > .meta-glyph {
+    display: inline;
+  }
+
   .rows--topics :is(.row-meta__replies, .row-meta__views) .stat {
     flex-direction: row;
     gap: 4px;
@@ -896,6 +989,60 @@ html:not([data-composer-dock="open"]) .reply-box {
     block-size: auto;
     padding-inline: 0;
     border: 0;
+  }
+
+  /* The board directory: under the name and its description, the counts as one line of plain figures in the
+     language's own order, then the latest thread on one line, its title before the time. The poster's avatar and
+     name fold away, and the unread words go back to screen readers only (the title is in the accent). */
+  .board-dir__item {
+    gap: 6px;
+  }
+
+  .board-dir__counts {
+    gap: 12px;
+  }
+
+  .board-dir__counts > * {
+    display: inline;
+    min-inline-size: 0;
+    block-size: auto;
+    padding-inline: 0;
+    background: none;
+  }
+
+  .board-dir__counts .stat {
+    display: inline;
+  }
+
+  .board-dir__counts .stat__value {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .board-dir__avatar,
+  .board-dir__last-meta > span {
+    display: none;
+  }
+
+  .board-dir__last-text {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .board-dir__last-meta {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .board-dir__last-text .row-unread {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin-block: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .thread > .floor--opening,
