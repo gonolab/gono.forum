@@ -307,7 +307,8 @@
    (display: contents), so the title, the labels and the meta items are items of one wrapping row. order only moves
    the title (and the page links and unread badge after it) ahead of the tags, which hold nothing focusable, so the
    focus order stays the visual order. Padding at the start holds the avatar, at the end the boxes and the column,
-   which sit in it. */
+   which sit in it: two 72px boxes 8px apart, 16px, then the 160px column. A box holds a count up to the hundred
+   thousands; a count in the millions runs a few pixels over its box's edges and stays clear of the next figure. */
 .rows--topics > * + * {
   border-block-start: 0;
 }
@@ -389,18 +390,18 @@
   flex-direction: column-reverse;
   justify-content: center;
   gap: 2px;
-  inline-size: 64px;
+  inline-size: 72px;
   block-size: 56px;
   border-radius: var(--r-sm);
   background: var(--panel-alt);
 }
 
 .rows--topics .row-meta__replies {
-  inset-inline-end: 264px;
+  inset-inline-end: 256px;
 }
 
 .rows--topics .row-meta__views {
-  inset-inline-end: 192px;
+  inset-inline-end: 176px;
 }
 
 /* Cross-board pins write the word with the number: it goes under it, whatever order the language writes them in. */
@@ -425,7 +426,7 @@
   position: absolute;
   inset-inline-end: 0;
   box-sizing: border-box;
-  inline-size: 176px;
+  inline-size: 160px;
   block-size: 28px;
   padding-inline-start: 12px;
   border-inline-start: 2px solid var(--board-color, var(--line-strong));
@@ -546,11 +547,14 @@
   color: var(--text-muted);
 }
 
+/* A box is at least 72px wide and grows with a longer count; the grid column follows it. */
 .board-dir__counts > * {
   display: grid;
   place-items: center;
-  inline-size: 72px;
+  box-sizing: border-box;
+  min-inline-size: 72px;
   block-size: 56px;
+  padding-inline: 8px;
   border-radius: var(--r-sm);
   background: var(--panel-alt);
 }
@@ -798,7 +802,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 
   .board-dir__counts > * {
-    inline-size: 64px;
+    min-inline-size: 64px;
     block-size: 48px;
   }
 }
