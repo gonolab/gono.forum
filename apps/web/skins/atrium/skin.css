@@ -805,6 +805,16 @@ html:not([data-composer-dock="open"]) .reply-box {
     min-inline-size: 64px;
     block-size: 48px;
   }
+
+  /* One column: the counts and the latest thread start where the name does, beside the 40px icon and its 12px gap
+     (the core indents them for its own 36px icon). */
+  .board-dir__item:has(.board-dir__icon) > .board-dir__counts {
+    padding-inline-start: 52px;
+  }
+
+  .board-dir__item:has(.board-dir__icon) > .board-dir__last {
+    margin-inline-start: 52px;
+  }
 }
 
 /* Phones: smaller titles; posts lose the rule and the avatar joins the head line. */
