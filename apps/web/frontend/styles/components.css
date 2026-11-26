@@ -974,6 +974,21 @@ a.row-title:hover {
   line-clamp: 2;
 }
 
+/* The optional excerpt of a topic row's last reply (docs/skins.md, "Optional elements"): plain text, two lines at
+   most. site.css hides it until a skin shows it. */
+.row-last-excerpt {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 .row-meta {
   display: flex;
   flex-wrap: wrap;

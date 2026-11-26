@@ -786,3 +786,61 @@ async fn the_page_data_block_escapes_markup() {
     assert_eq!(block(&html)["site"]["name"], name);
     services.cleanup().await.unwrap();
 }
+
+/// The optional excerpt of a row's last reply and of the directory's latest thread (docs/skins.md, "Optional
+/// elements"): plain text from the thread row's copy, and not shown to a member who blocked the one who wrote it.
+#[tokio::test]
+async fn rows_carry_the_excerpt_of_their_last_reply_unless_its_writer_is_blocked() {
+    let Site { app, services, .. } = site(None).await;
+    let db = services.db.clone();
+    let home = page(&app, "/", None).await;
+    let excerpt = "<p class=\"row-last-excerpt\" data-optional>";
+    let featured = row(&home, FEATURED);
+    assert!(featured.contains(excerpt), "{featured}");
+    // Text only: what the thread row copies of the reply, without markup.
+    let at = featured.find(excerpt).unwrap() + excerpt.len();
+    let text = &featured[at..at + featured[at..].find("</p>").unwrap()];
+    assert!(!text.is_empty() && !text.contains('<'), "{text}");
+    // The board directory's latest thread has the same line.
+    test_support::set_setting(&db, "settings.layout.body", r#"{"v":1,"home":"boards"}"#)
+        .await
+        .unwrap();
+    let app = router::build(services.config.clone(), &project_root(), db.clone());
+    let directory = page(&app, "/", None).await;
+    assert!(
+        directory.contains("<span class=\"board-dir__last-excerpt\" data-optional>"),
+        "{directory}"
+    );
+
+    // A member who blocked the last replier reads the row without the excerpt.
+    let identity = Identity::new(
+        db.clone(),
+        services.config.identity.clone(),
+        services.root.clone(),
+        services.global.clone(),
+    );
+    let replier = scalar(
+        &db,
+        &format!("SELECT last_reply_uid FROM gonof_forum_thread WHERE tid={FEATURED}"),
+    )
+    .await;
+    let viewer = scalar(
+        &db,
+        &format!(
+            "SELECT uid FROM gonof_common_member WHERE uid NOT IN ({replier}, (SELECT authorid FROM gonof_forum_thread WHERE tid={FEATURED})) ORDER BY uid LIMIT 1"
+        ),
+    )
+    .await;
+    execute(
+        &db,
+        &format!(
+            "INSERT INTO gonof_home_member_block(uid,blocked_uid,dateline) VALUES({viewer},{replier},1)"
+        ),
+    )
+    .await;
+    let grant = http_auth::login(&identity, &db, viewer).await;
+    let member = page(&app, "/", Some(&grant.session_token)).await;
+    let blocked = row(&member, FEATURED);
+    assert!(!blocked.contains("row-last-excerpt"), "{blocked}");
+    services.cleanup().await.unwrap();
+}

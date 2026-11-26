@@ -556,6 +556,43 @@
   display: none;
 }
 
+/* With the optional excerpt of the last reply (docs/skins.md, "Optional elements") the column reads as a teaser: the
+   last replier's avatar and the time on one line, then two lines of what they wrote. The replier's name, which the
+   avatar stands for, stays for screen readers only. */
+.rows--topics .row-last-excerpt[data-optional] {
+  position: absolute;
+  inset-block-start: 40px;
+  inset-inline-end: 0;
+  display: -webkit-box;
+  box-sizing: border-box;
+  inline-size: 160px;
+  block-size: 36px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--board-color, var(--line-strong));
+  font-size: 12px;
+}
+
+.rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__last {
+  inline-size: 1px;
+  block-size: 1px;
+  padding-inline-start: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+.rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__time {
+  inset-block-start: 20px;
+  block-size: 20px;
+}
+
+.rows--topics > .rows__item:has(.row-last-excerpt):has(.row-poster--latest) .row-meta__time {
+  padding-inline-start: 38px;
+}
+
+.rows--topics > .rows__item:has(.row-last-excerpt) > .row-posters[data-optional] {
+  inset-block-start: 20px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Unread                                                              */
 /* ------------------------------------------------------------------ */
@@ -681,6 +718,11 @@
 
 .board-dir__last {
   border-inline-start-color: var(--board-color, var(--line-strong));
+}
+
+/* The optional excerpt of the latest thread's last reply, one line between the title and who wrote it. */
+.board-dir__last-excerpt[data-optional] {
+  display: block;
 }
 
 /* ------------------------------------------------------------------ */
@@ -938,6 +980,25 @@ html:not([data-composer-dock="open"]) .reply-box {
     display: inline;
   }
 
+  /* No teaser either: the excerpt folds away and the name is a label like the others. */
+  .rows--topics .row-last-excerpt[data-optional] {
+    display: none;
+  }
+
+  .rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__last {
+    inline-size: auto;
+    block-size: 24px;
+    padding-inline-start: 6px;
+    border: 1px solid var(--line);
+    clip-path: none;
+  }
+
+  .rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__time,
+  .rows--topics > .rows__item:has(.row-last-excerpt):has(.row-poster--latest) .row-meta__time {
+    block-size: 24px;
+    padding-inline-start: 6px;
+  }
+
   .rows--topics :is(.row-meta__replies, .row-meta__views) .stat {
     flex-direction: row;
     gap: 4px;
@@ -1051,6 +1112,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 
   .board-dir__avatar,
+  .board-dir__last-excerpt[data-optional],
   .board-dir__last-meta > span {
     display: none;
   }

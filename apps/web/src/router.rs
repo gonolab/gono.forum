@@ -708,6 +708,10 @@ struct Row<'a> {
     /// The optional poster avatars (`span.row-posters`, docs/skins.md, "Optional elements"): the author, then up to
     /// four recent posters with the most recent last.
     posters: Vec<RowPoster>,
+    /// The optional excerpt of the last reply (`p.row-last-excerpt`, docs/skins.md, "Optional elements"): the plain
+    /// text the `threads` data source gives as `last_reply.summary`, from the thread row's copy. Empty without a
+    /// reply and when the viewer blocked the member who wrote it.
+    last_excerpt: String,
 }
 
 /// One avatar of a list row's posters, with the name screen readers hear.
@@ -772,7 +776,15 @@ fn list_row<'t>(
         thread.authorid.filter(|_| !thread.author_gone),
         &thread.author,
     );
+    let last_blocked = thread
+        .last_reply_uid
+        .is_some_and(|uid| blocked.contains(&uid));
     Row {
+        last_excerpt: if thread.last_reply_pid.is_some() && !last_blocked {
+            crate::markdown::card_excerpt(&thread.last_reply_summary, data_sources::SUMMARY_CHARS)
+        } else {
+            String::new()
+        },
         posters: row_posters(thread, &avatar, blocked),
         time: crate::clock::short_datetime(thread.updated as i64, format),
         time_title: crate::clock::datetime(thread.updated as i64, absolute),

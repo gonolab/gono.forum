@@ -21,6 +21,10 @@
         <span class="row-meta__views" aria-label="{{ p.t.home_views_label(row.thread.views) }}"{% if row.view_heat > 0 %} data-heat="{{ row.view_heat }}"{% endif %}><span class="stat">{{ p.t.home_views_short(p.stat_compact(row.thread.views), p.stat_label(p.t.home_views_short_label(row.thread.views)))|safe }}</span></span>
         <time class="row-meta__time" datetime="{{ crate::clock::iso(row.thread.updated as i64) }}">{{ row.time }}</time>
       </p>
+      {#- Optional excerpt of the last reply, as in the main list (docs/skins.md, "Optional elements"). #}
+      {%- if !row.last_excerpt.is_empty() %}
+      <p class="row-last-excerpt" data-optional>{{ row.last_excerpt }}</p>
+      {%- endif %}
     </div>
     {#- Optional poster avatars, hidden unless a skin shows them: the author, then the recent posters with the latest last, each named for screen readers. They stand in for .row-avatar, .row-meta__author and .row-meta__last (docs/skins.md, "Optional elements"). #}
     <span class="row-posters" data-optional><span class="sr-only">{{ p.t.home_posters() }}</span>{% for poster in row.posters %}<span class="row-poster{% if loop.first %} row-poster--author{% endif %}{% if poster.latest %} row-poster--latest{% endif %}">{% let avatar = poster.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ poster.name }}</span></span>{% endfor %}</span>

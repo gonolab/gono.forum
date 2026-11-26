@@ -561,7 +561,7 @@ pub(super) fn thread_record(state: &AppState, thread: &Thread) -> records::Threa
 }
 
 /// Characters of a reply's excerpt in records.
-const SUMMARY_CHARS: usize = 120;
+pub(super) const SUMMARY_CHARS: usize = 120;
 
 async fn boards_records(
     state: &AppState,

@@ -27,7 +27,7 @@
       {%- if let Some(post) = item.board.last_post %}
       <div class="board-dir__last">
         {%- if let Some(avatar) = item.avatar %}<span class="board-dir__avatar">{% include "partials/avatar.html" %}</span>{% endif %}
-        <p class="board-dir__last-text"><span class="sr-only">{{ p.t.home_directory_latest() }}</span><a class="board-dir__last-title" href="{{ crate::site::prefixed(post.href) }}">{{ post.title }}</a><span class="board-dir__last-meta"><span translate="no">{{ post.member.name }}</span> · <time datetime="{{ post.at.at }}" title="{{ post.at.title }}">{{ post.at.text }}</time></span></p>
+        <p class="board-dir__last-text"><span class="sr-only">{{ p.t.home_directory_latest() }}</span><a class="board-dir__last-title" href="{{ crate::site::prefixed(post.href) }}">{{ post.title }}</a>{% if let Some(summary) = post.summary %}{% if !summary.is_empty() %}<span class="board-dir__last-excerpt" data-optional>{{ summary }}</span>{% endif %}{% endif %}<span class="board-dir__last-meta"><span translate="no">{{ post.member.name }}</span> · <time datetime="{{ post.at.at }}" title="{{ post.at.title }}">{{ post.at.text }}</time></span></p>
       </div>
       {%- else %}
       <p class="board-dir__last board-dir__last--none">{{ p.t.home_directory_none() }}</p>

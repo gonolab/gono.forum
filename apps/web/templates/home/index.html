@@ -105,6 +105,10 @@
                 {%- endif %}
                 <time class="row-meta__time" datetime="{{ crate::clock::iso(row.thread.updated as i64) }}" title="{{ row.time_title }}">{{ row.time }}</time>
               </p>
+              {#- Optional excerpt of the last reply, hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
+              {%- if !row.last_excerpt.is_empty() %}
+              <p class="row-last-excerpt" data-optional>{{ row.last_excerpt }}</p>
+              {%- endif %}
               {%- if !row.thumbs.is_empty() %}
               <div class="row-thumbs">{% for thumb in row.thumbs %}<img class="row-thumb" src="{{ crate::site::href(thumb.url) }}" alt="" width="{{ thumb.width }}" height="{{ thumb.height }}" loading="lazy" decoding="async">{% endfor %}</div>
               {%- endif %}

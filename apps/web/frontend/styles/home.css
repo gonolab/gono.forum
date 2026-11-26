@@ -436,6 +436,16 @@
   font-size: 12px;
 }
 
+/* The optional excerpt of the latest thread's last reply (docs/skins.md, "Optional elements"): one line, hidden
+   until a skin shows it. */
+.board-dir__last-excerpt {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A board whose latest thread is unread (docs/skins.md, "Unread"): the same dot as unread topic rows. */
 .board-dir__item.is-unread .board-dir__last-title::before {
   content: "";
