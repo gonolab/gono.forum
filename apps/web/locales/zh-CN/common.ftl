@@ -74,3 +74,6 @@ common-cache-unpublished = 已保存，但没能通知其他进程（{ $detail }
 common-cache-unpublished-ttl = 保存前读取的缓存有效期为 { $ttl } 秒。
 common-cache-unpublished-limit = 其他进程按各自旧缓存的有效期刷新。如果此前的有效期调整也没有收到，旧缓存最长可保留 { $seconds } 秒。
 common-cache-member-frame = 已保存，但会员显示偏好缓存未能清除，请稍后刷新
+common-compact-first = { $value }万
+common-compact-second = { $value }亿
+common-compact-third = { $value }万亿

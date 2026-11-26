@@ -541,3 +541,37 @@ async fn the_view_update_is_a_primary_key_update() {
     assert_eq!(indexed, 0, "views is in no index");
     services.cleanup().await.unwrap();
 }
+
+/// From 10,000 a list row shortens its counts; the whole number stays in the count's `title` and in the item's
+/// `aria-label` (docs/skins.md, "Counts").
+#[tokio::test]
+async fn list_rows_shorten_large_counts() {
+    let services = fixture().await;
+    let db = services.db.clone();
+    db::query("UPDATE gonof_forum_thread SET views=1234567, replies=12345 WHERE tid=?")
+        .bind(TID)
+        .execute(db.executor())
+        .await
+        .unwrap();
+    let (app, _) = app(&services, true);
+    let (_, home) = send(&app, Method::GET, "/", None, &[]).await;
+    let at = home
+        .find(&format!("data-thread-id=\"{TID}\""))
+        .expect("the thread is on the home page");
+    let row = &home[at..at + home[at..].find("</li>").unwrap()];
+    assert!(
+        row.contains("aria-label=\"1,234,567 views\"")
+            && row.contains(
+                "<span class=\"stat\"><span class=\"stat__value\" title=\"1,234,567\">1.2M</span></span>"
+            ),
+        "{row}"
+    );
+    assert!(
+        row.contains("aria-label=\"12,345 replies\"")
+            && row.contains(
+                "<span class=\"stat\"><span class=\"stat__value\" title=\"12,345\">12.3k</span></span>"
+            ),
+        "{row}"
+    );
+    services.cleanup().await.unwrap();
+}

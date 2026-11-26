@@ -112,3 +112,9 @@ common-cache-unpublished-ttl = {" "}The cache lifetime read before saving was { 
 }.
 common-cache-unpublished-limit = {" "}Other processes refresh when their own old caches expire. If an earlier lifetime change did not reach them either, old caches may stay for up to { $seconds } seconds.
 common-cache-member-frame = Saved, but the member display preference cache could not be cleared; refresh in a moment
+# A large count in a list, shortened: $value is the number of units, already written the language's way ("12.3").
+# With meta-number-compact = thousands the three units are a thousand, a million and a billion; with myriads, ten
+# thousand, a hundred million and a trillion.
+common-compact-first = { $value }k
+common-compact-second = { $value }M
+common-compact-third = { $value }B

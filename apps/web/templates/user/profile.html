@@ -125,7 +125,7 @@
               <a class="profile__meta-board row-meta__board" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a>
               <time class="row-meta__time" datetime="{{ crate::clock::iso(row.dateline as i64) }}">{{ row.time }}</time>
               {%- if row.position == 1 %}
-              <span class="row-meta__replies"><span class="stat">{{ p.t.profile_reply_count(p.stat_value(row.replies), p.stat_label(p.t.profile_reply_count_label(row.replies)))|safe }}</span></span>
+              <span class="row-meta__replies"><span class="stat">{{ p.t.profile_reply_count(p.stat_compact(row.replies), p.stat_label(p.t.profile_reply_count_label(row.replies)))|safe }}</span></span>
               {%- else %}
               <a href="{{ crate::site::href(row.href) }}">{{ p.t.profile_reply_number(row.position) }}</a>
               {%- endif %}

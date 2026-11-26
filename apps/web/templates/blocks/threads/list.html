@@ -8,7 +8,7 @@
     {%- for thread in data.items %}
     <li class="block-list__item"{% if let Some(board) = thread.board %} data-board="{{ board.fid }}"{% endif %}>
       <a class="block-list__title" href="{{ crate::site::prefixed(thread.href) }}">{{ thread.title }}</a>
-      <p class="block-list__meta">{% if let Some(board) = thread.board %}<a href="{{ crate::site::prefixed(board.href) }}">{{ board.name }}</a> · {% endif %}<time datetime="{{ thread.last_activity.at }}" title="{{ thread.last_activity.title }}">{{ thread.last_activity.text }}</time> · <span class="stat"><span class="stat__value">{{ thread.replies }}</span></span></p>
+      <p class="block-list__meta">{% if let Some(board) = thread.board %}<a href="{{ crate::site::prefixed(board.href) }}">{{ board.name }}</a> · {% endif %}<time datetime="{{ thread.last_activity.at }}" title="{{ thread.last_activity.title }}">{{ thread.last_activity.text }}</time> · <span class="stat">{{ p.stat_compact(thread.replies)|safe }}</span></p>
     </li>
     {%- endfor %}
   </ul>

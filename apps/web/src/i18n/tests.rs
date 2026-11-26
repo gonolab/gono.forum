@@ -197,6 +197,35 @@ fn messages_pick_plurals_and_fall_back_to_the_base() {
 }
 
 #[test]
+fn large_counts_are_shortened_in_the_languages_own_steps() {
+    let zh = Lang::parse("zh-CN").unwrap();
+    // In full below 10,000, in each language's own digits and grouping.
+    assert_eq!(Lang::EN.compact(0), "0");
+    assert_eq!(Lang::EN.compact(9_999), "9,999");
+    assert_eq!(zh.compact(9_999), "9999");
+    // English counts in thousands: one decimal below a hundred units, none from there, always rounded down.
+    assert_eq!(Lang::EN.compact(10_000), "10k");
+    assert_eq!(Lang::EN.compact(12_345), "12.3k");
+    assert_eq!(Lang::EN.compact(99_999), "99.9k");
+    assert_eq!(Lang::EN.compact(123_456), "123k");
+    assert_eq!(Lang::EN.compact(999_999), "999k");
+    assert_eq!(Lang::EN.compact(1_000_000), "1M");
+    assert_eq!(Lang::EN.compact(1_234_567), "1.2M");
+    assert_eq!(Lang::EN.compact(12_345_678), "12.3M");
+    assert_eq!(Lang::EN.compact(987_654_321), "987M");
+    assert_eq!(Lang::EN.compact(1_234_567_890), "1.2B");
+    assert_eq!(Lang::EN.compact(5_000_000_000_000), "5,000B");
+    // Simplified Chinese counts in myriads (`meta-number-compact = myriads`): ten thousand, a hundred million.
+    assert_eq!(zh.compact(10_000), "1\u{4e07}");
+    assert_eq!(zh.compact(12_345), "1.2\u{4e07}");
+    assert_eq!(zh.compact(123_456), "12.3\u{4e07}");
+    assert_eq!(zh.compact(1_234_567), "123\u{4e07}");
+    assert_eq!(zh.compact(12_345_678), "1234\u{4e07}");
+    assert_eq!(zh.compact(123_456_789), "1.2\u{4ebf}");
+    assert_eq!(zh.compact(1_234_567_890_123), "1.2\u{4e07}\u{4ebf}");
+}
+
+#[test]
 fn numbers_and_dates_follow_the_language() {
     let zh = Lang::parse("zh-CN").unwrap();
     assert_eq!(Lang::EN.number(1_234_567), "1,234,567");

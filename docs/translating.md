@@ -107,6 +107,7 @@ time-hours-ago = { $n } jam yang lalu
 | Key | Meaning |
 | --- | --- |
 | `language-name` | The language's name in itself. Required for every language. |
+| `meta-number-compact` | How large counts in lists are shortened ([skins.md](skins.md), "Counts"): `thousands` counts in steps of a thousand (`12.3k`, `1.2M`, `1.2B`); `myriads` in steps of ten thousand, as Chinese, Japanese and Korean do (`1.2万`, `1.2亿`). The three units are the messages `common-compact-first`, `-second` and `-third` in `common.ftl`, each with the number in `$value`. A setting, not text: keep one of the two words; a language without the key counts in thousands. |
 | `meta-number-grouping` | How numbers inside sentences are written: `auto` groups digits the way CLDR says the language does (`1,234`, `1.234`, `1 234`); `never` writes them without separators (`1234`). It is a setting, not text: keep one of the two words. |
 
 ## Sample content
@@ -240,7 +241,8 @@ Testing:
 ## Pull request checklist
 
 - [ ] The directory name is the language's BCP 47 tag, and the file names match `en/`.
-- [ ] `meta.ftl` has `language-name` in the language itself and `meta-number-grouping` set to `auto` or `never`.
+- [ ] `meta.ftl` has `language-name` in the language itself, `meta-number-grouping` set to `auto` or `never` and
+      `meta-number-compact` set to `thousands` or `myriads`.
 - [ ] No keys that are missing from `en/`; untranslated messages are left out, not copied in English.
 - [ ] Every message uses the same variables as English, and plurals use your language's categories.
 - [ ] No `<` in any message; links and code use the `_html` variables.

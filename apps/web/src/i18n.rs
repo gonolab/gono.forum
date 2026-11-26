@@ -38,6 +38,8 @@ struct Language {
     /// Base keys (messages and attributes) this language translates.
     translated: usize,
     dates: format::Dates,
+    /// Whether large counts are shortened in steps of ten thousand rather than a thousand (`meta-number-compact`).
+    myriads: bool,
 }
 
 impl Language {
@@ -77,6 +79,11 @@ impl Language {
         let grouping = pattern(&bundle, "meta-number-grouping").is_none_or(|pattern| {
             bundle.format_pattern(pattern, None, &mut Vec::new()).trim() != "never"
         });
+        // `meta-number-compact`: `myriads` shortens large counts in steps of ten thousand; anything else (or a
+        // missing key) in steps of a thousand (docs/translating.md, "meta.ftl").
+        let myriads = pattern(&bundle, "meta-number-compact").is_some_and(|pattern| {
+            bundle.format_pattern(pattern, None, &mut Vec::new()).trim() == "myriads"
+        });
         let mut expanded = locale.clone();
         icu_locale::LocaleExpander::new_common().maximize(&mut expanded.id);
         let og_locale = match expanded.id.region {
@@ -87,6 +94,7 @@ impl Language {
             tag,
             rtl: icu_locale::LocaleDirectionality::new_common().is_right_to_left(&locale.id),
             dates: format::Dates::new(locale, grouping),
+            myriads,
             bundle,
             name,
             og_locale,
@@ -201,6 +209,34 @@ impl Lang {
     /// An integer written the way this language writes numbers (ICU4X, `1,234`).
     pub fn number(self, value: i64) -> String {
         format::number(&self.language().dates, value)
+    }
+
+    /// A count shortened for a list (docs/skins.md, "Counts"): written in full below 10,000, then in the language's
+    /// units, rounded down so that it never says more than there is, with one decimal below a hundred units:
+    /// `12.3k`, `123k`, `1.2M`, and in a language that counts in myriads (`meta-number-compact = myriads`) `1.2万`,
+    /// `123万`, `1.2亿`. The units are the messages `common-compact-first`, `-second` and `-third`.
+    pub fn compact(self, value: i64) -> String {
+        const FULL_BELOW: i64 = 10_000;
+        if value < FULL_BELOW {
+            return self.number(value);
+        }
+        let language = self.language();
+        let digits: u32 = if language.myriads { 4 } else { 3 };
+        let mut step = 1;
+        while step < 3 && value >= 10_i64.pow(digits * (step + 1)) {
+            step += 1;
+        }
+        let unit = 10_i64.pow(digits * step);
+        let figure = if value / unit < 100 {
+            format::tenths(&language.dates, value / (unit / 10))
+        } else {
+            self.number(value / unit)
+        };
+        match step {
+            1 => self.common_compact_first(figure),
+            2 => self.common_compact_second(figure),
+            _ => self.common_compact_third(figure),
+        }
     }
 
     /// A date or time in this language's style (date style `locale`, docs/architecture.md, "Languages").

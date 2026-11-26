@@ -676,6 +676,15 @@ number above the word:
   item's flex layout.
 - Counts shown without a word keep `stat` and `stat__value` only: the reply and view counts of the main list, whose
   words are in the `aria-label`.
+- **Shortened counts.** The counts of lists are written in full below 10,000 and shortened from there, in the
+  language's own units and rounded down, with one decimal below a hundred units: `12.3k`, `123k`, `1.2M` in English,
+  `1.2万`, `123万`, `1.2亿` in Simplified Chinese ([translating.md](translating.md), "meta.ftl"). A shortened
+  `stat__value` carries the whole number as its `title`:
+  `<span class="stat__value" title="12,345">12.3k</span>`; one written in full has no `title`. These are the reply
+  and view counts of list rows and cross-forum pins, the counts of the board directory and the forum directory, the
+  reply counts of a member's space and the following feed, and those of the `threads` blocks (`list`, and `mini-list`,
+  whose `mini-list__count` has no `title`). The thread page's counts and the figures of profiles and statistics stay
+  whole.
 
 Counts split into number and word: the reply and view counts of cross-forum pins and of the thread summary, the reply count of threads in a
 member's space and in the following feed, and the forum directory's thread count and posts today. The thread head

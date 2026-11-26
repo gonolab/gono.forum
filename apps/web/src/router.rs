@@ -1279,6 +1279,21 @@ impl PageMeta<'_> {
     fn stat_value(&self, value: impl crate::i18n::Count) -> crate::i18n::Markup {
         crate::i18n::Markup::span("stat__value", self.t.number(value.count()))
     }
+    /// The number slot of a count in a list: shortened from 10,000 (`Lang::compact`, docs/skins.md, "Counts"), with
+    /// the whole number as the element's `title` then. Below that it is exactly what `stat_value` writes.
+    fn stat_compact(&self, value: impl crate::i18n::Count) -> crate::i18n::Markup {
+        let count = value.count();
+        let short = self.t.compact(count);
+        let whole = self.t.number(count);
+        if short == whole {
+            return crate::i18n::Markup::span("stat__value", whole);
+        }
+        crate::i18n::Markup::trusted(format!(
+            "<span class=\"stat__value\" title=\"{}\">{}</span>",
+            crate::i18n::Markup::text(&whole),
+            crate::i18n::Markup::text(&short)
+        ))
+    }
     /// The word slot of a count: the label translation for this count.
     fn stat_label(&self, label: impl std::fmt::Display) -> crate::i18n::Markup {
         crate::i18n::Markup::span("stat__label", label)

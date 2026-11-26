@@ -340,8 +340,8 @@
    (display: contents), so the title, the labels and the meta items are items of one wrapping row. order only moves
    the title (and the page links and unread badge after it) ahead of the tags, which hold nothing focusable, so the
    focus order stays the visual order. Padding at the start holds the avatar, at the end the boxes and the column,
-   which sit in it: two 72px boxes 8px apart, 16px, then the 160px column. A box holds a count up to the hundred
-   thousands; a count in the millions runs a few pixels over its box's edges and stays clear of the next figure. */
+   which sit in it: two 72px boxes 8px apart, 16px, then the 160px column. A box has room for the longest count
+   a list writes, which shortens them from 10,000 (docs/skins.md, "Counts"). */
 .rows--topics > * + * {
   border-block-start: 0;
 }

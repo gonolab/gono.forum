@@ -218,7 +218,9 @@ language is in [translating.md](translating.md).
   keys it translates.
 - **Numbers and dates.** ICU4X with its full built-in data formats numbers (including numbers in messages, through
   the bundle's formatter) and dates, so a new language needs no data files. `meta-number-grouping` in each language's
-  `meta.ftl` is `auto` (CLDR grouping, English `1,234`) or `never` (Simplified Chinese `1234`). The date style
+  `meta.ftl` is `auto` (CLDR grouping, English `1,234`) or `never` (Simplified Chinese `1234`); `meta-number-compact`
+  says in which steps the counts of lists are shortened from 10,000 (`thousands`: `12.3k`; `myriads`: `1.2万`), with
+  the units as messages. The date style
   `locale`, the default on a new site, writes dates the language's way; the fixed styles `ymd-dash`, `ymd-cn` and
   `mdy-slash` are the same in every language. Relative times ("3 hours ago", "yesterday") are messages in `time.ftl`.
   Time zone labels (`UTC+8`) and `datetime-local` fields do not change with the language.

@@ -154,6 +154,28 @@ pub(super) fn number(dates: &Dates, value: i64) -> String {
         )
 }
 
+/// `tenths` tenths in the language's digits and separators, without a zero after the decimal mark: 123 is `12.3`,
+/// 120 is `12`. For the shortened counts of lists (`Lang::compact`).
+pub(super) fn tenths(dates: &Dates, tenths: i64) -> String {
+    if tenths % 10 == 0 {
+        return number(dates, tenths / 10);
+    }
+    dates
+        .decimal
+        .get_or_init(|| {
+            DecimalFormatter::try_new((&dates.locale).into(), options(dates.grouping)).ok()
+        })
+        .as_ref()
+        .map_or_else(
+            || format!("{}.{}", tenths / 10, tenths % 10),
+            |formatter| {
+                let mut value = Decimal::from(tenths);
+                value.multiply_pow10(-1);
+                formatter.format(&value).to_string()
+            },
+        )
+}
+
 /// The ICU number formatter kept in each Fluent bundle's memoizer (the memoizer is what knows the bundle's language).
 struct BundleDecimal(DecimalFormatter);
 

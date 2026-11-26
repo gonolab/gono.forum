@@ -22,7 +22,7 @@
         </div>
       </div>
       {%- if let Some(count) = item.board.counts %}
-      <p class="board-dir__counts"><span class="row-meta__threads"><span class="stat">{{ p.t.site_forums_threads(p.stat_value(count.threads), p.stat_label(p.t.site_forums_threads_label(count.threads)))|safe }}</span></span><span class="row-meta__today"><span class="stat">{{ p.t.site_forums_today(p.stat_label(p.t.site_forums_today_label()), p.stat_value(count.today))|safe }}</span></span></p>
+      <p class="board-dir__counts"><span class="row-meta__threads"><span class="stat">{{ p.t.site_forums_threads(p.stat_compact(count.threads), p.stat_label(p.t.site_forums_threads_label(count.threads)))|safe }}</span></span><span class="row-meta__today"><span class="stat">{{ p.t.site_forums_today(p.stat_label(p.t.site_forums_today_label()), p.stat_compact(count.today))|safe }}</span></span></p>
       {%- endif %}
       {%- if let Some(post) = item.board.last_post %}
       <div class="board-dir__last">
