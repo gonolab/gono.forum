@@ -281,6 +281,22 @@
   color: var(--text);
 }
 
+/* The header bar over a member's list (the notifications' "mark all read", a conversation's title) is a card's top
+   edge in the default look; here it is a plain row over a rule, like the list toolbar, and takes no room while it
+   holds nothing. */
+.pane > .thread-ref {
+  padding-block: 8px;
+  padding-inline: 0;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+.pane > .thread-ref:not(:has(> *)) {
+  display: none;
+}
+
 /* The board head opens the column as plain text. */
 .panel.board-head {
   padding-block: 0 8px;
