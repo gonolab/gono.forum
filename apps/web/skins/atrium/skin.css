@@ -399,6 +399,11 @@
   display: none;
 }
 
+/* A locked thread shows the optional lock icon at the start of its labels; nothing else in a row says so. */
+.rows--topics .row-icon--locked[data-optional] {
+  display: inline-flex;
+}
+
 /* Replies and views: the number over its icon. */
 .rows--topics :is(.row-meta__replies, .row-meta__views) {
   position: absolute;
