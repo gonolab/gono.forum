@@ -380,8 +380,8 @@
 }
 
 /* The board of the row, an optional element (docs/skins.md, "Optional elements"), as a badge in the board's color;
-   it stands in for the child-board label of the meta line. */
-.rows--topics .board-chip {
+   it stands in for the child-board label of the meta line. The thread head's board badge is the same badge. */
+:is(.rows--topics, .thread-head__board) .board-chip {
   display: inline-flex;
   align-items: center;
   block-size: 22px;
@@ -396,6 +396,12 @@
 }
 
 .rows--topics .row-meta__board {
+  display: none;
+}
+
+/* On a board's own page the badge would name the page's board on every row: only the rows of a child board, which
+   the meta line labels, keep it. Search results have a head without a board and keep every badge. */
+.listing:has(.panel.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) .board-chip {
   display: none;
 }
 
@@ -637,8 +643,9 @@
 /* Topic page                                                          */
 /* ------------------------------------------------------------------ */
 
-/* No cards: the title leads, its tags and counts under it, and the optional Reply button (docs/skins.md, "Optional
-   elements") at the end of the counts. The reply box keeps its card while the docked-composer module docks it. */
+/* No cards: the title leads, then the thread's board as a badge in its color (the optional board badge, docs/skins.md,
+   "Optional elements"; the breadcrumb keeps its link to the board) with the tags, then the counts with the optional
+   Reply button at their end. The reply box keeps its card while the docked-composer module docks it. */
 .thread,
 .spotlight,
 .replies-pane,
@@ -684,6 +691,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   font-weight: 500;
 }
 
+.thread-head__board[data-optional],
 .thread-head__reply[data-optional] {
   display: inline-flex;
 }
