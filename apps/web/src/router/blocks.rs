@@ -180,6 +180,23 @@ pub(super) struct MarkdownData {
     pub html: String,
 }
 
+/// One destination of the nav-site block.
+pub(super) struct SiteLink {
+    pub label: String,
+    pub href: String,
+    /// The SVG elements of its icon, inside `<svg viewBox="0 0 24 24">`.
+    pub icon: &'static str,
+    pub current: bool,
+    /// The new-thread entry, which opens without a boosted navigation.
+    pub compose: bool,
+    /// The forum directory, which `site.js` points at the board directory home where the site has one.
+    pub directory: bool,
+}
+
+pub(super) struct NavSiteData {
+    pub links: Vec<SiteLink>,
+}
+
 /// The site's name and description for the site-intro block: the words the page data block carries as `site`, this
 /// domain's own name where it has one and the description filled with the language's default when it is empty.
 pub(super) struct SiteIntroData {
@@ -198,6 +215,7 @@ pub(super) enum Body {
     NavLinks(NavLinksData),
     Markdown(MarkdownData),
     SiteIntro(SiteIntroData),
+    NavSite(NavSiteData),
     Threads(ThreadsData),
     Boards(BoardsData),
     Members(MembersData),
@@ -243,6 +261,7 @@ view!(
 view!(BoardHeadView, "blocks/board-head/head.html", BoardHead);
 view!(NavBoardsView, "blocks/nav-boards/tree.html", BoardsData);
 view!(NavLinksView, "blocks/nav-links/list.html", NavLinksData);
+view!(NavSiteView, "blocks/nav-site/list.html", NavSiteData);
 view!(MarkdownView, "blocks/markdown/prose.html", MarkdownData);
 view!(SiteIntroView, "blocks/site-intro/head.html", SiteIntroData);
 view!(
@@ -296,6 +315,7 @@ pub(super) fn render(p: &PageMeta<'_>, block: &BlockView) -> askama::Result<Stri
         .render(),
         (Body::NavBoards(data), _) => NavBoardsView { p, block, data }.render(),
         (Body::NavLinks(data), _) => NavLinksView { p, block, data }.render(),
+        (Body::NavSite(data), _) => NavSiteView { p, block, data }.render(),
         (Body::Markdown(data), _) => MarkdownView { p, block, data }.render(),
         (Body::SiteIntro(data), _) => SiteIntroView { p, block, data }.render(),
         (Body::Threads(data), "list") => ThreadsList { p, block, data }.render(),
@@ -430,6 +450,60 @@ fn side_blocks<'a>(
     .0
 }
 
+/// Whether the side navigation can stand as a rail (docs/skins.md, "Rail header"): it shows nav-site blocks and nothing
+/// else, since no other block fits the rail's width. A layout that puts other blocks into `side.nav` keeps the
+/// ordinary side column under the compact header.
+pub(super) fn side_nav_fits_rail(p: &PageMeta<'_>) -> bool {
+    let blocks = side_blocks(p.frame, &p.skin);
+    !blocks.is_empty()
+        && blocks
+            .iter()
+            .all(|block| block.kind == Kind::Core(Core::NavSite))
+}
+
+/// The destinations of the nav-site block (docs/skins.md, "Core blocks"): the new-thread entry, the thread list, the
+/// forum directory and the leaderboard, each with its icon. The same for every visitor but for the new-thread
+/// address, which follows the page's board like the drawer's.
+fn site_links(p: &PageMeta<'_>) -> NavSiteData {
+    let glyph = |name: &str| crate::organization::glyphs::find(name).map_or("", |glyph| glyph.body);
+    NavSiteData {
+        links: vec![
+            SiteLink {
+                label: p.t.frame_new_thread().to_owned(),
+                href: p.post_href(),
+                icon: r#"<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>"#,
+                current: false,
+                compose: true,
+                directory: false,
+            },
+            SiteLink {
+                label: p.t.frame_all_threads().to_owned(),
+                href: "/".to_owned(),
+                icon: glyph("home"),
+                current: p.is_home_list(),
+                compose: false,
+                directory: false,
+            },
+            SiteLink {
+                label: p.directory.label.clone(),
+                href: p.directory.href.clone(),
+                icon: r#"<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>"#,
+                current: p.directory.active,
+                compose: false,
+                directory: true,
+            },
+            SiteLink {
+                label: p.t.frame_footer_ranks().to_owned(),
+                href: "/ranks".to_owned(),
+                icon: glyph("trophy"),
+                current: p.ranks_active,
+                compose: false,
+                directory: false,
+            },
+        ],
+    }
+}
+
 /// The side navigation's blocks, rendered (docs/skins.md, "Side navigation"). They take no data beyond the page
 /// frame (the visitor's boards, the header navigation, Markdown), so every page can show them; a block that fails to
 /// render is skipped and logged. Recorded for the debug panel like a page's places.
@@ -451,6 +525,7 @@ pub(super) fn side_nav(p: &PageMeta<'_>) -> Vec<String> {
                 Kind::Core(Core::NavLinks) => Ok(Body::NavLinks(NavLinksData {
                     links: p.navigation.clone(),
                 })),
+                Kind::Core(Core::NavSite) => Ok(Body::NavSite(site_links(p))),
                 Kind::Core(Core::Markdown) => Ok(Body::Markdown(MarkdownData {
                     html: crate::markdown::render(
                         block.body.as_ref().map_or("", |body| body.get(t.tag())),
@@ -681,6 +756,8 @@ async fn read(
                 description: settings.site.description.clone(),
             })
         }
+        // Side navigation only (`Place::accepts`), which `side_nav` renders.
+        Kind::Core(Core::NavSite) => return Err(Skip::Kind(LayoutSkip::Failed)),
         Kind::Source(source) => {
             let Some(params) = block.params.and_then(|params| {
                 data_sources::resolve(

@@ -192,6 +192,7 @@ roles, `tag--honor` the warning roles and `tag--state` (frozen or deleting accou
 | `--container` | 1200px | Maximum page width |
 | `--sidebar-w` | 260px | Aside column width |
 | `--side-nav-w` | 200px | Side navigation column width, under skins with `frame.nav = "side"` |
+| `--rail-w` | 56px | Width of the two rails under skins with `frame.header = "rail"` ([skins.md](skins.md), "Rail header") |
 | `--gap` | 20px | Gap between the main column and the aside, and between aside cards |
 | `--post-image-max` | 720px | Widest image in a post body |
 | `--font-sans` | system UI fonts, with CJK fallbacks | Interface and post text |
@@ -241,7 +242,8 @@ The estimate is only right while the CSS matches the constants in `nav_fit.rs`:
 - `.masthead__brand`: 16px, weight 600.
 - `.masthead__search`: a fixed 150px box wherever the header navigation shows.
 - Under the compact header ([skins.md](skins.md), "Compact header") the header has no board navigation, so nothing
-  is fitted; its search box sits at full width in the search button's panel.
+  is fitted; its search box sits at full width in the search button's panel. The rail header ("Rail header") is the
+  same header, with its tools in a rail at the end edge of wide windows and in a bar at the bottom of phones.
 
 - Beside side navigation ([skins.md](skins.md), "Side navigation") the drawer toggle (36px, then the 12px gap) also
   shows from 1099px down, so the tiers below 1100 lose 48px there.

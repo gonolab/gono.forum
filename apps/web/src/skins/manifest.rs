@@ -70,15 +70,18 @@ impl PageHead {
     }
 }
 
-/// The header's layout (docs/skins.md, "Frame"): the standard one, or a compact one whose search is a button that
-/// opens the search field in a panel and whose guest buttons put sign-up first. Compact needs side navigation without
-/// the header's boards, so the header has no board navigation for `router/nav_fit.rs` to fit.
+/// The header's layout (docs/skins.md, "Frame"): the standard one, a compact one whose search is a button that
+/// opens the search field in a panel and whose guest buttons put sign-up first, or the rail, which on wide screens
+/// stands the compact header's tools in a rail at the end edge of the window, shows the side navigation as a rail
+/// at the start edge and leaves the brand at the top of the page without sticking. Compact and rail need side
+/// navigation without the header's boards, so the header has no board navigation for `router/nav_fit.rs` to fit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Header {
     #[default]
     Standard,
     Compact,
+    Rail,
 }
 
 impl Header {
@@ -403,7 +406,7 @@ impl Manifest {
                 field: "frame.header_boards".into(),
             });
         }
-        if self.frame.header == Header::Compact && self.frame.header_boards {
+        if self.frame.header != Header::Standard && self.frame.header_boards {
             error(Problem::ManifestValue {
                 field: "frame.header".into(),
             });
@@ -589,6 +592,19 @@ avatar_shape = "circle"
         .unwrap();
         assert_eq!(compact.check(Trust::External), []);
         assert!(compact.to_json().contains(r#""header":"compact""#));
+        // The rail header under the same condition.
+        let rail = Manifest::from_toml(&format!(
+            "{base}[frame]\nnav = \"side\"\nheader_boards = false\nheader = \"rail\"\n{side_nav}"
+        ))
+        .unwrap();
+        assert_eq!(rail.check(Trust::External), []);
+        assert!(rail.to_json().contains(r#""header":"rail""#));
+        assert!(matches!(
+            &problems(&format!(
+                "{base}[frame]\nnav = \"side\"\nheader = \"rail\"\n{side_nav}"
+            ))[..],
+            [Problem::ManifestValue { field }] if field == "frame.header"
+        ));
         assert!(matches!(
             &problems(&format!(
                 "{base}[frame]\nnav = \"side\"\nheader = \"compact\"\n{side_nav}"

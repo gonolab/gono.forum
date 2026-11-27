@@ -3,7 +3,7 @@
     among the tools (partials/header_find.html) and sign-up comes before log-in. router/nav_fit.rs estimates the board navigation against the sizes in frame.css (docs/styles.md,
     "Header navigation widths"); keep the two in step. The board navigation must not carry anything that changes from page to page other than
     aria-current (tests/browsing.rs compares it byte for byte). #}
-<header class="masthead">
+<header class="masthead{% if p.header_rail() %} masthead--rail{% endif %}">
   <div class="masthead__inner container">
     <details class="mobile-nav">
       <summary class="drawer-toggle" aria-label="{{ p.t.frame_menu_open() }}">
@@ -123,10 +123,11 @@
       </details>
       {%- else if p.header_compact() %}
       {#- The compact header puts sign-up first and the search last. #}
+      {#- Under the rail header each button also carries an icon, which the rail shows in place of the words. #}
       {%- if p.registration_open() %}
-      <a class="masthead__action masthead__action--register" href="{{ crate::site::base() }}/register" hx-boost="false">{{ p.t.frame_register() }}</a>
+      <a class="masthead__action masthead__action--register" href="{{ crate::site::base() }}/register" hx-boost="false"{% if p.header_rail() %} title="{{ p.t.frame_register() }}"{% endif %}>{% if p.header_rail() %}<svg class="masthead__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="8" r="4"/><path d="M2.5 20a7.5 7.5 0 0 1 12.6-5.5M19 14v6M16 17h6"/></svg><span class="masthead__action-label">{{ p.t.frame_register() }}</span>{% else %}{{ p.t.frame_register() }}{% endif %}</a>
       {%- endif %}
-      <a class="masthead__action" href="{{ crate::site::base() }}/login" hx-boost="false">{{ p.t.frame_log_in() }}</a>
+      <a class="masthead__action" href="{{ crate::site::base() }}/login" hx-boost="false"{% if p.header_rail() %} title="{{ p.t.frame_log_in() }}"{% endif %}>{% if p.header_rail() %}<svg class="masthead__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M4 12h11M11 8l4 4-4 4"/></svg><span class="masthead__action-label">{{ p.t.frame_log_in() }}</span>{% else %}{{ p.t.frame_log_in() }}{% endif %}</a>
       {% include "partials/header_find.html" %}
       {%- else %}
       <a class="masthead__action" href="{{ crate::site::base() }}/login" hx-boost="false">{{ p.t.frame_log_in() }}</a>

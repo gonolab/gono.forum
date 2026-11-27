@@ -427,3 +427,76 @@ async fn behavior_modules_load_only_where_the_skin_and_the_page_allow() {
     assert!(home.body.contains("/static/js/behaviors/timeline.js"));
     site.services.cleanup().await.unwrap();
 }
+
+const RAIL: &str = r#"
+[frame]
+nav = "side"
+header_boards = false
+header = "rail"
+
+[layout]
+"side.nav" = [
+  { id = "site", source = "nav-site" },
+]
+"#;
+
+/// The rail header (docs/skins.md, "Rail header"): the page says so on `<html>` and on the header, the side
+/// navigation holds the site's destinations with their icons, and the guests' buttons carry icons for the rail. A
+/// layout that puts anything else into the side navigation keeps the side column under the compact header.
+#[tokio::test]
+async fn the_rail_header_takes_the_site_destinations_and_the_tools_to_the_edges() {
+    let site = Site::new(true).await;
+    use_skin(&site, "rails", RAIL).await;
+    let home = site.get("/", None).await;
+    assert_eq!(home.status, StatusCode::OK);
+    let body = &home.body;
+    assert!(
+        body.contains(" data-nav=\"side\"") && body.contains(" data-header=\"rail\""),
+        "{body}"
+    );
+    assert!(body.contains("<header class=\"masthead masthead--rail\">"));
+    let nav = side_nav(body);
+    assert!(
+        nav.contains("block--nav-site") && nav.contains("data-block=\"site\""),
+        "{nav}"
+    );
+    // The new-thread entry, the thread list (this page), the forum directory and the leaderboard.
+    assert!(
+        nav.contains("href=\"/new\" data-compose-entry hx-boost=\"false\""),
+        "{nav}"
+    );
+    assert!(nav.contains("href=\"/\" aria-current=\"page\""), "{nav}");
+    assert!(
+        nav.contains("href=\"/forums\" data-directory-link"),
+        "{nav}"
+    );
+    assert!(nav.contains("href=\"/ranks\""), "{nav}");
+    assert_eq!(nav.matches("<svg class=\"block-site__icon\"").count(), 4);
+    assert!(
+        body.contains("<span class=\"masthead__action-label\">Log in</span>")
+            && body.contains("<svg class=\"masthead__action-icon\""),
+        "{body}"
+    );
+    let ranks = site.get("/ranks", None).await;
+    assert!(side_nav(&ranks.body).contains("href=\"/ranks\" aria-current=\"page\""));
+
+    // With the board tree beside the destinations the rail has no room: the compact header over the side column.
+    use_skin(
+        &site,
+        "rails-and-boards",
+        &RAIL.replace(
+            "{ id = \"site\", source = \"nav-site\" },",
+            "{ id = \"site\", source = \"nav-site\" },\n  { id = \"boards\", source = \"nav-boards\" },",
+        ),
+    )
+    .await;
+    let home = site.get("/", None).await;
+    assert!(
+        home.body.contains(" data-header=\"compact\"")
+            && home.body.contains("<header class=\"masthead\">")
+            && !home.body.contains("masthead__action-icon"),
+        "{}",
+        home.body
+    );
+    site.services.cleanup().await.unwrap();
+}

@@ -229,6 +229,7 @@ fn kind_label(kind: Kind) -> String {
             Core::NavLinks => t.layout_core_nav_links(),
             Core::Markdown => t.layout_core_markdown(),
             Core::SiteIntro => t.layout_core_site_intro(),
+            Core::NavSite => t.layout_core_nav_site(),
         },
         Kind::Source(source) => match source {
             crate::data::Source::Threads => t.layout_source_threads(),

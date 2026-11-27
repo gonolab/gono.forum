@@ -564,6 +564,8 @@ struct PageMeta<'a> {
     navigation: Vec<NavigationLink>,
     /// "All forums" at the end of the header navigation; it is the current item on `/forums`.
     directory: NavigationLink,
+    /// The page is the leaderboard (`/ranks`), the current item of the nav-site block.
+    ranks_active: bool,
     indexable: bool,
     /// Site verification meta (`settings.seo.verification`), output only on page 1 of the home page `/`,
     /// regardless of the indexing switch; empty on other pages.
@@ -1004,6 +1006,7 @@ fn meta<'a>(
             active: path == "/forums",
             ..directory.clone()
         },
+        ranks_active: path == "/ranks",
         indexable: state.frame.settings.seo.indexing
             && state.viewer.session.is_none()
             && indexable_path(state, path),
@@ -1207,7 +1210,27 @@ impl PageMeta<'_> {
     /// header, whose search box and board navigation router/nav_fit.rs fits.
     fn header_compact(&self) -> bool {
         !self.header_boards()
-            && self.skin.manifest.frame.header == crate::skins::manifest::Header::Compact
+            && self.skin.manifest.frame.header != crate::skins::manifest::Header::Standard
+    }
+
+    /// The header is the rail (docs/skins.md, "Rail header"): the compact header's markup, which frame.css stands at
+    /// the end edge of wide windows. Under the same condition as the compact header, and only while the side
+    /// navigation holds nothing but nav-site blocks, which is all a rail has room for.
+    fn header_rail(&self) -> bool {
+        !self.header_boards()
+            && self.skin.manifest.frame.header == crate::skins::manifest::Header::Rail
+            && blocks::side_nav_fits_rail(self)
+    }
+
+    /// `<html data-header>`: `rail` or `compact` where the page shows that header; none for the standard one.
+    fn header_attribute(&self) -> Option<&'static str> {
+        if self.header_rail() {
+            Some("rail")
+        } else if self.header_compact() {
+            Some("compact")
+        } else {
+            None
+        }
     }
 
     /// The site's name for its points in this request's language (`settings.site.credit_name`, filled with the

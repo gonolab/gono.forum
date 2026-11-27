@@ -1,4 +1,4 @@
-/* Page frame: skip-link, container, site-main, masthead (brand, logo, boards, board-list, board, search, find, tools, action, notifications), forum-more, theme-switch, account-nav, account-menu, mobile-nav, drawer-toggle, drawer, banner-row, banner, colophon, site-frame, side-nav. */
+/* Page frame: skip-link, container, site-main, masthead (brand, logo, boards, board-list, board, search, find, tools, action, notifications; masthead--rail), forum-more, theme-switch, account-nav, account-menu, mobile-nav, drawer-toggle, drawer, banner-row, banner, colophon, site-frame, side-nav, the rail header. */
 
 /* ------------------------------------------------------------------ */
 /* Page skeleton                                                       */
@@ -1126,6 +1126,364 @@ html[data-theme="dark"] .theme-switch__dark {
 
   html[data-nav="side"][data-js="true"]:has(.mobile-nav[open]) {
     overflow: hidden;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Rail header (skins with frame.header = "rail")                      */
+/* ------------------------------------------------------------------ */
+
+/* docs/skins.md, "Rail header". On wide screens the header does not stick: its row keeps the brand at the top of the
+   page, its tools stand in a rail at the end edge of the window and the side navigation in a rail at the start edge,
+   both for the whole height, and the page sits between them. From 1099px down, where the side navigation folds into
+   the drawer, the header is the compact header again. The header's own rules key on masthead--rail (the build's guard
+   copies put the built-in skin's root before every selector); the rest of the frame keys on <html>. */
+:root {
+  --rail-w: 56px;
+}
+
+/* Nothing sticks at the top, so sticky asides and anchor targets take the safe area alone. */
+html[data-header="rail"] {
+  --masthead-h: 0px;
+}
+
+html[data-header="rail"] body {
+  padding-inline: var(--rail-w);
+}
+
+.masthead--rail {
+  position: static;
+  border-block-end: 0;
+  background: none;
+}
+
+.masthead--rail .masthead__inner {
+  block-size: 72px;
+}
+
+.masthead--rail .masthead__brand {
+  font-size: 20px;
+}
+
+/* The end rail: the tools in a column, one icon button under the other. */
+.masthead--rail .masthead__tools {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 40;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-self: auto;
+  gap: 6px;
+  box-sizing: border-box;
+  inline-size: var(--rail-w);
+  margin-inline-start: 0;
+  padding-block: calc(12px + var(--safe-top)) calc(12px + var(--safe-bottom));
+  border-inline-start: 1px solid var(--line);
+  background: var(--panel-alt);
+}
+
+/* Guest buttons are their icons; the words stay for screen readers. */
+.masthead--rail .masthead__action {
+  inline-size: 36px;
+  block-size: 36px;
+  padding-inline: 0;
+}
+
+.masthead__action-icon {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.masthead--rail .masthead__action-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.masthead--rail .account-nav__caret {
+  display: none;
+}
+
+.masthead--rail .account-nav__toggle {
+  padding-inline: 3px;
+}
+
+/* What opens from the rail opens beside it. */
+.masthead--rail .masthead__find-panel {
+  inset-block-start: 8px;
+  inset-inline-end: calc(100% + 8px);
+}
+
+.masthead--rail .account-menu {
+  inset-block-start: 0;
+  inset-inline-end: calc(100% + 12px);
+}
+
+.masthead--rail .masthead__notifications:focus {
+  inset-block-start: 8px;
+  inset-inline-end: calc(100% + 8px);
+}
+
+/* The start rail: the side navigation's blocks at the rail's width. The nav-site block shows its icons alone. */
+html[data-header="rail"] .site-frame {
+  display: block;
+}
+
+html[data-header="rail"] .side-nav {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 40;
+  gap: 6px;
+  inline-size: var(--rail-w);
+  max-block-size: none;
+  padding-block: calc(12px + var(--safe-top)) calc(12px + var(--safe-bottom));
+  border-inline-end: 1px solid var(--line);
+  background: var(--panel-alt);
+}
+
+html[data-header="rail"] .side-nav > .block-site {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-header="rail"] .side-nav .block-site__list {
+  justify-items: center;
+  gap: 6px;
+}
+
+html[data-header="rail"] .side-nav .block-site__link {
+  justify-content: center;
+  inline-size: 36px;
+  min-block-size: 36px;
+  padding-inline: 0;
+}
+
+html[data-header="rail"] .side-nav .block-site__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Fixed parts of a page keep clear of the rails: the reading bar, the docked reply box and the page-jump buttons. A
+   header that does not stick has nothing to slide away either. */
+html[data-header="rail"] .reading-progress,
+html[data-header="rail"] .composer-dock,
+html[data-header="rail"][data-composer-dock="open"] #reply-editor {
+  inset-inline: var(--rail-w);
+}
+
+html[data-header="rail"] .page-jump {
+  right: calc(20px + var(--rail-w) + var(--safe-right));
+}
+
+html[data-header="rail"][data-header-hidden] .masthead {
+  translate: none;
+}
+
+@media (max-width: 1099px) {
+  html[data-header="rail"] {
+    --masthead-h: 61px;
+  }
+
+  html[data-header="rail"] body {
+    padding-inline: 0;
+  }
+
+  .masthead--rail {
+    position: sticky;
+    border-block-end: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .masthead--rail .masthead__inner {
+    block-size: calc(var(--masthead-h) - 1px);
+  }
+
+  .masthead--rail .masthead__brand {
+    font-size: 16px;
+  }
+
+  .masthead--rail .masthead__tools {
+    position: relative;
+    inset-block: auto;
+    inset-inline-end: auto;
+    z-index: auto;
+    flex-direction: row;
+    align-self: stretch;
+    gap: 8px;
+    inline-size: auto;
+    margin-inline-start: auto;
+    padding-block: 0;
+    border-inline-start: 0;
+    background: none;
+  }
+
+  .masthead--rail .masthead__action {
+    inline-size: auto;
+    block-size: 32px;
+    padding-inline: 10px;
+  }
+
+  .masthead__action-icon {
+    display: none;
+  }
+
+  .masthead--rail .masthead__action-label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .masthead--rail .account-nav__caret {
+    display: block;
+  }
+
+  .masthead--rail .account-nav__toggle {
+    padding-inline: 3px 4px;
+  }
+
+  .masthead--rail .masthead__find-panel {
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+  }
+
+  .masthead--rail .account-menu {
+    inset-block-start: calc(100% + 14px);
+    inset-inline-end: 0;
+  }
+
+  .masthead--rail .masthead__notifications:focus {
+    inset-block-start: calc(100% + 6px);
+    inset-inline-end: 0;
+  }
+
+  html[data-header="rail"] .reading-progress,
+  html[data-header="rail"] .composer-dock,
+  html[data-header="rail"][data-composer-dock="open"] #reply-editor {
+    inset-inline: 0;
+  }
+
+  html[data-header="rail"] .page-jump {
+    right: calc(20px + var(--safe-right));
+  }
+
+  html[data-header="rail"][data-header-hidden] .masthead {
+    translate: 0 -100%;
+  }
+}
+
+@media (max-width: 900px) {
+  html[data-header="rail"] {
+    --masthead-h: 57px;
+  }
+}
+
+/* Phones: the header does not stick here either. Its row keeps the brand at the top of the page, and the drawer
+   button and the tools stand in a bar at the bottom edge of the window, the button at the start and the tools at the
+   end, inside the page's side padding. What opens from the bar opens upward, and the docked reply box and the
+   page-jump buttons sit above it. The drawer's own layer is above the bar, so an open drawer covers it. */
+@media (max-width: 760px) {
+  html[data-header="rail"] {
+    --masthead-h: 0px;
+  }
+
+  html[data-header="rail"] body {
+    padding-block-end: calc(56px + var(--safe-bottom));
+  }
+
+  .masthead--rail {
+    position: static;
+    border-block-end: 0;
+    background: none;
+  }
+
+  .masthead--rail .masthead__inner {
+    block-size: 56px;
+  }
+
+  .masthead--rail::after {
+    content: "";
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 25;
+    block-size: calc(56px + var(--safe-bottom));
+    border-block-start: 1px solid var(--line);
+    background: var(--panel-alt);
+  }
+
+  .masthead--rail .mobile-nav {
+    position: fixed;
+    inset-block-end: calc(10px + var(--safe-bottom));
+    inset-inline-start: max(12px, var(--safe-left));
+    z-index: 27;
+  }
+
+  /* Without scripts the drawer is a sheet over the bar; with them it is the full-height drawer of every narrow
+     page, which the rules of the side navigation above position. */
+  html:not([data-js="true"]) .masthead--rail .mobile-nav[open] > .drawer {
+    position: fixed;
+    inset-block: auto calc(56px + var(--safe-bottom));
+    inset-inline: 0;
+    max-block-size: calc(100dvh - 56px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  .masthead--rail .masthead__tools {
+    position: fixed;
+    inset-block: auto calc(10px + var(--safe-bottom));
+    inset-inline-end: max(12px, var(--safe-right));
+    z-index: 26;
+    align-self: auto;
+    block-size: 36px;
+  }
+
+  .masthead--rail .masthead__find-panel {
+    inset-block: auto calc(100% + 12px);
+  }
+
+  .masthead--rail .account-menu {
+    inset-block: auto calc(100% + 14px);
+  }
+
+  .masthead--rail .masthead__notifications:focus {
+    inset-block: auto calc(100% + 12px);
+  }
+
+  html[data-header="rail"][data-composer-dock] body {
+    padding-block-end: calc(116px + var(--safe-bottom));
+  }
+
+  html[data-header="rail"] .composer-dock {
+    inset-block-end: calc(56px + var(--safe-bottom));
+    block-size: 60px;
+    padding-block: 12px;
+  }
+
+  html[data-header="rail"][data-composer-dock="open"] #reply-editor {
+    inset-block-end: calc(116px + var(--safe-bottom));
+    max-block-size: calc(100dvh - 128px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  html[data-header="rail"] .page-jump {
+    bottom: calc(80px + var(--safe-bottom));
+  }
+
+  html[data-header="rail"][data-header-hidden] .masthead {
+    translate: none;
   }
 }
 

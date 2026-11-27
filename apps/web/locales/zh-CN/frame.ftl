@@ -10,6 +10,7 @@ frame-new-thread = 发表主题
 frame-all-threads = 全部主题
 frame-all-forums = 全部版块
 frame-forum-nav = 顶部版块
+frame-site-nav = 全站入口
 frame-more = 更多
 frame-search-label = 搜索主题
 frame-search-placeholder = 搜索关键词

@@ -1,5 +1,5 @@
-# The built-in Atrium skin: a white page under a light grey header, the boards in a side column with their colored
-# glyphs, a board directory on the home page, flat lists divided by thin rules with stat boxes and a last-activity
+# The built-in Atrium skin: a white page between two light grey rails, the site's destinations at the start edge and
+# the account's tools at the end edge, a board directory on the home page, flat lists divided by thin rules with stat boxes and a last-activity
 # column, and posts hung along a vertical rule beside a timeline of the thread (docs/skins.md, "Built-in skins").
 contract = 1
 id = "atrium"
@@ -7,7 +7,7 @@ version = "1.0.0"
 # Built-in skins write only English here: their names and descriptions are translated in the translation files
 # (skin-builtin-atrium-name and -description in locales/<language>/skin.ftl, docs/skins.md, "The manifest").
 name = { en = "Atrium" }
-description = { en = "Side navigation with colored board glyphs, a board directory home, flat lists with stat boxes and posts along a timeline." }
+description = { en = "Icon rails at both edges in place of a top bar, a board directory home, flat lists with stat boxes and posts along a timeline." }
 author = "Gono Forum"
 license = "MIT OR Apache-2.0"
 
@@ -17,10 +17,13 @@ default = "main"
 variants = ["forest", "plum", "teal", "slate"]
 
 [frame]
-# The boards move from the header into the side column (nav-boards in side.nav below); from 1099px down the column
-# folds into the header drawer as usual.
+# The rail header (docs/skins.md, "Rail header"): on wide screens no bar across the top; the site's destinations
+# stand in a rail at the start edge of the window (nav-site in side.nav below), the search, the theme switch and the
+# account in a rail at the end edge, and the brand heads the page. From 1099px down the header is the compact header
+# and the drawer lists the boards as usual.
 nav = "side"
 header_boards = false
+header = "rail"
 avatar_shape = "circle"
 page_head = "column"
 home = "boards"
@@ -30,7 +33,7 @@ enabled = ["timeline", "progress", "autohide-header", "docked-composer"]
 
 [layout]
 "side.nav" = [
-  { id = "side-boards", source = "nav-boards" },
+  { id = "site", source = "nav-site" },
 ]
 # The home and board pages leave out the aside, so the directory and the lists take the whole main column; skin.css
 # folds an aside without blocks away.

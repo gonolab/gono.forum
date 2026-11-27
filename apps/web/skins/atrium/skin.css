@@ -34,8 +34,10 @@
 /* Masthead                                                            */
 /* ------------------------------------------------------------------ */
 
-/* A light grey bar; the brand is plain text (the palette's --brand-* tokens). */
-.masthead {
+/* The brand is plain text (the palette's --brand-* tokens). The rail header (docs/skins.md, "Rail header") keeps the
+   core's grounds: light grey rails beside a white page, and from 1099px down a white bar over a rule. A page that
+   falls back to the standard header (the admin area) has a light grey bar. */
+.masthead:not(.masthead--rail) {
   border-block-end-color: var(--line);
   background: var(--panel-alt);
 }

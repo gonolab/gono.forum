@@ -16,6 +16,7 @@ frame-all-threads = All threads
 # The last item of the header navigation, leading to /forums.
 frame-all-forums = All forums
 frame-forum-nav = Forums
+frame-site-nav = Site
 # The menu at the end of the header navigation holding the forums that do not fit.
 frame-more = More
 frame-search-label = Search threads

@@ -123,6 +123,7 @@ layout-core-nav-boards = Board tree
 layout-core-nav-links = Navigation links
 layout-core-markdown = Text
 layout-core-site-intro = Site name and description
+layout-core-nav-site = Site destinations
 layout-source-threads = Threads
 layout-source-boards = Boards
 layout-source-members-recent = Newest members

@@ -78,7 +78,7 @@ impl Place {
             (_, Kind::Source(Source::ThreadOutline)) => false,
             (place, Kind::Source(_)) if place.aside() => true,
             (place, Kind::Core(core)) if place.aside() => {
-                !matches!(core, Core::BoardHead | Core::SiteIntro)
+                !matches!(core, Core::BoardHead | Core::SiteIntro | Core::NavSite)
             }
             (
                 Self::HeadHome | Self::HeadBoard | Self::HeadThread,
@@ -91,7 +91,10 @@ impl Place {
             ) => view == "compact",
             (Self::Footer, Kind::Core(Core::Markdown)) => true,
             (Self::Footer, Kind::Source(Source::SiteLinks | Source::SiteStats)) => true,
-            (Self::SideNav, Kind::Core(Core::NavBoards | Core::NavLinks | Core::Markdown)) => true,
+            (
+                Self::SideNav,
+                Kind::Core(Core::NavBoards | Core::NavLinks | Core::NavSite | Core::Markdown),
+            ) => true,
             _ => false,
         }
     }
@@ -153,10 +156,13 @@ pub enum Core {
     Markdown,
     /// The site's name and description, as the page data block carries them.
     SiteIntro,
+    /// The site's own destinations, each with an icon: the new-thread entry, the thread list, the forum directory
+    /// and the leaderboard. Side navigation only.
+    NavSite,
 }
 
 impl Core {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::MemberCard,
         Self::RecentLocal,
         Self::SiteOverview,
@@ -166,6 +172,7 @@ impl Core {
         Self::NavLinks,
         Self::Markdown,
         Self::SiteIntro,
+        Self::NavSite,
     ];
 
     pub fn name(self) -> &'static str {
@@ -179,6 +186,7 @@ impl Core {
             Self::NavLinks => "nav-links",
             Self::Markdown => "markdown",
             Self::SiteIntro => "site-intro",
+            Self::NavSite => "nav-site",
         }
     }
 
@@ -186,7 +194,7 @@ impl Core {
     pub fn view(self) -> &'static str {
         match self {
             Self::MemberCard | Self::SiteOverview => "card",
-            Self::RecentLocal | Self::FriendLinks | Self::NavLinks => "list",
+            Self::RecentLocal | Self::FriendLinks | Self::NavLinks | Self::NavSite => "list",
             Self::BoardHead | Self::SiteIntro => "head",
             Self::NavBoards => "tree",
             Self::Markdown => "prose",
@@ -223,7 +231,7 @@ impl Kind {
             Self::Source(source) => source.views(),
             Self::Core(core) => match core {
                 Core::MemberCard | Core::SiteOverview => &["card"],
-                Core::RecentLocal | Core::FriendLinks | Core::NavLinks => &["list"],
+                Core::RecentLocal | Core::FriendLinks | Core::NavLinks | Core::NavSite => &["list"],
                 Core::BoardHead | Core::SiteIntro => &["head"],
                 Core::NavBoards => &["tree"],
                 Core::Markdown => &["prose"],
@@ -950,6 +958,11 @@ mod tests {
                 Problem::NotHere,
             ),
             (
+                json!({"home.aside": [{"id": "x", "source": "nav-site"}]}),
+                "places.home.aside[0].source",
+                Problem::NotHere,
+            ),
+            (
                 json!({"footer": [{"id": "x", "source": "site-intro"}]}),
                 "places.footer[0].source",
                 Problem::NotHere,
@@ -1030,6 +1043,7 @@ mod tests {
             "footer": [{"id": "links", "source": "site.links", "params": {"place": "directory"}, "view": "links"}],
             "page.head.home": [{"id": "intro", "source": "site-intro"}],
             "page.head.board": [{"id": "intro-board", "source": "site-intro", "view": "head"}],
+            "side.nav": [{"id": "site", "source": "nav-site"}],
         });
         let parsed = places(value).unwrap();
         assert_eq!(Places::parse(&parsed.json()).unwrap(), parsed);

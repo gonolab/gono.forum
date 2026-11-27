@@ -108,6 +108,7 @@ layout-core-nav-boards = 版块树
 layout-core-nav-links = 导航链接
 layout-core-markdown = 文字
 layout-core-site-intro = 站点名称和描述
+layout-core-nav-site = 全站入口
 layout-source-threads = 主题
 layout-source-boards = 版块
 layout-source-members-recent = 最新用户

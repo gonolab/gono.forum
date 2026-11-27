@@ -314,6 +314,62 @@
   font-weight: 500;
 }
 
+/* The nav-site block: the site's own destinations, an icon and a label each. Under the rail header frame.css shows
+   the icons alone. */
+.block-site__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block-site__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-block-size: 36px;
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.block-site__link:hover {
+  background: var(--panel-hover);
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.block-site__link[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.block-site__link--compose {
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+
+.block-site__link--compose:hover {
+  background: var(--primary-hover);
+  color: var(--primary-text);
+}
+
+.block-site__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.block-site__icon {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
 @media (max-width: 760px) {
   .page-hero__inner {
     padding-block: 18px;
