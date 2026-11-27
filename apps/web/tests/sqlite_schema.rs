@@ -377,8 +377,8 @@ async fn both_backends_build_the_same_schema_and_seed_rows() {
         sqlite_schema.keys().collect::<Vec<_>>(),
         "tables on both sides"
     );
-    // 82 tables in the baseline, one more each from 0002, 0003 and 0009.
-    assert_eq!(mysql_schema.len(), 85);
+    // 82 tables in the baseline, one more each from 0002, 0003, 0009 and 0012.
+    assert_eq!(mysql_schema.len(), 86);
     for (name, mysql) in &mysql_schema {
         assert_eq!(mysql, &sqlite_schema[name], "{name}");
     }

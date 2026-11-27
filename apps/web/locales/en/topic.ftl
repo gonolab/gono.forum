@@ -22,6 +22,12 @@ topic-reply-count =
         [one] { $count } reply
        *[other] { $count } replies
     }
+# The members who posted in the thread, its author included.
+topic-poster-count =
+    { $count ->
+        [one] { $count } poster
+       *[other] { $count } posters
+    }
 # The view count next to the reply count under the thread title; approximate (docs/queries.md, "Views").
 topic-view-count =
     { $count ->

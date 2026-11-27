@@ -1045,6 +1045,14 @@ impl ContentEditor {
                         if after { 1 } else { -1 },
                     )
                     .await?;
+                    super::copies::count_poster(
+                        &self.db,
+                        tx,
+                        post.tid,
+                        post.authorid,
+                        if after { 1 } else { -1 },
+                    )
+                    .await?;
                 }
                 super::reply_visibility_changed(&self.db, tx, live_before, nested).await?;
                 let ranked_after = crate::ranks::counts::Tally::read(&self.db, tx, ranked).await?;

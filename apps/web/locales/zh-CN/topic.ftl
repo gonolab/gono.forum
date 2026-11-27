@@ -6,6 +6,7 @@ topic-tip-more = {" "}等
 topic-members-only = 仅会员
 topic-move = 移动主题
 topic-reply-count = { $count } 回复
+topic-poster-count = { $count } 人参与
 topic-view-count = { $count } 浏览
 topic-summary-created = 创建于
 topic-summary-last-reply = 最后回复

@@ -430,6 +430,7 @@ async fn run(
                     -1,
                 )
                 .await?;
+                crate::content::copies::count_poster(db, &mut tx, tid, Some(c.uid), -1).await?;
             }
             let aids: Vec<i64> = db::query_scalar(
                 "SELECT aid FROM gonof_forum_attachment_reference WHERE pid=? ORDER BY aid",

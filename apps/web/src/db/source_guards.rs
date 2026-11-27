@@ -323,7 +323,11 @@ fn content_breaches(sources: impl IntoIterator<Item = (String, String)>) -> Vec<
     // (copies.rs) and the pin actions (edits.rs); the two count tables and nested replies' parent floor copies change
     // only through copies.rs.
     const DISPLAYORDER_WRITERS: &[&str] = &[COPIES, "content/edits.rs"];
-    const COUNTERS: &[&str] = &["gonof_forum_thread_count", "gonof_common_member_count"];
+    const COUNTERS: &[&str] = &[
+        "gonof_forum_thread_count",
+        "gonof_common_member_count",
+        "gonof_forum_thread_poster",
+    ];
     // The leaderboard totals change only through ranks/counts.rs, in the transactions that change what they count.
     const RANK_COUNTS: &str = "ranks/counts.rs";
     // Posts' like and downvote counts and threads' favorite count, tip count and tip total are written only through

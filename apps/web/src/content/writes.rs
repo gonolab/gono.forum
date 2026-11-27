@@ -445,6 +445,7 @@ impl ContentWriter {
         )
         .await?;
         super::copies::count_member(&self.db, &mut tx, Some(uid), (1, 0, 0)).await?;
+        super::copies::count_poster(&self.db, &mut tx, tid, Some(uid), 1).await?;
         crate::ranks::counts::post_added(&self.db, &mut tx, pid).await?;
         self.bind_attachments(&mut tx, uid, pid, &request.attachment_ids, timestamp)
             .await?;
@@ -697,6 +698,7 @@ impl ContentWriter {
             .await?;
         }
         super::copies::count_member(&self.db, &mut tx, Some(uid), (0, 1, 0)).await?;
+        super::copies::count_poster(&self.db, &mut tx, request.tid, Some(uid), 1).await?;
         crate::ranks::counts::post_added(&self.db, &mut tx, pid).await?;
         self.bind_attachments(&mut tx, uid, pid, &request.attachment_ids, timestamp)
             .await?;

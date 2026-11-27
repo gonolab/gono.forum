@@ -122,6 +122,10 @@ pub struct Thread {
     pub tips: i64,
     #[serde(default)]
     pub tip_total: i64,
+    /// The members with a post in the thread that counts (`posters`, docs/queries.md, "Count tables"). Only set in
+    /// the detail model, 0 in list rows.
+    #[serde(default)]
+    pub posters: i64,
     #[serde(default)]
     pub downvotes: i64,
     /// The original poster is frozen or not in normal status: the thread page then shows no tip button (the tip
@@ -410,7 +414,7 @@ fn thread_select() -> String {
             t.dateline, t.lastpost, t.last_reply_author, t.last_reply_pid, t.last_reply_uid, t.last_reply_summary,
             t.views, t.displayorder, t.digest, firstpost.message, t.maxposition,
             firstpost.pid AS first_pid, firstpost.downvotes AS first_downvotes, t.favorites, t.tips, t.tip_total,
-            t.replies AS reply_count,t.visibility
+            t.posters, t.replies AS reply_count,t.visibility
         {THREAD_JOINS}"
     )
 }
@@ -1674,6 +1678,11 @@ fn decode_thread_row(row: DbRow, with_opening: bool) -> Result<Thread> {
         tips: row.try_get("tips")?,
         tip_total: if with_opening {
             row.try_get("tip_total")?
+        } else {
+            0
+        },
+        posters: if with_opening {
+            row.try_get("posters")?
         } else {
             0
         },

@@ -8,8 +8,8 @@
 //! copies when their source rows change (pinned by `db::source_guards`).
 //! Threads that are not listed have a negative `displayorder` (first post
 //! hidden by moderation [`HIDDEN_ORDER`], reserved states [`RESERVED_ORDER`]); the per-forum thread count
-//! `gonof_forum_thread_count` and the member count `gonof_common_member_count` are also only incremented and
-//! decremented here, and the `root_invisible` of nested replies is rewritten along with their parent floor:
+//! `gonof_forum_thread_count`, the member count `gonof_common_member_count` and a thread's posters
+//! (`gonof_forum_thread_poster`, [`count_poster`]) are also only incremented and decremented here, and the `root_invisible` of nested replies is rewritten along with their parent floor:
 //!
 //! - Posting a thread and the development fixtures use [`ThreadCopies`] to gather the copy values and write them into
 //!   the INSERT; `family_fid` has no default, so leaving it out fails with 1364;
@@ -365,6 +365,62 @@ pub async fn count_member(
     Ok(())
 }
 
+/// Moves a thread's posters (docs/queries.md, "Count tables") by one post of `uid` that started counting (`delta` 1)
+/// or stopped counting (-1): the member's row in `gonof_forum_thread_poster`, and `posters` on the thread row when
+/// the member's count there leaves or reaches 0. Posts without an author have no poster. The caller holds the
+/// thread row lock, as every path that changes whether a post counts does, so a thread's poster rows change one
+/// transaction at a time. The row is not read before it is written: a locking read of a missing row would take a gap
+/// lock, and gap locks of neighbouring threads deadlock on the inserts that follow. A new post writes by upsert and
+/// reads its own row back; a post that stops counting updates an existing row by primary key.
+pub async fn count_poster(
+    db: &Database,
+    tx: &mut Tx<'_>,
+    tid: i64,
+    uid: Option<i64>,
+    delta: i64,
+) -> Result<()> {
+    let Some(uid) = uid else {
+        return Ok(());
+    };
+    ensure!(delta == 1 || delta == -1, "a poster moves by one post");
+    if delta > 0 {
+        db::query(
+            "INSERT INTO gonof_forum_thread_poster(tid,uid,posts) VALUES(?,?,1) ON DUPLICATE KEY UPDATE posts=posts+1",
+        )
+        .bind(tid)
+        .bind(uid)
+        .execute(db.observe(&mut **tx))
+        .await?;
+    } else {
+        db::query(
+            "UPDATE gonof_forum_thread_poster SET posts=posts-1 WHERE tid=? AND uid=? AND posts>0",
+        )
+        .bind(tid)
+        .bind(uid)
+        .execute(db.observe(&mut **tx))
+        .await?;
+    }
+    let posts: Option<i64> =
+        db::query_scalar("SELECT posts FROM gonof_forum_thread_poster WHERE tid=? AND uid=?")
+            .bind(tid)
+            .bind(uid)
+            .fetch_optional(db.observe(&mut **tx))
+            .await?;
+    // The member's first counted post in the thread, or their last one gone.
+    let step = match (delta, posts) {
+        (1, Some(1)) => "posters=posters+1",
+        (-1, Some(0)) => "posters=GREATEST(posters,1)-1",
+        _ => return Ok(()),
+    };
+    db::query(&format!(
+        "UPDATE gonof_forum_thread SET {step},cache_revision=cache_revision+1 WHERE tid=?"
+    ))
+    .bind(tid)
+    .execute(db.observe(&mut **tx))
+    .await?;
+    Ok(())
+}
+
 /// Whether a post counts towards the member count: not hidden and not withdrawn (erasure always comes with withdrawal).
 pub fn counted_post(invisible: i64, deleted_at: i64) -> bool {
     invisible == 0 && deleted_at == 0
@@ -681,8 +737,31 @@ pub async fn rebuild_listing(db: &Database, tx: &mut Tx<'_>) -> Result<()> {
         db::query(
             "INSERT INTO gonof_common_member_count(uid,threads,replies,digests) SELECT p.authorid,SUM(p.first = 1),SUM(p.first = 0),SUM(p.first = 1 AND t.digest > 0) FROM gonof_forum_post p JOIN gonof_forum_thread t ON t.tid = p.tid WHERE p.authorid IS NOT NULL AND p.invisible = 0 AND p.deleted_at = 0 GROUP BY p.authorid",
         ),
+        db::query("DELETE FROM gonof_forum_thread_poster"),
+        db::query(
+            "INSERT INTO gonof_forum_thread_poster(tid,uid,posts) SELECT p.tid,p.authorid,COUNT(*) FROM gonof_forum_post p WHERE p.authorid IS NOT NULL AND p.invisible = 0 AND p.deleted_at = 0 GROUP BY p.tid,p.authorid",
+        ),
     ] {
         query.execute(db.observe(&mut **tx)).await?;
+    }
+    // A thread's number of posters, from the rows just written: the keys first, then by key (`update_keys`).
+    let counted: Vec<(i64, i64)> = db::query(
+        "SELECT t.tid,COUNT(c.uid) AS posters FROM gonof_forum_thread t LEFT JOIN gonof_forum_thread_poster c ON c.tid = t.tid GROUP BY t.tid",
+    )
+    .fetch_all(db.observe(&mut **tx))
+    .await?
+    .into_iter()
+    .map(|row| Ok((row.try_get("tid")?, row.try_get("posters")?)))
+    .collect::<Result<_>>()?;
+    for (tid, posters) in counted {
+        db::query(
+            "UPDATE gonof_forum_thread SET posters=?,cache_revision=cache_revision+1 WHERE tid=? AND posters<>?",
+        )
+        .bind(posters)
+        .bind(tid)
+        .bind(posters)
+        .execute(db.observe(&mut **tx))
+        .await?;
     }
     crate::ranks::counts::rebuild(db, tx).await?;
     bump_site(db, tx).await

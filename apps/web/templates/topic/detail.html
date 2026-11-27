@@ -28,6 +28,8 @@
         <h1 class="thread-head__title" id="thread-title">{{ thread.title }}</h1>
         <div class="thread-stats">
           <span class="thread-stats__count" id="topic-reply-count">{{ p.t.topic_reply_count(thread.reply_count) }}</span>
+          {#- Optional count of the members who posted in the thread, hidden unless a skin shows it; it stands in for nothing (docs/skins.md, "Optional elements"). #}
+          <span class="thread-stats__posters" id="topic-poster-count" data-optional>{{ p.t.topic_poster_count(thread.posters) }}</span>
           <span class="thread-stats__views">{{ p.t.topic_view_count(thread.views) }}</span>
           <div class="thread-stats__tools">
             {#- Optional shortcut to the reply box, hidden unless a skin shows it; it adds a link and stands in for nothing (docs/skins.md, "Optional elements"). #}
@@ -312,6 +314,7 @@
       {%- if is_fragment %}
       {# Out-of-band copies for the count in the thread header, the thread summary's count and the activity card (#activity-card, rendered with hx-swap-oob in the fragment); only in the fragment, so ids stay unique on the full page. #}
       <span class="thread-stats__count" id="topic-reply-count" hx-swap-oob="true">{{ p.t.topic_reply_count(thread.reply_count) }}</span>
+      <span class="thread-stats__posters" id="topic-poster-count" hx-swap-oob="true" data-optional>{{ p.t.topic_poster_count(thread.posters) }}</span>
       <div class="thread-summary__item thread-summary__replies" id="thread-summary-replies" hx-swap-oob="true"><span class="stat">{{ p.t.topic_summary_replies(p.stat_value(thread.reply_count), p.stat_label(p.t.topic_summary_replies_label(thread.reply_count)))|safe }}</span></div>
       {{ activity_html|safe }}
       {%- endif %}

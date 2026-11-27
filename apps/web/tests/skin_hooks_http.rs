@@ -430,6 +430,13 @@ async fn thread_profile_and_directory_hooks_are_present() {
     ));
     assert!(thread.contains("id=\"reply-editor\""));
     assert!(thread.contains("<span class=\"thread-stats__views\">"));
+    // The optional count of the members who posted in the thread, between the reply and view counts.
+    assert!(
+        thread.contains(
+            "<span class=\"thread-stats__posters\" id=\"topic-poster-count\" data-optional>"
+        ),
+        "{thread}"
+    );
     // The thread's own board on the article, for the board variables.
     assert!(thread.contains(&format!(
         "<article class=\"thread\" data-board=\"{showcase}\" aria-labelledby=\"thread-title\">"

@@ -223,6 +223,78 @@ async fn moderation_keeps_the_live_reply_copies_equal_to_a_recount() {
 
 /// Hiding a floor with nested replies, and the last reply, counts nothing: the nested replies are taken from the
 /// rewrite's affected rows and the last reply is read from the end of the primary key.
+/// `(posters on the thread row, members with a counted post by a recount, poster rows that disagree with the posts)`.
+async fn posters(db: &Database, tid: i64) -> (i64, i64, i64) {
+    const COUNTED: &str = "authorid IS NOT NULL AND invisible=0 AND deleted_at=0";
+    (
+        scalar(
+            db,
+            &format!("SELECT posters FROM gonof_forum_thread WHERE tid={tid}"),
+        )
+        .await,
+        scalar(
+            db,
+            &format!(
+                "SELECT COUNT(DISTINCT authorid) FROM gonof_forum_post WHERE tid={tid} AND {COUNTED}"
+            ),
+        )
+        .await,
+        scalar(
+            db,
+            &format!(
+                "SELECT COUNT(*) FROM gonof_forum_thread_poster c WHERE c.tid={tid} AND c.posts<>(SELECT COUNT(*) FROM gonof_forum_post p WHERE p.tid=c.tid AND p.authorid=c.uid AND p.invisible=0 AND p.deleted_at=0)"
+            ),
+        )
+        .await,
+    )
+}
+
+/// A thread's posters (docs/queries.md, "Count tables") follow posting and moderation one post at a time: a member
+/// counts from their first post that counts until their last one is hidden, and again when one comes back.
+#[tokio::test]
+async fn a_threads_posters_follow_posting_and_moderation() {
+    let _shared = COUNTERS.read().await;
+    let fixture = TestFixture::migrated().await.unwrap();
+    let db = &fixture.db;
+    let fid = site(db).await;
+    let tid = thread(db, fid, 2).await;
+    assert_eq!(posters(db, tid).await, (1, 1, 0), "the author");
+    let first_of_three = reply(db, 3, tid, None, NOW + 1).await;
+    assert_eq!(posters(db, tid).await, (2, 2, 0));
+    let second_of_three = reply(db, 3, tid, None, NOW + 2).await;
+    assert_eq!(posters(db, tid).await, (2, 2, 0), "the same member again");
+    let of_four = reply(db, 4, tid, None, NOW + 3).await;
+    reply(db, 2, tid, Some(of_four), NOW + 4).await;
+    assert_eq!(posters(db, tid).await, (3, 3, 0));
+
+    // Hiding one of a member's two replies leaves them a poster; hiding the other takes them out.
+    assert!(moderate(db, first_of_three, ContentAction::Hide, NOW + 10).await);
+    assert_eq!(posters(db, tid).await, (3, 3, 0));
+    assert!(moderate(db, second_of_three, ContentAction::Hide, NOW + 11).await);
+    assert_eq!(posters(db, tid).await, (2, 2, 0));
+    // A hidden floor's nested reply still counts for its own writer, as it does in the member counts.
+    assert!(moderate(db, of_four, ContentAction::Hide, NOW + 12).await);
+    assert_eq!(posters(db, tid).await, (1, 1, 0));
+    assert!(moderate(db, of_four, ContentAction::Unhide, NOW + 13).await);
+    assert!(moderate(db, first_of_three, ContentAction::Unhide, NOW + 14).await);
+    assert_eq!(posters(db, tid).await, (3, 3, 0));
+    // The member whose posts all stopped counting kept a row with 0, and it counts again.
+    assert_eq!(
+        scalar(
+            db,
+            &format!("SELECT posts FROM gonof_forum_thread_poster WHERE tid={tid} AND uid=3")
+        )
+        .await,
+        1
+    );
+    // A recount from scratch (the fixture imports' path) writes the same numbers.
+    gono_forum_web::test_support::refresh_listing(db)
+        .await
+        .unwrap();
+    assert_eq!(posters(db, tid).await, (3, 3, 0));
+    fixture.cleanup().await.unwrap();
+}
+
 #[tokio::test]
 async fn hiding_floors_counts_nothing() {
     let _shared = COUNTERS.read().await;

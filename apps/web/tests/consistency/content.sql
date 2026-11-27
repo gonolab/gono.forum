@@ -227,6 +227,36 @@ SELECT 'forums with invalid values or nesting', COUNT(*)
     OR CAST(f.slug AS BINARY) <> CAST(LOWER(TRIM(f.slug)) AS BINARY)
     OR (f.parent_fid IS NOT NULL AND (f.parent_fid = f.fid OR p.fid IS NULL OR p.parent_fid IS NOT NULL))
 UNION ALL
+-- A thread's posters (`copies::count_poster`): each member's posts in the thread that count (neither hidden nor
+-- withdrawn), where a member whose posts all stopped counting keeps a row with 0, and on the thread row the number of
+-- members with at least one.
+SELECT 'thread poster rows that disagree with the thread''s posts', COUNT(*)
+  FROM gonof_forum_thread_poster c
+  LEFT JOIN (
+    SELECT p.tid, p.authorid AS uid, COUNT(*) AS posts
+      FROM gonof_forum_post p
+     WHERE p.authorid IS NOT NULL AND p.invisible = 0 AND p.deleted_at = 0
+     GROUP BY p.tid, p.authorid
+  ) a ON a.tid = c.tid AND a.uid = c.uid
+ WHERE c.posts <> COALESCE(a.posts, 0)
+UNION ALL
+SELECT 'members with counted posts in a thread and no poster row', COUNT(*)
+  FROM (
+    SELECT p.tid, p.authorid AS uid
+      FROM gonof_forum_post p
+     WHERE p.authorid IS NOT NULL AND p.invisible = 0 AND p.deleted_at = 0
+     GROUP BY p.tid, p.authorid
+  ) a
+  LEFT JOIN gonof_forum_thread_poster c ON c.tid = a.tid AND c.uid = a.uid
+ WHERE c.tid IS NULL
+UNION ALL
+SELECT 'threads whose poster count disagrees with their poster rows', COUNT(*)
+  FROM gonof_forum_thread t
+  LEFT JOIN (
+    SELECT tid, COUNT(*) AS posters FROM gonof_forum_thread_poster WHERE posts > 0 GROUP BY tid
+  ) c ON c.tid = t.tid
+ WHERE t.posters <> COALESCE(c.posters, 0)
+UNION ALL
 -- The site content revision has exactly one row, id=1, with a positive revision. Without that row, the increments on
 -- structural events fail and roll back.
 SELECT 'site content revision is not a single row id=1 with a positive revision', 1

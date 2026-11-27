@@ -956,6 +956,7 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 .thread-stats__count,
+.thread-stats__posters[data-optional],
 .thread-stats__views {
   display: inline-flex;
   align-items: center;
