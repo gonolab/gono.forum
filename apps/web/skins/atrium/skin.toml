@@ -40,6 +40,7 @@ enabled = ["timeline", "progress", "autohide-header", "docked-composer"]
 "home.aside" = []
 "board.aside" = []
 "thread.aside" = [
+  { id = "reply", source = "thread-reply" },
   { id = "outline", source = "thread.outline", view = "timeline", params = { tid = "current" }, title = { key = "block-title-outline" } },
   { id = "outline-pages", source = "thread.outline", view = "progress", params = { tid = "current" }, title = { key = "block-title-navigation" } },
 ]

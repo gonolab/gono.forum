@@ -1,0 +1,4 @@
+{#- The thread-reply block (docs/skins.md, "Core blocks"): a button that goes to the thread page's reply box, which every thread page has (the editor, or the notice in its place for a locked thread and a visitor who cannot reply). #}
+<div class="panel panel--aside{% if block.keep %} panel--keep{% endif %} block-reply{{ block.hooks() }}"{{ block.attribute()|safe }}>
+  <a class="button button--block block-reply__button" href="#reply-editor">{{ p.t.topic_reply() }}</a>
+</div>

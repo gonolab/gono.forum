@@ -968,9 +968,14 @@ html:not([data-composer-dock="open"]) .reply-box {
   font-weight: 500;
 }
 
-.thread-head__board[data-optional],
-.thread-head__reply[data-optional] {
+.thread-head__board[data-optional] {
   display: inline-flex;
+}
+
+/* The Reply button heads the aside (the thread-reply block), a plain block without a card, over the timeline. Where
+   the aside folds away, from 760px down, the thread head shows its own optional Reply button instead. */
+.panel--aside.block-reply {
+  padding-block: 0;
 }
 
 .replies-head__title {
@@ -1135,6 +1140,10 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 @media (max-width: 760px) {
+  .thread-head__reply[data-optional] {
+    display: inline-flex;
+  }
+
   .board-dir__item {
     padding-block: 14px;
   }

@@ -216,6 +216,7 @@ pub(super) enum Body {
     Markdown(MarkdownData),
     SiteIntro(SiteIntroData),
     NavSite(NavSiteData),
+    ThreadReply,
     Threads(ThreadsData),
     Boards(BoardsData),
     Members(MembersData),
@@ -262,6 +263,7 @@ view!(BoardHeadView, "blocks/board-head/head.html", BoardHead);
 view!(NavBoardsView, "blocks/nav-boards/tree.html", BoardsData);
 view!(NavLinksView, "blocks/nav-links/list.html", NavLinksData);
 view!(NavSiteView, "blocks/nav-site/list.html", NavSiteData);
+view!(ThreadReplyView, "blocks/thread-reply/button.html");
 view!(MarkdownView, "blocks/markdown/prose.html", MarkdownData);
 view!(SiteIntroView, "blocks/site-intro/head.html", SiteIntroData);
 view!(
@@ -316,6 +318,7 @@ pub(super) fn render(p: &PageMeta<'_>, block: &BlockView) -> askama::Result<Stri
         (Body::NavBoards(data), _) => NavBoardsView { p, block, data }.render(),
         (Body::NavLinks(data), _) => NavLinksView { p, block, data }.render(),
         (Body::NavSite(data), _) => NavSiteView { p, block, data }.render(),
+        (Body::ThreadReply, _) => ThreadReplyView { p, block }.render(),
         (Body::Markdown(data), _) => MarkdownView { p, block, data }.render(),
         (Body::SiteIntro(data), _) => SiteIntroView { p, block, data }.render(),
         (Body::Threads(data), "list") => ThreadsList { p, block, data }.render(),
@@ -758,6 +761,8 @@ async fn read(
         }
         // Side navigation only (`Place::accepts`), which `side_nav` renders.
         Kind::Core(Core::NavSite) => return Err(Skip::Kind(LayoutSkip::Failed)),
+        // Every thread page has the reply box the button goes to: the editor, or the notice in its place.
+        Kind::Core(Core::ThreadReply) => Body::ThreadReply,
         Kind::Source(source) => {
             let Some(params) = block.params.and_then(|params| {
                 data_sources::resolve(

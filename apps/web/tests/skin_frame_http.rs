@@ -438,11 +438,15 @@ header = "rail"
 "side.nav" = [
   { id = "site", source = "nav-site" },
 ]
+"thread.aside" = [
+  { id = "reply", source = "thread-reply" },
+]
 "#;
 
 /// The rail header (docs/skins.md, "Rail header"): the page says so on `<html>` and on the header, the side
-/// navigation holds the site's destinations with their icons, and the guests' buttons carry icons for the rail. A
-/// layout that puts anything else into the side navigation keeps the side column under the compact header.
+/// navigation holds the site's destinations with their icons, and the guests' buttons carry icons for the rail. The
+/// thread page's aside takes the reply button. A layout that puts anything else into the side navigation keeps the
+/// side column under the compact header.
 #[tokio::test]
 async fn the_rail_header_takes_the_site_destinations_and_the_tools_to_the_edges() {
     let site = Site::new(true).await;
@@ -479,6 +483,16 @@ async fn the_rail_header_takes_the_site_destinations_and_the_tools_to_the_edges(
     );
     let ranks = site.get("/ranks", None).await;
     assert!(side_nav(&ranks.body).contains("href=\"/ranks\" aria-current=\"page\""));
+
+    let thread = site.get("/thread-103", None).await;
+    assert!(
+        thread.body.contains("block--thread-reply")
+            && thread.body.contains(
+                "<a class=\"button button--block block-reply__button\" href=\"#reply-editor\">Reply</a>"
+            ),
+        "{}",
+        thread.body
+    );
 
     // With the board tree beside the destinations the rail has no room: the compact header over the side column.
     use_skin(

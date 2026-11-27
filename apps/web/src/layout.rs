@@ -77,9 +77,11 @@ impl Place {
             (Self::ThreadAside, Kind::Source(Source::ThreadOutline)) => true,
             (_, Kind::Source(Source::ThreadOutline)) => false,
             (place, Kind::Source(_)) if place.aside() => true,
-            (place, Kind::Core(core)) if place.aside() => {
-                !matches!(core, Core::BoardHead | Core::SiteIntro | Core::NavSite)
-            }
+            (Self::ThreadAside, Kind::Core(Core::ThreadReply)) => true,
+            (place, Kind::Core(core)) if place.aside() => !matches!(
+                core,
+                Core::BoardHead | Core::SiteIntro | Core::NavSite | Core::ThreadReply
+            ),
             (
                 Self::HeadHome | Self::HeadBoard | Self::HeadThread,
                 Kind::Core(Core::Markdown | Core::SiteIntro),
@@ -159,10 +161,12 @@ pub enum Core {
     /// The site's own destinations, each with an icon: the new-thread entry, the thread list, the forum directory
     /// and the leaderboard. Side navigation only.
     NavSite,
+    /// A button that goes to the thread page's reply box. The thread page's aside only.
+    ThreadReply,
 }
 
 impl Core {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::MemberCard,
         Self::RecentLocal,
         Self::SiteOverview,
@@ -173,6 +177,7 @@ impl Core {
         Self::Markdown,
         Self::SiteIntro,
         Self::NavSite,
+        Self::ThreadReply,
     ];
 
     pub fn name(self) -> &'static str {
@@ -187,6 +192,7 @@ impl Core {
             Self::Markdown => "markdown",
             Self::SiteIntro => "site-intro",
             Self::NavSite => "nav-site",
+            Self::ThreadReply => "thread-reply",
         }
     }
 
@@ -198,6 +204,7 @@ impl Core {
             Self::BoardHead | Self::SiteIntro => "head",
             Self::NavBoards => "tree",
             Self::Markdown => "prose",
+            Self::ThreadReply => "button",
         }
     }
 }
@@ -235,6 +242,7 @@ impl Kind {
                 Core::BoardHead | Core::SiteIntro => &["head"],
                 Core::NavBoards => &["tree"],
                 Core::Markdown => &["prose"],
+                Core::ThreadReply => &["button"],
             },
         }
     }
@@ -963,6 +971,16 @@ mod tests {
                 Problem::NotHere,
             ),
             (
+                json!({"board.aside": [{"id": "x", "source": "thread-reply"}]}),
+                "places.board.aside[0].source",
+                Problem::NotHere,
+            ),
+            (
+                json!({"side.nav": [{"id": "x", "source": "thread-reply"}]}),
+                "places.side.nav[0].source",
+                Problem::NotHere,
+            ),
+            (
                 json!({"footer": [{"id": "x", "source": "site-intro"}]}),
                 "places.footer[0].source",
                 Problem::NotHere,
@@ -1044,6 +1062,7 @@ mod tests {
             "page.head.home": [{"id": "intro", "source": "site-intro"}],
             "page.head.board": [{"id": "intro-board", "source": "site-intro", "view": "head"}],
             "side.nav": [{"id": "site", "source": "nav-site"}],
+            "thread.aside": [{"id": "reply", "source": "thread-reply", "view": "button"}],
         });
         let parsed = places(value).unwrap();
         assert_eq!(Places::parse(&parsed.json()).unwrap(), parsed);
