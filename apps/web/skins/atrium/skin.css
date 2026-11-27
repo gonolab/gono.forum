@@ -251,9 +251,12 @@
   padding-inline: 0;
 }
 
+/* The filters sit in a bordered bar, with the member's new-thread button at its end. */
 .list-toolbar {
-  padding-block: 8px;
-  border-block-end: 1px solid var(--line);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel-alt);
   box-shadow: none;
 }
 
@@ -331,26 +334,67 @@
   letter-spacing: -0.02em;
 }
 
-/* The board's glyph on a square in its color beside the name, and its counts as stat badges under it: the optional
-   elements of the board head (docs/skins.md, "Optional elements"). */
+/* The board's glyph on a 60px square in its color (or its uploaded icon at that size) beside the name, with the
+   counts as stat badges under the name: the optional elements of the board head (docs/skins.md, "Optional
+   elements"). The head is a grid then, and the wrapper of icon and name gives up its box, so the icon can stand
+   beside both lines. */
 .board-head__glyph[data-optional] {
   display: grid;
   place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
   border-radius: var(--r-sm);
   background: var(--board-color, var(--panel-hover));
   color: var(--board-on-color, var(--text));
 }
 
+.board-head__glyph,
+.board-head__icon {
+  inline-size: 60px;
+  block-size: 60px;
+}
+
 .board-head__glyph > svg {
-  inline-size: 22px;
-  block-size: 22px;
+  inline-size: 32px;
+  block-size: 32px;
 }
 
 .board-head__counts[data-optional] {
   display: flex;
   gap: 8px;
+}
+
+.panel.board-head:has(> .board-head__top > :is(.board-head__glyph, .board-head__icon)) {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+.panel.board-head:has(> .board-head__top > :is(.board-head__glyph, .board-head__icon)) > .board-head__top {
+  display: contents;
+}
+
+.panel.board-head:has(> .board-head__top > :is(.board-head__glyph, .board-head__icon)) > :not(.board-head__top, .board-head__counts) {
+  grid-column: 1 / -1;
+}
+
+.board-head__top > :is(.board-head__glyph, .board-head__icon) {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+}
+
+.board-head__top > :is(.board-head__glyph, .board-head__icon) ~ .board-head__title {
+  grid-column: 2;
+  align-self: end;
+}
+
+.panel.board-head:not(:has(> .board-head__counts)) > .board-head__top > .board-head__title {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.panel.board-head > .board-head__counts {
+  grid-column: 2;
+  align-self: start;
+  margin-block-start: 4px;
 }
 
 .board-head__counts > * {
@@ -720,9 +764,87 @@
   border-inline-start-color: var(--board-color, var(--line-strong));
 }
 
-/* The optional excerpt of the latest thread's last reply, one line between the title and who wrote it. */
+/* Child boards in two columns, each after a small arrow in its own color. */
+.board-dir__children {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin-block-start: 8px;
+}
+
+.board-dir__children > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  font-weight: 500;
+}
+
+.board-dir__children > li::before {
+  content: "";
+  flex: none;
+  inline-size: 6px;
+  block-size: 8px;
+  background: var(--board-color, var(--accent));
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.board-dir__children > li:dir(rtl)::before {
+  scale: -1 1;
+}
+
+.board-dir__children a {
+  color: var(--text);
+}
+
+/* The latest thread reads as a teaser: its poster's avatar with who and when on one line, then two lines of the last
+   reply (the optional excerpt, docs/skins.md, "Optional elements"). The thread's title, the link, stays for screen
+   readers and covers the teaser, so the whole of it opens the thread. A latest thread without replies has no excerpt
+   and keeps its title in view. */
 .board-dir__last-excerpt[data-optional] {
-  display: block;
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.board-dir__last:has(.board-dir__last-excerpt) {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 4px 6px;
+  align-items: center;
+}
+
+.board-dir__last:has(.board-dir__last-excerpt) > .board-dir__last-text {
+  display: contents;
+}
+
+.board-dir__last:has(.board-dir__last-excerpt) .board-dir__avatar .avatar {
+  inline-size: 20px;
+  block-size: 20px;
+  font-size: 9px;
+}
+
+.board-dir__last:has(.board-dir__last-excerpt) .board-dir__last-meta {
+  grid-row: 1;
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-dir__item .board-dir__last:has(.board-dir__last-excerpt) .board-dir__last-title {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  white-space: nowrap;
+}
+
+.board-dir__last:has(.board-dir__last-excerpt) .row-unread {
+  grid-column: 1 / -1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1117,10 +1239,39 @@ html:not([data-composer-dock="open"]) .reply-box {
     display: none;
   }
 
-  .board-dir__last-text {
+  .board-dir__last:has(.board-dir__last-excerpt) {
+    display: flex;
+  }
+
+  .board-dir__last-text,
+  .board-dir__last:has(.board-dir__last-excerpt) > .board-dir__last-text {
     display: flex;
     align-items: baseline;
     gap: 4px;
+  }
+
+  .board-dir__item .board-dir__last:has(.board-dir__last-excerpt) .board-dir__last-title {
+    position: static;
+    color: var(--text);
+  }
+
+  .board-dir__item.is-unread .board-dir__last:has(.board-dir__last-excerpt) .board-dir__last-title {
+    color: var(--accent);
+  }
+
+  .board-dir__children {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board-head__glyph,
+  .board-head__icon {
+    inline-size: 48px;
+    block-size: 48px;
+  }
+
+  .panel.board-head:has(> .board-head__top > :is(.board-head__glyph, .board-head__icon)) {
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 12px;
   }
 
   .board-dir__last-meta {

@@ -436,14 +436,17 @@
   font-size: 12px;
 }
 
-/* The optional excerpt of the latest thread's last reply (docs/skins.md, "Optional elements"): one line, hidden
-   until a skin shows it. */
+/* The optional excerpt of the latest thread's last reply (docs/skins.md, "Optional elements"): one line, or as many
+   as a skin's line-clamp asks for, hidden until a skin shows it. */
 .board-dir__last-excerpt {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--text-muted);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
 }
 
 /* A board whose latest thread is unread (docs/skins.md, "Unread"): the same dot as unread topic rows. */
