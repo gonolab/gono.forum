@@ -48,5 +48,32 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
         expect(onTop).toBe(true);
       });
     }
+
+    // Atrium turns on the post-tools-menu module: the server writes each post's tools open, the module folds them.
+    test('atrium: a post\'s tools fold into a menu that Escape closes', async ({ page }) => {
+      await preview(page, instance, 'atrium');
+      await page.goto(`${instance.origin}/thread-104`);
+      const menu = page.locator('details.mod-tools__more').first();
+      await expect(menu).toHaveAttribute('data-enhanced', 'post-tools-menu');
+      await expect(menu).toHaveJSProperty('open', false);
+      const toggle = menu.locator(':scope > summary');
+      const first = menu.locator('.mod-tools__link').first();
+      await expect(first).toBeHidden();
+      await toggle.click();
+      await expect(first).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(first).toBeHidden();
+      await expect(toggle).toBeFocused();
+    });
+
+    // Under a skin without the module the tools are the row of links, and the toggle stays hidden.
+    test('ledger: a post\'s tools stay a row of links', async ({ page }) => {
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-104`);
+      const menu = page.locator('details.mod-tools__more').first();
+      await expect(menu).toHaveJSProperty('open', true);
+      await expect(menu.locator(':scope > summary')).toBeHidden();
+      await expect(menu.locator('.mod-tools__link').first()).toBeVisible();
+    });
   });
 }

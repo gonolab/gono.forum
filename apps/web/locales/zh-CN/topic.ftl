@@ -45,6 +45,7 @@ topic-withdraw-note = 撤回后，本条内容及附件停止公开，楼号和�
 topic-restore-confirm = 确认恢复
 topic-withdraw-confirm = 确认撤回
 topic-report = 举报
+topic-post-tools = 更多操作
 topic-tip = 打赏
 topic-tip-title = 打赏 · { $count } 人已打赏
 topic-tip-hint = 打赏楼主，每个主题一次，不可撤回

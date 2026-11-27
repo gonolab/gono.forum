@@ -1,6 +1,10 @@
 {# Author and moderator tools under one post. Everything here loads a full page: the edit page needs its own scripts. #}
 {%- if controls.can_author || controls.can_manage || !controls.report_href.is_empty() %}
 <div class="mod-tools" hx-boost="false">
+  {#- The tools sit in a disclosure the server writes open, with its toggle hidden: the default look is the row of links. The post-tools-menu behavior module folds the disclosure and shows the toggle, which makes it a menu (docs/skins.md, "Behavior modules"). #}
+  <details class="mod-tools__more" open>
+  <summary class="mod-tools__toggle" data-optional aria-label="{{ p.t.topic_post_tools() }}" title="{{ p.t.topic_post_tools() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></summary>
+  <div class="mod-tools__items">
   {%- if controls.can_author || controls.can_manage %}
   {%- if controls.can_author || controls.can_edit_manage %}
   <a class="mod-tools__link" href="{{ crate::site::href(controls.edit_href) }}">{{ p.t.topic_edit() }}</a>
@@ -28,5 +32,7 @@
     </div>
   </details>
   {%- endif %}
+  </div>
+  </details>
 </div>
 {%- endif %}

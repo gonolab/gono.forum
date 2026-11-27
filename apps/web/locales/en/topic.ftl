@@ -81,6 +81,8 @@ topic-withdraw-note = Withdrawing takes this content and its attachments down. T
 topic-restore-confirm = Confirm restore
 topic-withdraw-confirm = Confirm withdrawal
 topic-report = Report
+# Names the toggle of a post's tools (edit, moderate, report, withdraw) where a skin folds them into a menu.
+topic-post-tools = Post tools
 topic-tip = Tip
 topic-tip-title =
     Tip · { $count ->

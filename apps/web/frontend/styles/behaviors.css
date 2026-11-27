@@ -274,3 +274,77 @@ html[data-side-nav-hidden] .side-nav {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* post-tools-menu                                                     */
+/* ------------------------------------------------------------------ */
+
+/* The module folds each post's tools (details.mod-tools__more, which the server writes open) and marks them
+   data-enhanced; only then is the disclosure a menu: its toggle shows as an icon button and its links hang under it
+   at the end side. Without the module, or without scripts, the tools stay the row of links. */
+.mod-tools__more[data-enhanced="post-tools-menu"] {
+  position: relative;
+}
+
+.mod-tools__more[data-enhanced="post-tools-menu"] > .mod-tools__toggle[data-optional] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--r-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.mod-tools__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.mod-tools__more[data-enhanced="post-tools-menu"] > .mod-tools__toggle:hover,
+.mod-tools__more[data-enhanced="post-tools-menu"][open] > .mod-tools__toggle {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.mod-tools__toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.mod-tools__toggle > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.mod-tools__more[data-enhanced="post-tools-menu"] > .mod-tools__items {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 6;
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  min-inline-size: 160px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+}
+
+.mod-tools__more[data-enhanced="post-tools-menu"] .mod-tools__link {
+  padding-block: 6px;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+/* The withdraw confirmation opens inside the menu rather than under it. */
+.mod-tools__more[data-enhanced="post-tools-menu"] .mod-tools__panel {
+  position: static;
+  inline-size: auto;
+  margin-block-start: 4px;
+  box-shadow: none;
+}

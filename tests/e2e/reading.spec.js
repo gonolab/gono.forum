@@ -59,7 +59,7 @@ async function useReadingSkin(context) {
     for (const [from, to] of [
       ['id = "atrium"', 'id = "reading-e2e"'],
       ['name = { en = "Atrium" }', 'name = { en = "Reading checks" }'],
-      ['enabled = ["timeline", "progress", "autohide-header", "docked-composer"]', 'enabled = ["timeline", "progress"]'],
+      ['enabled = ["timeline", "progress", "autohide-header", "docked-composer", "post-tools-menu"]', 'enabled = ["timeline", "progress"]'],
       ['"home.aside" = []', '"home.aside" = [\n  { id = "recent-one", source = "recent-local" },\n  { id = "recent-two", source = "recent-local" },\n]'],
       [outline, `${outline}\n  { id = "outline-other", source = "thread.outline", view = "timeline", params = { tid = ${LONG} }, title = { key = "block-title-outline" } },`],
     ]) {

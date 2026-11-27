@@ -516,6 +516,15 @@
   margin-inline-start: auto;
 }
 
+/* The tools sit in a disclosure the server writes open, with its toggle hidden (site.css hides optional elements):
+   the row of links. The post-tools-menu behavior module folds it into a menu (behaviors.css). */
+.mod-tools__items {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+
 .mod-tools__link {
   display: inline-flex;
   align-items: center;

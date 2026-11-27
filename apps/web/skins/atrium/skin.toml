@@ -29,7 +29,7 @@ page_head = "column"
 home = "boards"
 
 [behaviors]
-enabled = ["timeline", "progress", "autohide-header", "docked-composer"]
+enabled = ["timeline", "progress", "autohide-header", "docked-composer", "post-tools-menu"]
 
 [layout]
 "side.nav" = [

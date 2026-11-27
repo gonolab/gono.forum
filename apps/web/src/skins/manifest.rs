@@ -207,6 +207,7 @@ pub const BEHAVIORS: &[&str] = &[
     "autohide-header",
     "docked-composer",
     "side-nav-toggle",
+    "post-tools-menu",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
