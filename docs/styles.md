@@ -189,7 +189,7 @@ roles, `tag--honor` the warning roles and `tag--state` (frozen or deleting accou
 | Variable | Value | Use |
 | --- | --- | --- |
 | `--r-xs`, `--r-sm`, `--r-input`, `--r`, `--r-pill` | 4, 6, 8, 12, 9999 px | Corner radii: tags; navigation items; inputs and full-width buttons; panels; buttons, chips and the search box |
-| `--container` | 1200px | Maximum page width |
+| `--container` | 1200px; 1320px for a skin with wider pages | Maximum page width. The header navigation's widths are fitted for 1200px ("Header navigation widths"), so a wider page only leaves it more room |
 | `--sidebar-w` | 260px | Aside column width |
 | `--side-nav-w` | 200px | Side navigation column width, under skins with `frame.nav = "side"` |
 | `--rail-w` | 56px | Width of the two rails under skins with `frame.header = "rail"` ([skins.md](skins.md), "Rail header") |
@@ -202,10 +202,10 @@ roles, `tag--honor` the warning roles and `tag--state` (frozen or deleting accou
 | `--masthead-h` | 61px; 57px from 900px down, 53px from 760px down | The header's height with its bottom border, set in `frame.css` beside the header's sizes |
 | `--sticky-top` | `--masthead-h` plus `--safe-top` | The height the sticky header covers: anchor targets leave it free plus 11px, sticky asides plus 15px, and `site.js` and `navigation.js` read it instead of measuring the header (see [skins.md](skins.md), "Sticky header") |
 
-Body text is 15px with a line height of 1.75; form controls are 14px (16px from 420px down, so phones do not zoom on
-focus). Emphasis uses font weights 500 and 600 only. Borders are 1px; accent lines (the underline of current tabs
-and boards, the start edge of quotes, nested lists and error messages) are 2px. `site.css` switches transitions and
-animations off when the reader prefers reduced motion.
+Body text is 15px with a line height of 1.75 (a skin may choose 16px, with the same line height); form controls are
+14px (16px from 420px down, so phones do not zoom on focus). Emphasis uses font weights 500 and 600 only. Borders are
+1px; accent lines (the underline of current tabs and boards, the start edge of quotes, nested lists and error
+messages) are 2px. `site.css` switches transitions and animations off when the reader prefers reduced motion.
 
 ## Breakpoints
 

@@ -114,10 +114,13 @@ pub struct Thread {
     /// the detail model adds the forum's, which the router fills from the forum cache.
     #[serde(default)]
     pub members_only: bool,
-    /// Counters (docs/queries.md, "Counter columns"): favorites and the tip count are read by lists too; the tip
-    /// total and the first post's downvotes only by the detail model, always 0 in list rows.
+    /// Counters (docs/queries.md, "Counter columns"): favorites, the tip count and the opening post's likes are read
+    /// by lists too; the tip total and the first post's downvotes only by the detail model, always 0 in list rows.
     #[serde(default)]
     pub favorites: i64,
+    /// The opening post's likes, as copied to the thread row (`likes`).
+    #[serde(default)]
+    pub likes: i64,
     #[serde(default)]
     pub tips: i64,
     #[serde(default)]
@@ -414,7 +417,7 @@ fn thread_select() -> String {
             t.dateline, t.lastpost, t.last_reply_author, t.last_reply_pid, t.last_reply_uid, t.last_reply_summary,
             t.views, t.displayorder, t.digest, firstpost.message, t.maxposition,
             firstpost.pid AS first_pid, firstpost.downvotes AS first_downvotes, t.favorites, t.tips, t.tip_total,
-            t.posters, t.replies AS reply_count,t.visibility
+            t.posters, t.likes, t.replies AS reply_count,t.visibility
         {THREAD_JOINS}"
     )
 }
@@ -659,7 +662,7 @@ const LIST_COLUMNS: &str =
     "t.tid,t.fid,t.authorid,t.version,t.closed,t.category,t.root_replies,t.cache_revision,
         t.deleted_at,t.subject,t.author,
         t.dateline,t.lastpost,t.last_reply_author,t.last_reply_pid,t.last_reply_uid,t.last_reply_summary,
-        t.views,t.displayorder,t.digest,t.maxposition,t.favorites,t.tips,t.visibility,
+        t.views,t.displayorder,t.digest,t.maxposition,t.favorites,t.tips,t.likes,t.visibility,
         t.replies AS reply_count";
 
 /// Take whole rows straight from the index (the pinned block takes them by primary key).
@@ -1675,6 +1678,7 @@ fn decode_thread_row(row: DbRow, with_opening: bool) -> Result<Thread> {
         edited_at,
         members_only,
         favorites: row.try_get("favorites")?,
+        likes: row.try_get("likes")?,
         tips: row.try_get("tips")?,
         tip_total: if with_opening {
             row.try_get("tip_total")?

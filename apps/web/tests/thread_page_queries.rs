@@ -197,7 +197,7 @@ async fn counters_follow_marks_and_the_thread_page_reads_them_in_simple_queries(
         "the like removed the member's own dislike"
     );
     let thread = db::query(&format!(
-        "SELECT favorites,tips,tip_total FROM gonof_forum_thread WHERE tid={TID}"
+        "SELECT favorites,tips,tip_total,likes FROM gonof_forum_thread WHERE tid={TID}"
     ))
     .fetch_one(db.executor())
     .await
@@ -209,6 +209,11 @@ async fn counters_follow_marks_and_the_thread_page_reads_them_in_simple_queries(
             thread.try_get::<i64, _>("tip_total").unwrap()
         ),
         (2, 2, 15)
+    );
+    assert_eq!(
+        thread.try_get::<i64, _>("likes").unwrap(),
+        1,
+        "the thread row copies the opening post's likes, and a reply's likes leave it alone"
     );
     let mut conn = db.pool.acquire().await.unwrap();
     let drift = gono_forum_web::test_support::content_drift(&mut conn)

@@ -86,7 +86,7 @@ impl Source {
     pub fn views(self) -> &'static [&'static str] {
         match self {
             Self::Threads => &["mini-list", "list", "cards"],
-            Self::Boards => &["tree", "grid", "directory"],
+            Self::Boards => &["tree", "grid", "directory", "rows"],
             Self::MembersRecent
             | Self::MembersHonors
             | Self::MembersVerified

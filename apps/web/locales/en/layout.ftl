@@ -6,6 +6,7 @@ block-title-active = Recently active
 block-title-featured = Featured threads
 block-title-pinned = Pinned threads
 block-title-boards = Boards
+block-title-child-boards = Subforums
 block-title-new-members = Newest members
 block-title-ranks = Leaderboard
 block-title-honors = Honors

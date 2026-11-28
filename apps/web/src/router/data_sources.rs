@@ -104,6 +104,17 @@ pub(super) fn resolve(params: Params, page: PageContext<'_>) -> Option<Params> {
         Params::Moderators { board: target } => Params::Moderators {
             board: board(target)?,
         },
+        // A board's child boards: on a child board's page, which has none, and on pages without a board, nothing.
+        Params::Boards(boards) if boards.parent == Parent::Current => {
+            Params::Boards(params::Boards {
+                parent: Parent::Board(
+                    page.board
+                        .filter(|board| board.parent_fid.is_none())
+                        .map(|board| board.fid)?,
+                ),
+                ..boards
+            })
+        }
         Params::ThreadOutline { tid } => Params::ThreadOutline {
             tid: match tid {
                 Target::Current => Target::Id(i64::try_from(page.thread?.id).ok()?),
@@ -571,6 +582,8 @@ async fn boards_records(
     let frame = &state.frame;
     let parent = match params.parent {
         Parent::Top => None,
+        // Resolved to the page's board before the fetch (`resolve`).
+        Parent::Current => return Err(FetchError::NotFound),
         Parent::Board(fid) => Some(
             frame
                 .forum_by_fid(fid)

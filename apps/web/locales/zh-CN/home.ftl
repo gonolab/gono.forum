@@ -1,6 +1,7 @@
 home-cross-pins = 其他版块的置顶
 home-replies-label = 回复 { $count } 条
 home-views-label = 浏览 { $count } 次
+home-likes-label = 赞 { $count } 个
 home-replies-short-label = { $count ->
    *[other] 回复
 }
@@ -9,6 +10,10 @@ home-views-short-label = { $count ->
    *[other] 浏览
 }
 home-views-short = { $label_html } { $value_html }
+home-likes-short-label = { $count ->
+   *[other] 赞
+}
+home-likes-short = { $label_html } { $value_html }
 home-search-scope = 搜索范围
 home-search-threads = 主题
 home-search-members = 用户
@@ -21,11 +26,13 @@ home-thread-filters = 主题筛选
 home-thread-sort = 主题排序
 home-thread-categories = 主题类别
 home-post = 发帖
+home-post-sign-in = 登录后发帖
 home-thread-pages = 主题页码
 home-thread-page = { $title }，第 { $number } 页
 home-empty = 暂无符合条件的主题。
 home-thread-list = 主题列表
 home-column-topic = 主题
+home-column-likes = 赞
 home-column-replies = 回复
 home-column-views = 浏览
 home-column-activity = 活动

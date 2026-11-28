@@ -204,12 +204,13 @@ const fn anonymous(
     }
 }
 
-/// v10: rows carry the last replier's uid and excerpt, the pin level, the highest floor, favorites and tips.
+/// v11: rows carry the opening post's likes (v10: the last replier's uid and excerpt, the pin level, the highest
+/// floor, favorites and tips).
 pub const THREAD_LIST: Entry = anonymous(
     "thread-list",
     &[Invalidation::Versioned],
     Lifetime::List,
-    "home-v10",
+    "home-v11",
 );
 pub const SIDEBAR_TOPICS: Entry = anonymous(
     "sidebar-topics",
@@ -647,7 +648,7 @@ mod tests {
             other.redis_key("ns"),
             "different tags make different keys"
         );
-        assert!(first.redis_key("ns").starts_with("ns:cache:v2:home-v10:"));
+        assert!(first.redis_key("ns").starts_with("ns:cache:v2:home-v11:"));
         assert_eq!(slot("forums-members").map(|e| e.name), Some("forums"));
         assert!(slot("nope").is_none());
     }

@@ -372,6 +372,7 @@ member card in the home sidebar. Every visitor sees the same number, except that
 | --- | --- |
 | `gonof_forum_post.reactions`, `downvotes` | `counters::set_mark` |
 | `gonof_forum_thread.favorites` | `counters::set_mark` |
+| `gonof_forum_thread.likes` | `counters::set_mark`: a copy of the opening post's `reactions`, for thread lists, which read only thread rows. A like or unlike of a post reads the post's `first_tid` by primary key (set on opening posts only, so a reply's likes leave the thread alone) and moves the column in the same transaction by the thread's primary key, a row the caller already holds; two plain statements rather than an `UPDATE` with a subquery, whose plan MySQL 5.7 does not promise. That `UPDATE` leaves `cache_revision` alone, like the view count's ("Cache versions"): only lists show the column, so a like flushes none of the thread's caches, and a cached list shows the count as of its last fill. Migration 0013 filled it from the opening posts. |
 | `gonof_forum_thread.tips`, `tip_total` | `counters::add_tip` |
 
 All in `interaction/counters.rs`, in the transaction that writes the detail rows; the caller holds an exclusive lock
@@ -409,9 +410,10 @@ on the thread row (`interaction::lock_target`, or the tip transaction), so write
   buffer in one write transaction, one statement per thread in `tid` order, and once more when it shuts down normally;
   a crash loses at most a minute of views. A failed transaction puts its counts back for the next minute. A thread
   that no longer exists matches no row, which is not an error.
-- **No new versions.** The statement does not raise `cache_revision`, the only thread `UPDATE` that leaves it alone,
-  so no cached page or list is invalidated by views. A thread page shows the column as read for that request; a cached
-  list shows it as of its last fill, up to `settings.cache.list_ttl_seconds` old.
+- **No new versions.** The statement does not raise `cache_revision`, one of the two thread `UPDATE`s that leave it
+  alone (the other is a like's copy of the opening post's likes, "Counter columns"), so no cached page or list is
+  invalidated by views. A thread page shows the column as read for that request; a cached list shows it as of its
+  last fill, up to `settings.cache.list_ttl_seconds` old.
 
 ```sql
 UPDATE gonof_forum_thread SET views=views+? WHERE tid=?
@@ -427,7 +429,8 @@ in no index, so no index is rewritten:
 ## Cache versions
 
 Every `UPDATE` of a thread row increments `cache_revision`, counter updates included (`copies::touch_thread` does it
-when only a post changed), except the view count's (see "Views"); `copies::bump_site` raises the site-wide content
+when only a post changed), except the view count's (see "Views") and a like's copy of the opening post's likes (see
+"Counter columns"); `copies::bump_site` raises the site-wide content
 version on structural events only. List keys carry `content::list_revision`, the site-wide version plus `MAX(pid)` of
 the post table, so new threads and replies change them without touching the version row. The keys are described in
 [settings-and-caching.md](settings-and-caching.md), "The Redis cache".
@@ -468,7 +471,7 @@ source and fails when:
 | Statement | Fails when |
 | --- | --- |
 | `INSERT INTO gonof_forum_thread` | outside `content/writes.rs` and `content/seed.rs`, or without `author` and `family_fid` (which has no default); with `views` outside `content/seed.rs` (the fixture and sample import) |
-| `UPDATE gonof_forum_thread` | without `cache_revision`, apart from `content/views.rs`, whose statement must assign `views` and nothing else; `views` anywhere else; `fid` without `family_fid`; `author` or `family_fid` outside `content/copies.rs`; `displayorder` outside `copies.rs` and `content/edits.rs`; `last_reply_author` or `last_reply_uid` outside `content/writes.rs`, `content.rs` and `copies.rs`; `favorites`, `tips`, `tip_total` outside `interaction/counters.rs`; `category` or `authorid` anywhere |
+| `UPDATE gonof_forum_thread` | without `cache_revision`, apart from `content/views.rs`, whose statement must assign `views` and nothing else, and the like statement in `interaction/counters.rs` that assigns `likes` and nothing else; `views` anywhere else; `fid` without `family_fid`; `author` or `family_fid` outside `content/copies.rs`; `displayorder` outside `copies.rs` and `content/edits.rs`; `last_reply_author` or `last_reply_uid` outside `content/writes.rs`, `content.rs` and `copies.rs`; `favorites`, `tips`, `tip_total`, `likes` outside `interaction/counters.rs`; `category` or `authorid` anywhere |
 | `UPDATE gonof_forum_post` | `root_invisible` outside `copies.rs`; `reactions`, `downvotes` outside `counters.rs`; `authorid`, `dateline` or an identity column (`pid`, `tid`, `first`, `position`, …) anywhere (erasure walks a member's posts by author and time) |
 | the two count tables and `gonof_forum_thread_poster` | written outside `copies.rs`, apart from deleting an empty forum's rows in `organization.rs` |
 | `gonof_rank_member` | written outside `ranks/counts.rs` |
@@ -541,7 +544,7 @@ range of `gonof_outbox_claim` on type, status and due time, and nothing sorts ou
   name and uid against the author of `last_reply_pid` among them), `displayorder`
   against the first post's hidden flag and the reserved states, thread and first-post withdrawal, `root_invisible`,
   both count tables, a thread's posters against its posts, the leaderboard totals against the public posts and like rows, the counter columns against the
-  detail rows and the tip ledger, reply counts and post shapes.
+  detail rows and the tip ledger, a thread's likes against its opening post's, reply counts and post shapes.
   `test_support::content_drift` runs it (MySQL only); `tests/thread_copies.rs` runs it after every test.
 - A test that writes threads or posts with raw SQL calls `test_support::refresh_listing` (`copies::rebuild_listing`,
   also used by the development fixture import, which also rebuilds the leaderboard totals, plus `counters::rebuild`)

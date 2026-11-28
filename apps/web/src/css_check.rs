@@ -768,7 +768,7 @@ fn design_variable(name: &str) -> Option<&'static [&'static str]> {
     Some(match name {
         "--r-xs" | "--r-sm" | "--r-input" | "--r" => &["4px", "6px", "8px", "12px"],
         "--r-pill" => &["9999px"],
-        "--container" => &["1200px"],
+        "--container" => &["1200px", "1320px"],
         "--sidebar-w" => &["260px", "220px"],
         "--side-nav-w" => &["200px"],
         "--gap" => &["20px", "16px"],
@@ -1335,7 +1335,8 @@ fn breakpoint_allowed(condition: &str) -> bool {
 }
 
 /// The fixed values of docs/styles.md that built-in skins keep: weights 500 and 600 (and the normal 400), the
-/// corner radii, 1px borders and 2px accent lines, and body text of 15px with a line height of 1.75.
+/// corner radii, 1px borders and 2px accent lines, and body text of 15px, or 16px for a skin with larger text, with
+/// a line height of 1.75.
 fn fixed_value_allowed(property: &str, value: &str, selector: &Selector) -> bool {
     let keyword = |value: &str| {
         matches!(
@@ -1366,7 +1367,7 @@ fn fixed_value_allowed(property: &str, value: &str, selector: &Selector) -> bool
             .split_whitespace()
             .all(|part| matches!(part, "0" | "1px" | "2px")),
         "outline-width" => matches!(value, "0" | "2px"),
-        "font-size" if selector.body_text => value == "15px",
+        "font-size" if selector.body_text => matches!(value, "15px" | "16px"),
         "line-height" if selector.body_text => value == "1.75",
         _ => true,
     }
@@ -1608,7 +1609,8 @@ mod tests {
             (".a { font-weight: 700; }", "fixed-value"),
             (".a { border-radius: 3px; }", "fixed-value"),
             (".a { border-block-start-width: 5px; }", "fixed-value"),
-            ("body { font-size: 16px; }", "fixed-value"),
+            ("body { font-size: 17px; }", "fixed-value"),
+            ("body { line-height: 1.5; }", "fixed-value"),
             (":root { --r: 2px; }", "design-variable"),
             (":root { --container: 1400px; }", "design-variable"),
             ("[aria-label=\"Reply\"] { color: red; }", "fragile-selector"),
@@ -1641,6 +1643,9 @@ mod tests {
             "@media print { .a { display: none; } }",
             ".a { font-weight: 600; border-radius: var(--r-sm); margin-inline-start: 4px; }",
             ":root { --r: 12px; --gap: 20px; }",
+            // The wider page and the larger body text (docs/styles.md, "Design variables").
+            ":root { --container: 1320px; }",
+            "body { font-size: 16px; line-height: 1.75; }",
             ".a::before { content: \"\"; }",
             "a:focus-visible { outline-offset: 4px; }",
             ".rows--topics:has(.row-icon) .row-icon { display: inline-flex; }",

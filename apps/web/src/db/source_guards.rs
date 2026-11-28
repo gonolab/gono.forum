@@ -207,7 +207,9 @@ fn ledgers_are_append_only_and_activity_values_go_through_the_invariants() {
 /// (docs/queries.md, "Rules enforced by the source scan"). The thread row's denormalized copies are rewritten only
 /// through `content/copies.rs`, and a new thread's INSERT must write all copies; every UPDATE of a thread row bumps the
 /// thread version (`cache_revision`), except the view count's, which is the only statement that writes `views` and
-/// writes nothing else (`content/views.rs`; only the fixture and sample import insert threads with a `views` value);
+/// writes nothing else (`content/views.rs`; only the fixture and sample import insert threads with a `views` value),
+/// and a like's statement in `interaction/counters.rs` that writes the thread's copy of the opening post's `likes`
+/// and nothing else;
 /// changing `fid` writes `family_fid` in the same statement; `displayorder`
 /// (negative means not listed) changes only in copies.rs and the pin actions; forum thread counts, member counts and
 /// nested replies' `root_invisible` go only through copies.rs; posts' like and downvote counts and threads' favorite
@@ -224,7 +226,7 @@ fn content_copies_versions_and_identities_change_only_through_their_code() {
     let found = content_breaches(production_sources());
     assert!(
         found.is_empty(),
-        "thread copies are rewritten only through content/copies.rs; like, downvote, favorite and tip counts only through interaction/counters.rs; changing the forum also writes the top-level forum id; displayorder changes only in the visibility sync and pinning; forum counts and parent post copies only through copies.rs; every UPDATE of a thread row bumps cache_revision, except the view count's in content/views.rs, the only writer of views; the site version only through bump_site; the first post writes first_tid; post identity, author and time and thread category and author do not change; erasure markers are written only by the erasure statements: {found:?}"
+        "thread copies are rewritten only through content/copies.rs; like, downvote, favorite and tip counts only through interaction/counters.rs; changing the forum also writes the top-level forum id; displayorder changes only in the visibility sync and pinning; forum counts and parent post copies only through copies.rs; every UPDATE of a thread row bumps cache_revision, except the view count's in content/views.rs, the only writer of views, and the like count copy's in interaction/counters.rs; the site version only through bump_site; the first post writes first_tid; post identity, author and time and thread category and author do not change; erasure markers are written only by the erasure statements: {found:?}"
     );
 }
 
@@ -330,12 +332,12 @@ fn content_breaches(sources: impl IntoIterator<Item = (String, String)>) -> Vec<
     ];
     // The leaderboard totals change only through ranks/counts.rs, in the transactions that change what they count.
     const RANK_COUNTS: &str = "ranks/counts.rs";
-    // Posts' like and downvote counts and threads' favorite count, tip count and tip total are written only through
-    // interaction/counters.rs; the three detail tables for likes, downvotes and favorites are only inserted into or
-    // deleted from in files that call the counter code alongside.
+    // Posts' like and downvote counts and threads' favorite count, tip count, tip total and copy of the opening
+    // post's likes are written only through interaction/counters.rs; the three detail tables for likes, downvotes and
+    // favorites are only inserted into or deleted from in files that call the counter code alongside.
     const MARK_COUNTERS: &str = "interaction/counters.rs";
     const POST_MARK_COUNTS: &[&str] = &["reactions", "downvotes"];
-    const THREAD_MARK_COUNTS: &[&str] = &["favorites", "tips", "tip_total"];
+    const THREAD_MARK_COUNTS: &[&str] = &["favorites", "tips", "tip_total", "likes"];
     const MARKS: &[&str] = &[
         "gonof_forum_post_reaction",
         "gonof_forum_post_downvote",
@@ -413,6 +415,8 @@ fn content_breaches(sources: impl IntoIterator<Item = (String, String)>) -> Vec<
             };
             let bad = match table.as_str() {
                 "gonof_forum_thread" if file == VIEWS => assigned != ["views"],
+                // The copy of the opening post's likes, which only lists show, leaves the thread's version alone.
+                "gonof_forum_thread" if file == MARK_COUNTERS && assigned == ["likes"] => false,
                 "gonof_forum_thread" => {
                     !has(&assigned, "cache_revision")
                         || has(&assigned, "views")

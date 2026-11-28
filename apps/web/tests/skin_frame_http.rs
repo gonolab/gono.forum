@@ -464,7 +464,8 @@ async fn the_rail_header_takes_the_site_destinations_and_the_tools_to_the_edges(
         nav.contains("block--nav-site") && nav.contains("data-block=\"site\""),
         "{nav}"
     );
-    // The new-thread entry, the thread list (this page), the forum directory and the leaderboard.
+    // The new-thread entry, the thread list (this page), its newest and featured threads, the forum directory and the
+    // leaderboard.
     assert!(
         nav.contains("href=\"/new\" data-compose-entry hx-boost=\"false\""),
         "{nav}"
@@ -475,7 +476,20 @@ async fn the_rail_header_takes_the_site_destinations_and_the_tools_to_the_edges(
         "{nav}"
     );
     assert!(nav.contains("href=\"/ranks\""), "{nav}");
-    assert_eq!(nav.matches("<svg class=\"block-site__icon\"").count(), 4);
+    assert!(
+        nav.contains("href=\"/?sort=created\" title=\"Newest threads\"")
+            && nav.contains("href=\"/?sort=featured\" title=\"Featured\""),
+        "{nav}"
+    );
+    assert_eq!(nav.matches("<svg class=\"block-site__icon\"").count(), 6);
+    // In another sort of the home page's list, that sort's destination is the current one.
+    let newest = site.get("/?sort=created", None).await;
+    let nav = side_nav(&newest.body);
+    assert!(
+        nav.contains("href=\"/?sort=created\" aria-current=\"page\"")
+            && !nav.contains("href=\"/\" aria-current=\"page\""),
+        "{nav}"
+    );
     assert!(
         body.contains("<span class=\"masthead__action-label\">Log in</span>")
             && body.contains("<svg class=\"masthead__action-icon\""),
@@ -512,5 +526,62 @@ async fn the_rail_header_takes_the_site_destinations_and_the_tools_to_the_edges(
         "{}",
         home.body
     );
+    site.services.cleanup().await.unwrap();
+}
+
+/// The boards block in its rows view (docs/skins.md, "Views"): with `parent: "current"` in a board page's head it lists
+/// the board's child boards as the directory's rows, and shows nothing on a child board's page or a board without
+/// child boards.
+#[tokio::test]
+async fn a_board_page_may_list_its_child_boards_as_rows() {
+    let site = Site::new(true).await;
+    let showcase = site.fid("showcase").await;
+    let ai = site.fid("ai").await;
+    site.execute(&format!(
+        "UPDATE gonof_forum_forum SET parent_fid={showcase} WHERE fid={ai}"
+    ))
+    .await;
+    test_support::sync_forum_copies(site.db(), showcase)
+        .await
+        .unwrap();
+    test_support::refresh_listing(site.db()).await.unwrap();
+    use_skin(
+        &site,
+        "rows",
+        &format!(
+            "{SIDE}\"page.head.board\" = [\n  {{ id = \"head\", source = \"board-head\" }},\n  {{ id = \"children\", source = \"boards\", view = \"rows\", params = {{ parent = \"current\", counts = true, last_post = true }}, title = {{ key = \"block-title-child-boards\" }} }},\n]\n"
+        ),
+    )
+    .await;
+    let parent = site.get("/showcase", None).await;
+    assert_eq!(parent.status, StatusCode::OK);
+    let body = &parent.body;
+    let start = body
+        .find("<section class=\"panel board-dir block-boards block block--boards block--rows\" data-block=\"children\" aria-labelledby=\"block-children-title\">")
+        .unwrap_or_else(|| panic!("the child boards' rows: {body}"));
+    let rows = &body[start..start + body[start..].find("</section>").unwrap()];
+    assert!(
+        rows.contains("<h2 class=\"board-dir__title\" id=\"block-children-title\">Subforums</h2>"),
+        "{rows}"
+    );
+    assert_eq!(
+        rows.matches("<li class=\"board-dir__item\"").count(),
+        1,
+        "{rows}"
+    );
+    assert!(
+        rows.contains(&format!(
+            "<li class=\"board-dir__item\" data-board=\"{ai}\">"
+        )) && rows.contains("<p class=\"board-dir__counts\">"),
+        "{rows}"
+    );
+    // The rows come after the board's head, in the page head.
+    assert!(body.find("data-block=\"head\"").unwrap() < start);
+    // A child board, and a board without child boards, show no rows.
+    for path in ["/ai", "/daily"] {
+        let page = site.get(path, None).await;
+        assert_eq!(page.status, StatusCode::OK, "{path}");
+        assert!(!page.body.contains("block--rows"), "{path}: {}", page.body);
+    }
     site.services.cleanup().await.unwrap();
 }

@@ -154,7 +154,7 @@ keep the site safe and the "Built on Gono Forum" line block them, and the rest a
 | The post actions stay visible: no `opacity` or `visibility` on `actions-bar` | Blocks | Warns |
 | Media queries only `max-width` at 900, 760, 700, 640, 480 or 420 px, `prefers-reduced-motion` and media types | Blocks | Warns |
 | Logical properties: no `left`, `width`, `margin-left` and the like | Blocks | Warns |
-| The fixed values of the style guide: weights 400, 500 and 600; radii 0, 4, 6, 8, 12, 9999 px and 50%; borders 0, 1 and 2 px; body text 15px with a line height of 1.75; the design variables (`--r*`, `--container`, `--sidebar-w`, `--side-nav-w`, `--gap`, `--post-image-max`, `--masthead-h`, `--sticky-top`, `--safe-*`) | Blocks | Warns |
+| The fixed values of the style guide: weights 400, 500 and 600; radii 0, 4, 6, 8, 12, 9999 px and 50%; borders 0, 1 and 2 px; body text 15px, or 16px for a skin with larger text, with a line height of 1.75; the design variables (`--r*`, `--container` at 1200 or 1320 px, `--sidebar-w`, `--side-nav-w`, `--gap`, `--post-image-max`, `--masthead-h`, `--sticky-top`, `--safe-*`) | Blocks | Warns |
 | Selectors that depend on `aria-label`, `title` or child positions (`:nth-child()`, `:first-child`, …) rather than the classes listed below | Blocks | Warns |
 | Contrast (see below) | Blocks | Warns |
 | A built-in skin's `skin.toml` writing a name or description in a language other than English, or no `skin-builtin-<id>-*` messages for its id | Blocks | — |
@@ -306,10 +306,10 @@ layout, which shows what the templates showed before layouts (`layout.rs`, `core
 
 | Place | On | Where | Blocks | What it takes | Core default |
 | --- | --- | --- | --- | --- | --- |
-| `home.aside` | the home page, its later pages and search | the aside | 8 | every data source but `thread.outline`, every core block but `board-head`, `site-intro`, `nav-site` and `thread-reply` | `member-card`, hot threads, latest threads, `recent-local`, `site-overview`, `friend-links` |
+| `home.aside` | the home page, its later pages and search | the aside | 8 | every data source but `thread.outline` and `boards` in its `rows` view, every core block but `board-head`, `site-intro`, `nav-site` and `thread-reply` | `member-card`, hot threads, latest threads, `recent-local`, `site-overview`, `friend-links` |
 | `board.aside` | board pages | the aside | 8 | as `home.aside`; `current` means the board | `member-card`, the board's hot and latest threads |
 | `thread.aside` | thread pages | the aside | 6 | as `home.aside`, and `thread.outline` and `thread-reply` | `member-card` |
-| `page.head.home`, `page.head.board`, `page.head.thread` | those pages | the top of the main column (after the breadcrumb on thread pages), in `div.page-head`; a band opening the main region under a skin with `frame.page_head = "banner"` ("Page head banner") | 2 | `markdown`, `site-intro`, `site.stats` in its `compact` view, and on board pages `board-head` | `board-head` on board pages, empty elsewhere |
+| `page.head.home`, `page.head.board`, `page.head.thread` | those pages | the top of the main column (after the breadcrumb on thread pages), in `div.page-head`; a band opening the main region under a skin with `frame.page_head = "banner"` ("Page head banner") | 2 | `markdown`, `site-intro`, `site.stats` in its `compact` view; on the home page and board pages `boards` in its `rows` view; on board pages `board-head` | `board-head` on board pages, empty elsewhere |
 | `footer` | the pages with places | inside the footer, before the policy links, in `div.colophon__blocks` | 4 | `markdown`, `site.links`, `site.stats` | empty |
 | `side.nav` | every page but the admin area, under a skin with side navigation | the side navigation ("Side navigation") | 4 | `nav-boards`, `nav-links`, `nav-site`, `markdown` | empty |
 
@@ -331,7 +331,7 @@ their heading for screen readers only. Search results keep their own head and us
 | `source` | A data source with views, or a core block. |
 | `params` | The source's parameters ([data.md](data.md)); `current` is the page's board or thread. Core blocks take none. |
 | `view` | One of the source's views; core blocks have one and may leave it out. |
-| `title` | `{"key": "block-title-…"}` (`block-title-hot`, `-latest`, `-active`, `-featured`, `-pinned`, `-boards`, `-new-members`, `-ranks`, `-honors`, `-verified`, `-moderators`, `-stats`, `-links`, `-outline`, `-notice`, `-navigation`), or `{"text": {"en": "…", …}}` by language tag, English required, at most 40 characters each. Data-source blocks and `markdown` take one, and need one in an aside; the core cards carry their own headings and take none. |
+| `title` | `{"key": "block-title-…"}` (`block-title-hot`, `-latest`, `-active`, `-featured`, `-pinned`, `-boards`, `-new-members`, `-ranks`, `-honors`, `-verified`, `-moderators`, `-stats`, `-links`, `-outline`, `-notice`, `-navigation`, `-child-boards`), or `{"text": {"en": "…", …}}` by language tag, English required, at most 40 characters each. Data-source blocks and `markdown` take one, and need one in an aside; the core cards carry their own headings and take none. |
 | `show` | `all` (default), `guests` or `members`. |
 | `keep_on_phone` | `true` keeps the block when the aside folds away on phones (`panel--keep`). |
 | `body` | `markdown` only: the text by language tag, English required, at most 4 KB each, rendered and cleaned like posts. |
@@ -354,7 +354,7 @@ debug panel lists every block of the page with its time and the skipped ones wit
 | `nav-boards` | `tree` | The board tree with the new-thread button; the board of the page, or of the thread, is `aria-current="page"`. Optional links to all threads and to the forum directory and a heading around it ("Optional elements"). |
 | `nav-links` | `list` | The header navigation's entries, as the navigation document (`/manage/navigation`) sets them. While the site has no navigation document (or one that no longer parses) and the header shows its default list of top-level boards, the block shows nothing: that list is what `nav-boards` shows, so a layout with both does not list the boards twice. |
 | `markdown` | `prose` | Its `body` in the page's language. |
-| `nav-site` | `list` | The site's own destinations, an icon (`svg.block-site__icon`) and a label (`span.block-site__label`) each: the new-thread entry (`a.block-site__link--compose`), the thread list, the forum directory and the leaderboard; the page's own is `aria-current="page"`. Side navigation only; under the rail header ("Rail header") it shows the icons alone. |
+| `nav-site` | `list` | The site's own destinations, an icon (`svg.block-site__icon`) and a label (`span.block-site__label`) each: the new-thread entry (`a.block-site__link--compose`), the thread list, its newest threads (`/?sort=created`) and its featured threads (`/?sort=featured`), the forum directory and the leaderboard; the page's own is `aria-current="page"` (the thread list on the home page in its other sorts). Side navigation only; under the rail header ("Rail header") it shows the icons alone. |
 | `thread-reply` | `button` | A "Reply" button that goes to the thread page's reply box (`#reply-editor`), which every thread page has. The thread page's aside only. |
 | `site-intro` | `head` | The site's name and description, the words of `site` in the page data block ("Page data"): another domain's own name where it has one, and the language's default description when the site leaves it empty. The name is a paragraph, not a heading, so the page keeps its own heading. Page heads only. |
 
@@ -366,7 +366,7 @@ Each view is an Askama template, `templates/blocks/<source>/<view>.html`; the me
 | Source | Views |
 | --- | --- |
 | `threads` | `mini-list` (titles; hot threads with their reply counts), `list` (with board, time and replies), `cards` (with the first thumbnail) |
-| `boards` | `tree`, `grid`, `directory` (with description, counts and the latest thread) |
+| `boards` | `tree`, `grid`, `directory` (with description, counts and the latest thread), `rows` (the board directory's rows, `partials/board_dir_item.html`, in a `section.board-dir` headed by the block's title: the boards with their glyphs, descriptions, child boards, counts and latest threads as `counts` and `last_post` ask; page heads of the home page and board pages only, and left out while it has no board). With `parent: "current"` on a board page it lists the board's child boards, and shows nothing on a child board's page. |
 | `members.recent`, `members.honors`, `members.verified`, `moderators` | `avatars`, `list` |
 | `members.rank` | `avatars`, `list`, `table` |
 | `site.stats` | `figures`, `compact` |
@@ -677,6 +677,7 @@ Inside the row:
 | `row-meta__views` | The view count, after the reply count and built the same way: an icon and the number in the main list, the number and the word in the pins block, named by its `aria-label` in both. Approximate ([queries.md](queries.md), "Views"). |
 | `row-meta__last` | The last replier, when the thread has replies. |
 | `row-meta__time` | The time of the last activity, a `<time>` (see "Times"); in the main list its `title` is the full date. |
+| `row-meta__likes`, `row-meta__started`, `row-meta__word` | Optional elements ("Optional elements"): the opening post's likes, the time the thread began, and the words under the main list's counts. |
 
 Other lists use the same names for the same items where they have them: a member's space (`user/profile.html`:
 `row-meta__board`, `row-meta__time`, `row-meta__replies` on threads, and `row-labels` around the category tag) and the
@@ -711,11 +712,11 @@ number above the word:
   language's own units and rounded down, with one decimal below a hundred units: `12.3k`, `123k`, `1.2M` in English,
   `1.2万`, `123万`, `1.2亿` in Simplified Chinese ([translating.md](translating.md), "meta.ftl"). A shortened
   `stat__value` carries the whole number as its `title`:
-  `<span class="stat__value" title="12,345">12.3k</span>`; one written in full has no `title`. These are the reply
-  and view counts of list rows and cross-forum pins, the counts of the board directory and the forum directory, the
-  reply counts of a member's space and the following feed, and those of the `threads` blocks (`list`, and `mini-list`,
-  whose `mini-list__count` has no `title`). The thread page's counts and the figures of profiles and statistics stay
-  whole.
+  `<span class="stat__value" title="12,345">12.3k</span>`; one written in full has no `title`. These are the like,
+  reply and view counts of list rows and cross-forum pins, the counts of the board directory and the forum
+  directory, the reply counts of a member's space and the following feed, and those of the `threads` blocks (`list`,
+  and `mini-list`, whose `mini-list__count` has no `title`). The thread page's counts and the figures of profiles and
+  statistics stay whole.
 
 Counts split into number and word: the reply and view counts of cross-forum pins and of the thread summary, the reply count of threads in a
 member's space and in the following feed, and the forum directory's thread count and posts today. The thread head
@@ -761,6 +762,11 @@ stylesheet that shows one should hide what it replaces, so that nothing is read 
 | `summary.mod-tools__toggle[data-optional]` | First in a post's tools (`div.mod-tools > details.mod-tools__more`), before `div.mod-tools__items`, which holds the links: the toggle of that disclosure, an icon with the `aria-label` "Post tools". The disclosure is written open, so hidden it changes nothing. | Nothing. Showing it lets the reader close the tools; the `post-tools-menu` behavior module ("Behavior modules") is what makes them a menu. |
 | `span.thread-stats__posters[data-optional]` | In the thread head's counts, between `span.thread-stats__count` and `span.thread-stats__views` (`id="topic-poster-count"`, which a reply posted with HTMX replaces out of band): how many members posted in the thread, its author included, as one phrase ("6 posters"). It counts the members with a post in the thread that is neither hidden nor withdrawn ([queries.md](queries.md), "Count tables"). | Nothing. |
 | `a.thread-head__reply[data-optional]` | First in the thread head's tools: a "Reply" button linking to `#reply-editor`, the reply box, which every thread page has (for locked threads and visitors who cannot reply it holds the notice instead of the editor). | Nothing: it adds a shortcut. |
+| `time.row-meta__started[data-optional]` | In `p.row-meta` of every topic list row and cross-forum pin, before the counts: the time the thread began, a `<time>` written like `row-meta__time` ("Times"), with the full date as its `title`. | Nothing. |
+| `span.row-meta__likes[data-optional]` | In `p.row-meta` of every topic list row and cross-forum pin, before `row-meta__replies`: the likes of the thread's opening post, named by its `aria-label` and built like the reply count (an icon and the number in the main list, the number and the word in the pins block), shortened like the other counts of lists ("Counts"). The thread row keeps a copy of the count ([queries.md](queries.md), "Counter columns"), so the list reads nothing more. | Nothing. |
+| `span.row-meta__word[data-optional]` | Last in each of the main list's `row-meta__likes`, `row-meta__replies` and `row-meta__views`, with `aria-hidden="true"`: the count's word as the column heads write it ("Likes", "Replies", "Views"), for a stylesheet that writes it under the number. | Nothing: the item's `aria-label` names the count. A stylesheet that shows the words may hide the icons. |
+| `a.list-toolbar__compose--guest[data-optional]` | At the end of the list toolbar for visitors, where members have the new-thread button: the same `a.button.list-toolbar__compose` to the new-thread page, "Log in to post", which sends them to sign in first. | Nothing. |
+| `nav.crumbs[data-optional]` | On a top-level board's page, where a child board's page writes its breadcrumb: the trail to the home page, one link. | Nothing: the header's links lead home too. |
 
 Two more hooks change the default markup without hiding anything:
 

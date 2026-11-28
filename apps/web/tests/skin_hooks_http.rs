@@ -205,6 +205,9 @@ fn assert_list_row_hooks(row: &str) {
         "<span class=\"row-meta__views\" aria-label=\"",
         "<span class=\"stat\"><span class=\"stat__value\">",
         "<time class=\"row-meta__time\" datetime=\"",
+        // The optional time the thread began and likes of its opening post.
+        "<time class=\"row-meta__started\" datetime=\"",
+        "<span class=\"row-meta__likes\" aria-label=\"",
         // The optional board badge, after the row body.
         "<span class=\"row-end\" data-optional><a class=\"board-chip\" href=\"/",
     ] {
@@ -268,6 +271,38 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
         );
     }
     assert!(!row(&home, PLAIN).contains("data-heat"));
+    // The optional likes and the words under the main list's counts, for the eye only.
+    let plain = row(&home, PLAIN);
+    assert!(
+        plain.contains("<span class=\"row-meta__likes\" aria-label=\"0 likes\" data-optional>"),
+        "{plain}"
+    );
+    for word in ["Likes", "Replies", "Views"] {
+        assert!(
+            plain.contains(&format!(
+                "<span class=\"row-meta__word\" aria-hidden=\"true\" data-optional>{word}</span>"
+            )),
+            "{word} in {plain}"
+        );
+    }
+    assert!(
+        plain.contains("<time class=\"row-meta__started\" datetime=\"")
+            && plain[plain.find("row-meta__started").unwrap()..].contains("data-optional>"),
+        "{plain}"
+    );
+    // Visitors get the optional new-thread button that asks them to sign in; a top-level board the optional trail home.
+    assert!(
+        home.contains("<a class=\"button button--small list-toolbar__compose list-toolbar__compose--guest\" href=\"/new\" hx-boost=\"false\" data-optional>Log in to post</a>"),
+        "{home}"
+    );
+    assert!(
+        board.contains("<nav class=\"crumbs\" aria-label=\"Breadcrumb\" data-optional><a href=\"/\">Home</a></nav>"),
+        "{board}"
+    );
+    assert!(
+        !home.contains("class=\"crumbs\""),
+        "the home page has no trail"
+    );
     // The optional posters: the author first, then the recent posters, the last replier marked latest and last.
     let posters = {
         let row = row(&home, FEATURED);

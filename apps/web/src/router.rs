@@ -566,6 +566,9 @@ struct PageMeta<'a> {
     directory: NavigationLink,
     /// The page is the leaderboard (`/ranks`), the current item of the nav-site block.
     ranks_active: bool,
+    /// The sort of the home page's thread list, which the nav-site block marks among its destinations; `None` on
+    /// other pages.
+    list_sort: Option<crate::urls::Sort>,
     indexable: bool,
     /// Site verification meta (`settings.seo.verification`), output only on page 1 of the home page `/`,
     /// regardless of the indexing switch; empty on other pages.
@@ -694,6 +697,10 @@ struct Row<'a> {
     time: String,
     /// The hover tooltip of the time: the absolute time with year.
     time_title: String,
+    /// The time the thread began, for the optional `time.row-meta__started` (docs/skins.md, "Optional elements"),
+    /// written like `time` and `time_title`.
+    started: String,
+    started_title: String,
     topic_pages: Vec<PageLink>,
     thumbs: Vec<ThumbView>,
     /// A thread from a child forum in a parent forum's roll-up list: the row names that child forum and links to
@@ -790,6 +797,8 @@ fn list_row<'t>(
         posters: row_posters(thread, &avatar, blocked),
         time: crate::clock::short_datetime(thread.updated as i64, format),
         time_title: crate::clock::datetime(thread.updated as i64, absolute),
+        started: crate::clock::short_datetime(thread.created as i64, format),
+        started_title: crate::clock::datetime(thread.created as i64, absolute),
         href: reading.title_href(thread.id, thread.last_reply_pid),
         topic_pages: topic_page_links(
             thread,
@@ -930,6 +939,9 @@ struct HomeTemplate<'a> {
     /// The breadcrumb "Home › parent forum" on child forum pages; empty for top-level forums,
     /// the home page and search.
     breadcrumb: Vec<(String, String)>,
+    /// A top-level board's page, which writes the optional trail to the home page (docs/skins.md, "Optional
+    /// elements") where a child board writes its breadcrumb.
+    home_crumb: bool,
     tabs: Vec<Tab>,
     categories: Vec<Tab>,
     /// Pins from elsewhere merged above the list on page 1 of a forum page; not counted in the total and not taking
@@ -1007,6 +1019,7 @@ fn meta<'a>(
             ..directory.clone()
         },
         ranks_active: path == "/ranks",
+        list_sort: None,
         indexable: state.frame.settings.seo.indexing
             && state.viewer.session.is_none()
             && indexable_path(state, path),
@@ -1987,6 +2000,9 @@ async fn browse(
         Some(f) => page_data::PageData::list(page_data::Kind::Board, Some(f.fid), route.page()),
         None => page_data::PageData::list(page_data::Kind::Home, None, route.page()),
     };
+    if current_forum.is_none() && !search {
+        page_meta.list_sort = Some(sort);
+    }
     // A forum page's canonical points to its canonical domain (multi-domain sites).
     let forum_top = current_forum
         .filter(|_| !search)
@@ -2123,6 +2139,7 @@ async fn browse(
     };
     render(&HomeTemplate {
         forum_tabs,
+        home_crumb: !search && breadcrumb.is_empty() && current_forum.is_some(),
         breadcrumb,
         cross_pins,
         pinned_view: sort == Sort::Pinned,

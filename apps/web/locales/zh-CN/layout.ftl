@@ -4,6 +4,7 @@ block-title-active = 最近活跃
 block-title-featured = 精华主题
 block-title-pinned = 置顶主题
 block-title-boards = 版块
+block-title-child-boards = 子版块
 block-title-new-members = 最新用户
 block-title-ranks = 排行榜
 block-title-honors = 荣誉

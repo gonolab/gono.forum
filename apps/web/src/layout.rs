@@ -76,6 +76,10 @@ impl Place {
         match (self, kind) {
             (Self::ThreadAside, Kind::Source(Source::ThreadOutline)) => true,
             (_, Kind::Source(Source::ThreadOutline)) => false,
+            // The directory's rows are as wide as the column: the head of the home page or of a board page.
+            (place, Kind::Source(Source::Boards)) if view == "rows" => {
+                matches!(place, Self::HeadHome | Self::HeadBoard)
+            }
             (place, Kind::Source(_)) if place.aside() => true,
             (Self::ThreadAside, Kind::Core(Core::ThreadReply)) => true,
             (place, Kind::Core(core)) if place.aside() => !matches!(
@@ -254,13 +258,14 @@ impl Kind {
 }
 
 /// The translation keys a block title may name (`block-title-*` in `locales/<language>/layout.ftl`).
-pub const TITLE_KEYS: [&str; 16] = [
+pub const TITLE_KEYS: [&str; 17] = [
     "block-title-hot",
     "block-title-latest",
     "block-title-active",
     "block-title-featured",
     "block-title-pinned",
     "block-title-boards",
+    "block-title-child-boards",
     "block-title-new-members",
     "block-title-ranks",
     "block-title-honors",
@@ -282,6 +287,7 @@ pub fn title_text(key: &str, t: crate::i18n::Lang) -> &'static str {
         "block-title-featured" => t.block_title_featured(),
         "block-title-pinned" => t.block_title_pinned(),
         "block-title-boards" => t.block_title_boards(),
+        "block-title-child-boards" => t.block_title_child_boards(),
         "block-title-new-members" => t.block_title_new_members(),
         "block-title-ranks" => t.block_title_ranks(),
         "block-title-honors" => t.block_title_honors(),
@@ -978,6 +984,17 @@ mod tests {
             (
                 json!({"side.nav": [{"id": "x", "source": "thread-reply"}]}),
                 "places.side.nav[0].source",
+                Problem::NotHere,
+            ),
+            // The directory's rows take the width of the column: page heads only.
+            (
+                json!({"home.aside": [{"id": "x", "source": "boards", "view": "rows", "title": {"key": "block-title-boards"}}]}),
+                "places.home.aside[0].source",
+                Problem::NotHere,
+            ),
+            (
+                json!({"page.head.thread": [{"id": "x", "source": "boards", "view": "rows", "title": {"key": "block-title-boards"}}]}),
+                "places.page.head.thread[0].source",
                 Problem::NotHere,
             ),
             (

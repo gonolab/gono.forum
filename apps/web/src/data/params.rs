@@ -96,6 +96,8 @@ pub enum Target {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Parent {
     Top,
+    /// The page's board (layouts only), when it is a top-level board: its child boards.
+    Current,
     Board(i64),
 }
 
@@ -349,6 +351,9 @@ impl Params {
                 let parent = match reader.take("parent") {
                     None => Parent::Top,
                     Some(Value::String(text)) if text == "top" => Parent::Top,
+                    Some(Value::String(text)) if text == "current" && origin == Origin::Layout => {
+                        Parent::Current
+                    }
                     Some(value) => Reader::integer(&value, origin)
                         .map(Parent::Board)
                         .ok_or_else(|| bad("parent"))?,
@@ -451,6 +456,7 @@ impl Params {
             Self::Boards(boards) => json!({
                 "parent": match boards.parent {
                     Parent::Top => json!("top"),
+                    Parent::Current => json!("current"),
                     Parent::Board(fid) => json!(fid),
                 },
                 "counts": boards.counts,
@@ -606,6 +612,17 @@ mod tests {
         assert_eq!(
             api(Source::Boards, &[("counts", "yes")]),
             Err(bad("counts"))
+        );
+        // `current`, the page's board, only in layouts.
+        assert_eq!(
+            layout(Source::Boards, json!({"parent": "current", "counts": true}))
+                .unwrap()
+                .json(),
+            json!({"parent": "current", "counts": true, "last_post": false})
+        );
+        assert_eq!(
+            api(Source::Boards, &[("parent", "current")]),
+            Err(bad("parent"))
         );
         assert_eq!(
             layout(

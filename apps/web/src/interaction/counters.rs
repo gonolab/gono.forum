@@ -1,7 +1,8 @@
 //! Counter columns for the thread detail page (docs/queries.md, "Counter columns"): the post like count
 //! `reactions` and downvote count `downvotes`, and the thread favorite count `favorites`, tip count `tips` and tip
 //! total `tip_total`. The thread page reads these columns instead of running COUNT and SUM over the detail rows and
-//! ledger, and growth points read `reactions` instead of counting likes (`growth::sync_posts`).
+//! ledger, and growth points read `reactions` instead of counting likes (`growth::sync_posts`). The thread row also
+//! keeps a copy of its opening post's like count, `likes`, for thread lists, which read only thread rows.
 //!
 //! Only this module writes these columns (pinned by `db/source_guards.rs`), always in the same transaction that writes
 //! the detail rows:
@@ -16,7 +17,8 @@
 //!   written, the count and amount are increased once;
 //! - Account deletion keeps the likes, downvotes and favorites the member gave, so these counts do not change.
 //!
-//! Every UPDATE of a thread row increments `cache_revision` (source scan rule), counter updates included.
+//! Every UPDATE of a thread row increments `cache_revision` (source scan rule), counter updates included, except the
+//! copy of the opening post's likes, which only lists show (see [`set_mark`]).
 use crate::db::Tx;
 use anyhow::{Result, ensure};
 
@@ -112,6 +114,24 @@ pub(crate) async fn set_mark(
         "the marked post or thread does not exist"
     );
     if mark == Mark::Reaction {
+        // The thread row's copy of its opening post's likes: `first_tid` is the thread of an opening post and NULL
+        // on every other post, so a like on a reply leaves the thread row alone. Read by the post's primary key and
+        // written by the thread's (the caller already holds that row), rather than as one UPDATE with a subquery,
+        // whose plan MySQL 5.7 does not promise. Like the view count it leaves `cache_revision` alone: only lists
+        // show it, whose keys do not read the thread's version, so a like flushes none of the thread's caches and a
+        // cached list shows the count as of its last fill.
+        let first_tid: Option<i64> =
+            crate::db::query_scalar("SELECT first_tid FROM gonof_forum_post WHERE pid=?")
+                .bind(target)
+                .fetch_one(db.observe(&mut **tx))
+                .await?;
+        if let Some(tid) = first_tid {
+            crate::db::query("UPDATE gonof_forum_thread SET likes=likes+? WHERE tid=?")
+                .bind(if desired { 1 } else { -1 })
+                .bind(tid)
+                .execute(db.observe(&mut **tx))
+                .await?;
+        }
         crate::ranks::counts::liked(db, tx, target, uid, if desired { 1 } else { -1 }).await?;
     }
     Ok(true)
@@ -144,7 +164,7 @@ pub async fn rebuild(db: &Database, tx: &mut Tx<'_>) -> Result<()> {
     )
     .execute(db.observe(&mut **tx))
     .await?;
-    crate::db::query("UPDATE gonof_forum_thread SET favorites=0,tips=0,tip_total=0,cache_revision=cache_revision+1 WHERE favorites<>0 OR tips<>0 OR tip_total<>0")
+    crate::db::query("UPDATE gonof_forum_thread SET favorites=0,tips=0,tip_total=0,likes=0,cache_revision=cache_revision+1 WHERE favorites<>0 OR tips<>0 OR tip_total<>0 OR likes<>0")
         .execute(db.observe(&mut **tx))
         .await?;
     for (counts, update) in [
@@ -179,5 +199,22 @@ pub async fn rebuild(db: &Database, tx: &mut Tx<'_>) -> Result<()> {
             .collect::<Result<Vec<_>, sqlx::Error>>()?;
         crate::content::copies::update_by_value(db, tx, update, rows).await?;
     }
+    // The thread rows' copies of their opening posts' likes, from the post counters just written.
+    let rows = crate::db::query(
+        "SELECT first_tid,reactions FROM gonof_forum_post WHERE first_tid IS NOT NULL AND reactions<>0",
+    )
+    .fetch_all(db.observe(&mut **tx))
+    .await?;
+    let rows = rows
+        .iter()
+        .map(|row| Ok((row.try_get(0)?, vec![row.try_get::<i64, _>(1)?])))
+        .collect::<Result<Vec<_>, sqlx::Error>>()?;
+    crate::content::copies::update_by_value(
+        db,
+        tx,
+        "UPDATE gonof_forum_thread SET likes=?,cache_revision=cache_revision+1 WHERE tid IN (",
+        rows,
+    )
+    .await?;
     Ok(())
 }

@@ -213,8 +213,12 @@ fn tabs(page: &str) -> &str {
     section(page, "aria-label=\"Subforums\"", "</nav>")
 }
 
+/// The page's breadcrumb; not the optional trail home a top-level board's page writes for skins.
 fn breadcrumb(page: &str) -> &str {
-    section(page, "<nav class=\"crumbs\"", "</nav>")
+    page.match_indices("<nav class=\"crumbs\"")
+        .map(|(at, _)| &page[at..])
+        .find(|rest| !rest[..rest.find('>').unwrap()].contains("data-optional"))
+        .map_or("", |rest| &rest[..rest.find("</nav>").unwrap()])
 }
 
 /// All `<script type="application/ld+json">` data blocks in the page.

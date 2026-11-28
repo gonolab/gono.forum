@@ -172,6 +172,16 @@ pub(super) struct BoardsData {
     pub items: Vec<records::BoardRecord>,
 }
 
+impl BoardsData {
+    /// The avatar of a board's latest thread's last poster, for the rows view.
+    pub fn avatar(&self, board: &records::BoardRecord) -> Option<AvatarView> {
+        board
+            .last_post
+            .as_ref()
+            .map(|post| list_avatar(post.member.uid, &post.member.name))
+    }
+}
+
 pub(super) struct NavLinksData {
     pub links: Vec<NavigationLink>,
 }
@@ -276,6 +286,7 @@ view!(ThreadsCards, "blocks/threads/cards.html", ThreadsData);
 view!(BoardsTree, "blocks/boards/tree.html", BoardsData);
 view!(BoardsGrid, "blocks/boards/grid.html", BoardsData);
 view!(BoardsDirectory, "blocks/boards/directory.html", BoardsData);
+view!(BoardsRows, "blocks/boards/rows.html", BoardsData);
 view!(MembersAvatars, "blocks/members/avatars.html", MembersData);
 view!(MembersList, "blocks/members/list.html", MembersData);
 view!(MembersTable, "blocks/members/table.html", MembersData);
@@ -326,6 +337,7 @@ pub(super) fn render(p: &PageMeta<'_>, block: &BlockView) -> askama::Result<Stri
         (Body::Threads(data), _) => ThreadsMiniList { p, block, data }.render(),
         (Body::Boards(data), "grid") => BoardsGrid { p, block, data }.render(),
         (Body::Boards(data), "directory") => BoardsDirectory { p, block, data }.render(),
+        (Body::Boards(data), "rows") => BoardsRows { p, block, data }.render(),
         (Body::Boards(data), _) => BoardsTree { p, block, data }.render(),
         (Body::Members(data), "list") => MembersList { p, block, data }.render(),
         (Body::Members(data), "table") => MembersTable { p, block, data }.render(),
@@ -464,10 +476,11 @@ pub(super) fn side_nav_fits_rail(p: &PageMeta<'_>) -> bool {
             .all(|block| block.kind == Kind::Core(Core::NavSite))
 }
 
-/// The destinations of the nav-site block (docs/skins.md, "Core blocks"): the new-thread entry, the thread list, the
-/// forum directory and the leaderboard, each with its icon. The same for every visitor but for the new-thread
+/// The destinations of the nav-site block (docs/skins.md, "Core blocks"): the new-thread entry, the thread list, its
+/// newest threads and its featured threads, the forum directory and the leaderboard, each with its icon. The same for every visitor but for the new-thread
 /// address, which follows the page's board like the drawer's.
 fn site_links(p: &PageMeta<'_>) -> NavSiteData {
+    use crate::urls::Sort;
     let glyph = |name: &str| crate::organization::glyphs::find(name).map_or("", |glyph| glyph.body);
     NavSiteData {
         links: vec![
@@ -483,7 +496,24 @@ fn site_links(p: &PageMeta<'_>) -> NavSiteData {
                 label: p.t.frame_all_threads().to_owned(),
                 href: "/".to_owned(),
                 icon: glyph("home"),
-                current: p.is_home_list(),
+                current: p.is_home_list()
+                    && !matches!(p.list_sort, Some(Sort::Created | Sort::Featured)),
+                compose: false,
+                directory: false,
+            },
+            SiteLink {
+                label: Sort::Created.label().to_owned(),
+                href: format!("/?sort={}", Sort::Created.value()),
+                icon: r#"<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/>"#,
+                current: p.list_sort == Some(Sort::Created),
+                compose: false,
+                directory: false,
+            },
+            SiteLink {
+                label: Sort::Featured.label().to_owned(),
+                href: format!("/?sort={}", Sort::Featured.value()),
+                icon: glyph("star"),
+                current: p.list_sort == Some(Sort::Featured),
                 compose: false,
                 directory: false,
             },
@@ -786,6 +816,12 @@ async fn read(
             )
             .await
             .map_err(|error| fetch_skip(block, error))?;
+            // The rows view shows nothing rather than an empty panel (a board without child boards).
+            if block.view == "rows"
+                && matches!(&output.records, Records::Boards(items) if items.is_empty())
+            {
+                return Err(Skip::Kind(LayoutSkip::Empty));
+            }
             let envelope = (!source.personal())
                 .then(|| records::envelope(source, params.json(), &output, crate::identity::now()));
             return Ok((view(source_body(state, &params, output)), envelope));

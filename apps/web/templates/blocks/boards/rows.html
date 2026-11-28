@@ -1,0 +1,11 @@
+{#- boards as rows (docs/skins.md, "Views"): the board directory's rows, each board with its icon or glyph, description, child boards, counts and latest thread. Left out while it has no board, so a board page without child boards shows nothing. #}
+<section class="panel board-dir block-boards{% if block.keep %} panel--keep{% endif %}{{ block.hooks() }}"{{ block.attribute()|safe }} aria-labelledby="block-{{ block.id }}-title">
+  <h2 class="board-dir__title" id="block-{{ block.id }}-title">{{ block.title }}</h2>
+  {%- include "partials/board_glyphs.html" %}
+  <ul class="board-dir__list">
+    {%- for board in data.items %}
+    {%- let last_avatar = data.avatar(board) %}
+    {%- include "partials/board_dir_item.html" %}
+    {%- endfor %}
+  </ul>
+</section>

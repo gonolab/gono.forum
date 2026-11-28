@@ -11,6 +11,12 @@ home-views-label =
         [one] { $count } view
        *[other] { $count } views
     }
+# The accessible number of likes of a thread's opening post in a list, where a skin shows it.
+home-likes-label =
+    { $count ->
+        [one] { $count } like
+       *[other] { $count } likes
+    }
 # The word of the visible reply count of a pinned thread from another forum; $count only picks the plural form.
 home-replies-short-label =
     { $count ->
@@ -29,6 +35,15 @@ home-views-short-label =
     }
 # The visible view count of a pinned thread from another forum, built like home-replies-short.
 home-views-short = { $value_html } { $label_html }
+# The word of the visible like count of a pinned thread from another forum, where a skin shows it; $count only picks
+# the plural form.
+home-likes-short-label =
+    { $count ->
+        [one] like
+       *[other] likes
+    }
+# The visible like count of a pinned thread from another forum, built like home-replies-short.
+home-likes-short = { $value_html } { $label_html }
 home-search-scope = Search in
 home-search-threads = Threads
 home-search-members = Members
@@ -42,14 +57,18 @@ home-thread-filters = Thread filters
 home-thread-sort = Sort threads
 home-thread-categories = Thread types
 home-post = New thread
+# The new-thread button of a list for visitors, where a skin shows it: its page asks them to sign in first.
+home-post-sign-in = Log in to post
 home-thread-pages = Thread pages
 # The accessible name of a page link of a long thread in the list.
 home-thread-page = { $title }, page { $number }
 home-empty = No threads match.
 home-thread-list = Threads
 # The optional column heads of a thread list, which some skins show above the rows (the default look does not):
-# the thread, its reply count, its view count and the time of its last activity.
+# the thread, its reply count, its view count and the time of its last activity. Some skins also write the words
+# for the likes, replies and views under each row's number.
 home-column-topic = Topic
+home-column-likes = Likes
 home-column-replies = Replies
 home-column-views = Views
 home-column-activity = Activity

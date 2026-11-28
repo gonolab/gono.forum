@@ -94,7 +94,7 @@ Pinned threads of every level come first in `latest`, `created`, `featured` and 
 
 | Parameter | Values |
 | --- | --- |
-| `parent` | `top` (top-level boards) or a top-level board's `fid` (its child boards). Default `top`. |
+| `parent` | `top` (top-level boards), a top-level board's `fid` (its child boards), or in layouts `current`: the child boards of the page's board when it is a top-level board; on a child board's page and pages without a board the block shows nothing. Default `top`. |
 | `counts` | `true` adds thread counts. Default `false`. |
 | `last_post` | `true` adds each board's latest thread. Default `false`. |
 
