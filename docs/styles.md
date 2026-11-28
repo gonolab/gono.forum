@@ -193,6 +193,7 @@ roles, `tag--honor` the warning roles and `tag--state` (frozen or deleting accou
 | `--sidebar-w` | 260px | Aside column width |
 | `--side-nav-w` | 200px | Side navigation column width, under skins with `frame.nav = "side"` |
 | `--rail-w` | 56px | Width of the two rails under skins with `frame.header = "rail"` ([skins.md](skins.md), "Rail header") |
+| `--rail-start-w` | unset, so `--rail-w`; 200px while the `rail-expand` module widens the start rail | Width of the start rail and the room the page leaves for it |
 | `--gap` | 20px | Gap between the main column and the aside, and between aside cards |
 | `--post-image-max` | 720px | Widest image in a post body |
 | `--font-sans` | system UI fonts, with CJK fallbacks | Interface and post text |

@@ -1147,8 +1147,10 @@ html[data-header="rail"] {
   --masthead-h: 0px;
 }
 
+/* The start rail may be wider than the end rail: the rail-expand module widens it to show the destinations' names
+   (--rail-start-w, behaviors.css). */
 html[data-header="rail"] body {
-  padding-inline: var(--rail-w);
+  padding-inline: var(--rail-start-w, var(--rail-w)) var(--rail-w);
 }
 
 .masthead--rail {
@@ -1240,7 +1242,7 @@ html[data-header="rail"] .side-nav {
   inset-inline-start: 0;
   z-index: 40;
   gap: 6px;
-  inline-size: var(--rail-w);
+  inline-size: var(--rail-start-w, var(--rail-w));
   max-block-size: none;
   padding-block: calc(12px + var(--safe-top)) calc(12px + var(--safe-bottom));
   border-inline-end: 1px solid var(--line);
@@ -1281,7 +1283,7 @@ html[data-header="rail"] .side-nav .block-site__label {
 html[data-header="rail"] .reading-progress,
 html[data-header="rail"] .composer-dock,
 html[data-header="rail"][data-composer-dock="open"] #reply-editor {
-  inset-inline: var(--rail-w);
+  inset-inline: var(--rail-start-w, var(--rail-w)) var(--rail-w);
 }
 
 html[data-header="rail"] .page-jump {

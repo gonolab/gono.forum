@@ -201,6 +201,7 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route("/api/posts/{root}/sub-comments", post(sub_reply))
         .route("/api/preview", post(preview))
         .route("/api/mentions", get(mentions))
+        .route("/api/presence", get(presence))
         .route("/posts/{pid}", get(post_permalink))
         .layer(DefaultBodyLimit::max(256 * 1024))
 }
@@ -1089,6 +1090,81 @@ async fn preview(Page(state): Page, headers: HeaderMap, form: CheckedForm<Editor
         editor_page(&state, &e, StatusCode::OK).await
     }
 }
+#[derive(Default, Deserialize)]
+struct PresenceQuery {
+    /// Member ids, comma-separated.
+    #[serde(default)]
+    uids: String,
+}
+
+/// The most members one presence request may ask about: a page of floors has fewer authors.
+const PRESENCE_MAX: usize = 50;
+
+/// Which of the given members are online, for the online-status behavior module (docs/skins.md, "Behavior
+/// modules"): `{"online": [uid, …]}`, those active within the online window (`identity::ONLINE_WINDOW`) whose
+/// personal space this visitor may see, as the profile page shows their presence, and whose account is active and
+/// not frozen. One query on the online table's member index joined to the member rows by primary key; at most
+/// [`PRESENCE_MAX`] distinct ids, else 400. Like every page, the answer is private and not stored.
+async fn presence(
+    State(state): State<Arc<AppState>>,
+    Extension(viewer): Extension<auth::Viewer>,
+    Query(query): Query<PresenceQuery>,
+) -> Response {
+    let respond = |online: Vec<i64>| {
+        let mut response = serde_json::json!({ "online": online })
+            .to_string()
+            .into_response();
+        response.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json; charset=utf-8"),
+        );
+        response
+    };
+    let mut uids = Vec::new();
+    for part in query.uids.split(',').filter(|part| !part.is_empty()) {
+        match part.parse::<i64>() {
+            Ok(uid) if uid > 0 => uids.push(uid),
+            _ => return StatusCode::BAD_REQUEST.into_response(),
+        }
+    }
+    uids.sort_unstable();
+    uids.dedup();
+    if uids.len() > PRESENCE_MAX {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    if uids.is_empty() {
+        return respond(Vec::new());
+    }
+    let viewer_uid = viewer.session.as_ref().map(|session| session.member.uid);
+    let sql = format!(
+        "SELECT DISTINCT m.uid,m.space_visibility FROM gonof_common_session s JOIN gonof_common_member m ON m.uid=s.uid WHERE s.uid IN ({}) AND s.lastactivity>=? AND m.account_state='active' AND m.freeze=0",
+        vec!["?"; uids.len()].join(",")
+    );
+    let mut statement = crate::db::query(&sql);
+    for uid in &uids {
+        statement = statement.bind(*uid);
+    }
+    let since = identity::now().saturating_sub(identity::ONLINE_WINDOW);
+    match statement.bind(since).fetch_all(state.db.executor()).await {
+        Ok(rows) => {
+            let mut online: Vec<i64> = rows
+                .iter()
+                .filter_map(|row| {
+                    let uid: i64 = row.try_get("uid").ok()?;
+                    let visibility = crate::db::text(row, "space_visibility").ok()?;
+                    identity::SpaceVisibility::parse(&visibility)
+                        .ok()?
+                        .can_view(uid, viewer_uid)
+                        .then_some(uid)
+                })
+                .collect();
+            online.sort_unstable();
+            respond(online)
+        }
+        Err(err) => database_error(&state, err.into()),
+    }
+}
+
 #[derive(Default, Deserialize)]
 struct MentionQuery {
     #[serde(default)]

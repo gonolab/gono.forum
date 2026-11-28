@@ -168,3 +168,6 @@ js-dock-close = Hide the reply box
 # The side-nav-toggle behavior module's button at the start of the header, which hides and shows the side navigation.
 js-side-nav-hide = Hide the side navigation
 js-side-nav-show = Show the side navigation
+# The rail-expand behavior module's button at the foot of the start rail, which shows and hides the destinations' names.
+js-rail-expand = Show the names
+js-rail-collapse = Hide the names

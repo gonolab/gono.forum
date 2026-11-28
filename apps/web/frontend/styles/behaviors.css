@@ -1,7 +1,7 @@
 /* Behavior modules (docs/skins.md, "Behavior modules"): what the built-in scripts of static/js/behaviors/ add to a
    page. Nothing here matches the markup the server writes, so a page without a module, or without JavaScript, looks as
    it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock,
-   side-nav-toggle. */
+   side-nav-toggle, rail-expand, online-status, infinite-scroll. */
 
 /* ------------------------------------------------------------------ */
 /* timeline                                                            */
@@ -273,6 +273,114 @@ html[data-side-nav-hidden] .side-nav {
   .side-nav-toggle {
     display: none;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* rail-expand                                                         */
+/* ------------------------------------------------------------------ */
+
+/* The button at the foot of the start rail (rail header, from 1100px up) that widens the rail to show each
+   destination's name beside its icon (html[data-rail-expanded]); the page moves over to make room. From 1099px down
+   the side navigation folds into the drawer and the button goes with it. */
+html[data-header="rail"] .rail-expand {
+  position: absolute;
+  inset-block-end: calc(12px + var(--safe-bottom));
+  inset-inline-start: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 36px;
+  block-size: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+html[data-header="rail"] .rail-expand:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+html[data-header="rail"] .rail-expand:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rail-expand svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.rail-expand:dir(rtl) svg,
+html[data-rail-expanded] .rail-expand svg {
+  scale: -1 1;
+}
+
+html[data-rail-expanded] .rail-expand:dir(rtl) svg {
+  scale: 1 1;
+}
+
+html[data-header="rail"][data-rail-expanded] {
+  --rail-start-w: 200px;
+}
+
+html[data-header="rail"][data-rail-expanded] .side-nav {
+  padding-inline: 10px;
+}
+
+html[data-header="rail"][data-rail-expanded] .side-nav .block-site__list {
+  justify-items: stretch;
+}
+
+html[data-header="rail"][data-rail-expanded] .side-nav .block-site__link {
+  justify-content: flex-start;
+  gap: 10px;
+  inline-size: auto;
+  padding-inline: 8px;
+}
+
+html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: hidden;
+  clip-path: none;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1099px) {
+  html[data-header="rail"] .rail-expand {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* online-status                                                       */
+/* ------------------------------------------------------------------ */
+
+/* The avatar of a post whose author is online (.row-avatar[data-online], which the module sets): a green dot on its
+   end-bottom corner, ringed in the ground so it stands clear of the picture. */
+.row-avatar[data-online] {
+  position: relative;
+}
+
+.row-avatar[data-online]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--success);
+  pointer-events: none;
 }
 
 /* ------------------------------------------------------------------ */

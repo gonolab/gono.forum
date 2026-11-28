@@ -585,3 +585,75 @@ async fn a_board_page_may_list_its_child_boards_as_rows() {
     }
     site.services.cleanup().await.unwrap();
 }
+
+/// The presence the online-status module asks for (docs/skins.md, "Behavior modules"): the members among the ids who
+/// are online and whose space the visitor may see, private and not stored; malformed or too many ids are refused.
+#[tokio::test]
+async fn presence_names_the_online_members_whose_space_the_visitor_may_see() {
+    let site = Site::new(true).await;
+    let first = site
+        .scalar("SELECT MIN(uid) FROM gonof_common_member WHERE username LIKE 'tester-%'")
+        .await;
+    let (public, members, private) = (first, first + 1, first + 2);
+    let offline = site
+        .scalar("SELECT MIN(uid) FROM gonof_common_member WHERE username NOT LIKE 'tester-%'")
+        .await;
+    site.execute(&format!(
+        "UPDATE gonof_common_member SET space_visibility='members' WHERE uid={members}"
+    ))
+    .await;
+    site.execute(&format!(
+        "UPDATE gonof_common_member SET space_visibility='private' WHERE uid={private}"
+    ))
+    .await;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    for uid in [public, members, private] {
+        site.execute(&format!(
+            "INSERT INTO gonof_common_session (sid, uid, lastactivity, client_ip) VALUES ('presence-{uid}', {uid}, {now}, '')"
+        ))
+        .await;
+    }
+    let path = format!("/api/presence?uids={public},{members},{private},{offline}");
+    let visitor = site.get(&path, None).await;
+    assert_eq!(visitor.status, StatusCode::OK);
+    assert_eq!(
+        visitor.header(axum::http::header::CACHE_CONTROL),
+        "private, no-store"
+    );
+    assert_eq!(visitor.json(), json!({"online": [public]}));
+    // The member is the private one: their own space counts, and members' spaces open to them.
+    let member = site.get(&path, Some(&site.member)).await;
+    assert_eq!(member.json(), json!({"online": [public, members, private]}));
+    // A frozen account is not named.
+    site.execute(&format!(
+        "UPDATE gonof_common_member SET freeze=1 WHERE uid={public}"
+    ))
+    .await;
+    assert_eq!(site.get(&path, None).await.json(), json!({"online": []}));
+
+    assert_eq!(
+        site.get("/api/presence", None).await.json(),
+        json!({"online": []})
+    );
+    for bad in [
+        "/api/presence?uids=1,x".to_owned(),
+        "/api/presence?uids=0".to_owned(),
+        format!(
+            "/api/presence?uids={}",
+            (1..=51)
+                .map(|uid| uid.to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    ] {
+        assert_eq!(
+            site.get(&bad, None).await.status,
+            StatusCode::BAD_REQUEST,
+            "{bad}"
+        );
+    }
+    site.services.cleanup().await.unwrap();
+}

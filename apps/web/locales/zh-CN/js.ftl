@@ -117,3 +117,5 @@ js-dock-open = 写回复
 js-dock-close = 收起回复框
 js-side-nav-hide = 收起侧栏导航
 js-side-nav-show = 展开侧栏导航
+js-rail-expand = 展开导航栏
+js-rail-collapse = 收起导航栏

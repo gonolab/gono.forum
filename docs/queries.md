@@ -485,7 +485,10 @@ most once a minute per sign-in and process. The per-minute cleanup (`Identity::c
 sessions idle for more than 15 minutes, writes their latest activity into `gonof_common_member_presence` for active
 accounts (with `GREATEST`, so it only moves forward), then deletes them. The profile page (`content::member_presence`)
 reads the session table first and the presence table only when the member is not online, taking the later time. A data
-export flushes the member's own session time first (`Identity::flush_presence`).
+export flushes the member's own session time first (`Identity::flush_presence`). The `online-status` behavior module
+asks `/api/presence` about up to 50 members at once ([skins.md](skins.md), "Behavior modules"): one query reads the
+session table through its member index (`gonof_session_member`) and joins the member rows by primary key, and only
+the members active within the online window whose space the visitor may see are named.
 
 On MySQL the session table uses the MEMORY engine: a database restart empties it, and last-online times from up to
 15 minutes before the restart are lost.

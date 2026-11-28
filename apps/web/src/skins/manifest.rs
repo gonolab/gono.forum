@@ -208,6 +208,9 @@ pub const BEHAVIORS: &[&str] = &[
     "docked-composer",
     "side-nav-toggle",
     "post-tools-menu",
+    "rail-expand",
+    "online-status",
+    "infinite-scroll",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
