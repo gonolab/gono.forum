@@ -66,6 +66,67 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await expect(toggle).toBeFocused();
     });
 
+    // Atrium's rail-expand module: a button at the foot of the start rail widens it to show the names, and the
+    // choice holds on the next page.
+    test('atrium: the start rail widens to show its names', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await preview(page, instance, 'atrium');
+      await page.goto(`${instance.origin}/`);
+      const html = page.locator('html');
+      const button = page.locator('[data-side-nav] > button.rail-expand');
+      const label = page.locator('[data-side-nav] .block-site__label').first();
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+      await expect(label).toHaveCSS('position', 'absolute');
+      await button.click();
+      await expect(html).toHaveAttribute('data-rail-expanded', '');
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      await expect(label).toHaveCSS('position', 'static');
+      const width = await page.locator('[data-side-nav]').evaluate((rail) => rail.getBoundingClientRect().width);
+      expect(width).toBe(200);
+      await page.goto(`${instance.origin}/forums`);
+      await expect(html).toHaveAttribute('data-rail-expanded', '');
+      await page.locator('[data-side-nav] > button.rail-expand').click();
+      await expect(html).not.toHaveAttribute('data-rail-expanded', '');
+    });
+
+    // Atrium's infinite-scroll module: nearing the page links adds the next page's rows, which the unread marks reach,
+    // and the page links follow.
+    test('atrium: the next page of a list arrives under the first', async ({ page }) => {
+      await preview(page, instance, 'atrium');
+      await page.goto(`${instance.origin}/?sort=created`);
+      const title = await page.title();
+      const rows = page.locator('ul[data-scroll-list] > li[data-thread-id]');
+      const first = await rows.count();
+      const pager = page.locator('.listing__main > .pager');
+      test.skip(await pager.count() === 0, 'the list has one page');
+      await pager.scrollIntoViewIfNeeded();
+      await expect.poll(() => rows.count()).toBeGreaterThan(first);
+      const ids = await rows.evaluateAll((items) => items.map((item) => item.dataset.threadId));
+      expect(new Set(ids).size).toBe(ids.length);
+      await expect(page.locator('.listing__main > .pager [aria-current="page"]')).toHaveText('2');
+      await expect(page).toHaveTitle(title);
+      expect(page.url()).toBe(`${instance.origin}/?sort=created`);
+    });
+
+    // Atrium's online-status module asks about the page's authors and marks the avatars of those online, and only
+    // those.
+    test('atrium: the avatars of online authors carry a dot', async ({ page }) => {
+      await preview(page, instance, 'atrium');
+      const asked = page.waitForResponse((response) => response.url().includes('/api/presence?uids='));
+      await page.goto(`${instance.origin}/thread-104`);
+      const answer = await (await asked).json();
+      expect(Array.isArray(answer.online)).toBe(true);
+      await page.waitForTimeout(100);
+      const floors = await page.locator('article.thread .floor, #topic-replies .floor').evaluateAll((items) => items.map((floor) => ({
+        uid: Number(floor.querySelector('.row-author[href]')?.getAttribute('href')?.match(/\/space\/(\d+)/)?.[1] || 0),
+        online: floor.querySelector(':scope > .row-avatar')?.hasAttribute('data-online') || false,
+      })));
+      expect(floors.length).toBeGreaterThan(0);
+      for (const floor of floors.filter((floor) => floor.uid)) {
+        expect(floor.online, `uid ${floor.uid}`).toBe(answer.online.includes(floor.uid));
+      }
+    });
+
     // Under a skin without the module the tools are the row of links, and the toggle stays hidden.
     test('ledger: a post\'s tools stay a row of links', async ({ page }) => {
       await preview(page, instance, 'ledger');

@@ -11,12 +11,18 @@
 /* Sizes                                                               */
 /* ------------------------------------------------------------------ */
 
-/* Small corners: 4px for tags, navigation items and small buttons, 6px for inputs, buttons and panels. */
+/* Small corners: 4px for tags, navigation items and small buttons, 6px for inputs, buttons and panels. The page is
+   wider and the body text a size larger than the default look's (docs/styles.md, "Design variables"). */
 :root {
   --r-xs: 4px;
   --r-sm: 4px;
   --r-input: 6px;
   --r: 6px;
+  --container: 1320px;
+}
+
+body {
+  font-size: 16px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -253,13 +259,44 @@
   padding-inline: 0;
 }
 
-/* The filters sit in a bordered bar, with the member's new-thread button at its end. */
+/* The filters sit in a bordered bar, with the new-thread button at its end: a visitor's (the optional
+   list-toolbar__compose--guest) asks them to sign in first. The bar sticks at the top of the window while the list
+   scrolls under it. */
 .list-toolbar {
+  position: sticky;
+  inset-block-start: calc(var(--sticky-top) + 8px);
+  z-index: 5;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--panel-alt);
   box-shadow: none;
+}
+
+.list-toolbar__compose--guest[data-optional] {
+  display: inline-flex;
+}
+
+/* A top-level board's page shows the optional trail to the home page above its head, as a child board's does. */
+.crumbs[data-optional] {
+  display: flex;
+}
+
+/* Child boards are rows under the board's head (the boards block in its rows view), so a board page shows no tabs
+   for them; a child board's page links its parent in the breadcrumb. */
+.listing:has(.block--boards.block--rows, > .crumbs:not([data-optional])) .listing__main > .pane > .tabs {
+  display: none;
+}
+
+.page-head > .block--boards.block--rows {
+  margin-block-start: 8px;
+}
+
+.page-head > .block--boards.block--rows > .board-dir__title {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .list-toolbar .tabs__item,
@@ -412,13 +449,15 @@
 /* Topic rows                                                          */
 /* ------------------------------------------------------------------ */
 
-/* The title on a line of its own, then a line of labels: the tags, the author and the board as a badge. Replies and
-   views become stat boxes and the last activity a column on the end side. The row's wrappers give up their boxes
-   (display: contents), so the title, the labels and the meta items are items of one wrapping row. order only moves
-   the title (and the page links and unread badge after it) ahead of the tags, which hold nothing focusable, so the
-   focus order stays the visual order. Padding at the start holds the avatar, at the end the boxes and the column,
-   which sit in it: two 72px boxes 8px apart, 16px, then the 160px column. A box has room for the longest count
-   a list writes, which shortens them from 10,000 (docs/skins.md, "Counts"). */
+/* The title on a line of its own, then a line of labels: the tags, the board as a badge with its glyph and the time
+   the thread began (the optional row-meta__started); the author's name stays for screen readers, the avatar stands
+   for it. Likes, replies and views become stat boxes, each number over its word (the optional likes and words,
+   docs/skins.md, "Optional elements"), and the last activity a column on the end side. The row's wrappers give up
+   their boxes (display: contents), so the title, the labels and the meta items are items of one wrapping row. order
+   only moves the title (and the page links and unread badge after it) ahead of the tags, which hold nothing
+   focusable, so the focus order stays the visual order. Padding at the start holds the avatar, at the end the boxes
+   and the column, which sit in it: three 84px boxes 4px apart, 16px, then the 240px column. A box has room for the
+   longest count a list writes, which shortens them from 10,000 (docs/skins.md, "Counts"). */
 .rows--topics > * + * {
   border-block-start: 0;
 }
@@ -429,8 +468,8 @@
   align-items: center;
   gap: 6px 8px;
   min-block-size: 56px;
-  padding-block: 20px;
-  padding-inline: 56px 336px;
+  padding-block: 24px;
+  padding-inline: 56px 528px;
   border-block-end: 1px solid var(--line);
 }
 
@@ -441,7 +480,7 @@
 
 .rows--topics > .rows__item > .row-avatar {
   position: absolute;
-  inset-block-start: 20px;
+  inset-block-start: 24px;
   inset-inline-start: 0;
 }
 
@@ -453,7 +492,7 @@
   order: -2;
   flex-basis: 100%;
   color: var(--text-strong);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -468,6 +507,21 @@
   font-size: 13px;
 }
 
+.rows--topics .row-meta__author {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rows--topics .row-meta__started[data-optional] {
+  display: inline;
+  order: 1;
+  font-size: 12px;
+}
+
 .rows--topics .row-thumbs {
   order: 2;
   flex-basis: 100%;
@@ -478,8 +532,9 @@
 :is(.rows--topics, .thread-head__board) .board-chip {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   block-size: 22px;
-  padding-inline: 8px;
+  padding-inline: 6px 8px;
   border: 0;
   border-radius: var(--r-input);
   background: var(--board-color, var(--tag-news-text));
@@ -487,6 +542,17 @@
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
+}
+
+/* The board's glyph before its name, drawn in the badge's text color (a dot for a board without a glyph). */
+:is(.rows--topics, .thread-head__board) .board-chip::before {
+  content: "";
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  background: currentColor;
+  mask-image: var(--board-glyph, radial-gradient(circle, currentColor 28%, transparent 32%));
+  mask-size: 100% 100%;
 }
 
 .rows--topics .row-meta__board {
@@ -504,29 +570,48 @@
   display: inline-flex;
 }
 
-/* Replies and views: the number over its icon. */
-.rows--topics :is(.row-meta__replies, .row-meta__views) {
+/* Likes, replies and views: the number over its word; the icons, which the words replace, fold away. The likes are
+   an optional element and named apart, so the narrower screens' rules below, as specific as the others, still reach
+   the replies and views. */
+.rows--topics :is(.row-meta__replies, .row-meta__views),
+.rows--topics .row-meta__likes[data-optional] {
   position: absolute;
-  inset-block-start: 20px;
-  flex-direction: column-reverse;
+  inset-block-start: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: 2px;
-  inline-size: 72px;
+  inline-size: 84px;
   block-size: 56px;
   border-radius: var(--r-sm);
   background: var(--panel-alt);
 }
 
+.rows--topics :is(.row-meta__likes, .row-meta__replies, .row-meta__views) > .meta-glyph {
+  display: none;
+}
+
+.rows--topics .row-meta__word[data-optional] {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.rows--topics .row-meta__likes {
+  inset-inline-end: 432px;
+}
+
 .rows--topics .row-meta__replies {
-  inset-inline-end: 256px;
+  inset-inline-end: 344px;
 }
 
 .rows--topics .row-meta__views {
-  inset-inline-end: 176px;
+  inset-inline-end: 256px;
 }
 
 /* Cross-board pins write the word with the number: it goes under it, whatever order the language writes them in. */
-.rows--topics :is(.row-meta__replies, .row-meta__views) .stat {
+.rows--topics :is(.row-meta__likes, .row-meta__replies, .row-meta__views) .stat {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -535,10 +620,10 @@
   line-height: 1.2;
 }
 
-.rows--topics :is(.row-meta__replies, .row-meta__views) .stat__value {
+.rows--topics :is(.row-meta__likes, .row-meta__replies, .row-meta__views) .stat__value {
   order: -1;
   color: var(--text-strong);
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -547,7 +632,7 @@
   position: absolute;
   inset-inline-end: 0;
   box-sizing: border-box;
-  inline-size: 160px;
+  inline-size: 240px;
   block-size: 28px;
   padding-inline-start: 12px;
   border-inline-start: 2px solid var(--board-color, var(--line-strong));
@@ -556,17 +641,17 @@
 }
 
 .rows--topics .row-meta__last {
-  inset-block-start: 20px;
+  inset-block-start: 24px;
   color: var(--text);
   font-weight: 500;
 }
 
 .rows--topics .row-meta__time {
-  inset-block-start: 48px;
+  inset-block-start: 52px;
 }
 
 .rows--topics .rows__item:not(:has(.row-meta__last)) .row-meta__time {
-  inset-block-start: 20px;
+  inset-block-start: 24px;
   block-size: 56px;
 }
 
@@ -576,8 +661,8 @@
    member the reader blocked) keeps the glyph. */
 .rows--topics > .rows__item > .row-posters[data-optional] {
   position: absolute;
-  inset-block-start: 24px;
-  inset-inline-end: 126px;
+  inset-block-start: 28px;
+  inset-inline-end: 206px;
   display: block;
   inline-size: 20px;
   block-size: 20px;
@@ -607,11 +692,11 @@
    avatar stands for, stays for screen readers only. */
 .rows--topics .row-last-excerpt[data-optional] {
   position: absolute;
-  inset-block-start: 40px;
+  inset-block-start: 44px;
   inset-inline-end: 0;
   display: -webkit-box;
   box-sizing: border-box;
-  inline-size: 160px;
+  inline-size: 240px;
   block-size: 36px;
   padding-inline-start: 12px;
   border-inline-start: 2px solid var(--board-color, var(--line-strong));
@@ -627,7 +712,7 @@
 }
 
 .rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__time {
-  inset-block-start: 20px;
+  inset-block-start: 24px;
   block-size: 20px;
 }
 
@@ -636,7 +721,7 @@
 }
 
 .rows--topics > .rows__item:has(.row-last-excerpt) > .row-posters[data-optional] {
-  inset-block-start: 20px;
+  inset-block-start: 24px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -707,7 +792,7 @@
 }
 
 .board-dir__item {
-  padding-block: 18px;
+  padding-block: 24px;
   padding-inline: 0;
   border-block-end: 1px solid var(--line);
 }
@@ -725,10 +810,26 @@
   block-size: 22px;
 }
 
+/* A board without a glyph or an icon keeps the square, with a dot, so every name starts at the same place. */
+.board-dir__board:not(:has(> .board-dir__icon))::before {
+  content: "";
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--r-sm);
+  background-color: var(--board-color, var(--panel-hover));
+  background-image: radial-gradient(circle, var(--board-on-color, var(--text-muted)) 3px, transparent 3.5px);
+}
+
 .board-dir__name {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 500;
+  line-height: 1.2;
   letter-spacing: -0.02em;
+}
+
+.board-dir__desc {
+  font-size: 14px;
 }
 
 .board-dir__counts {
@@ -737,12 +838,12 @@
   color: var(--text-muted);
 }
 
-/* A box is at least 72px wide and grows with a longer count; the grid column follows it. */
+/* A box is at least 92px wide and grows with a longer count; the grid column follows it. */
 .board-dir__counts > * {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  min-inline-size: 72px;
+  min-inline-size: 92px;
   block-size: 56px;
   padding-inline: 8px;
   border-radius: var(--r-sm);
@@ -759,7 +860,7 @@
 .board-dir__counts .stat__value {
   order: -1;
   color: var(--text-strong);
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .board-dir__last {
@@ -973,10 +1074,35 @@ html:not([data-composer-dock="open"]) .reply-box {
   display: inline-flex;
 }
 
-/* The Reply button heads the aside (the thread-reply block), a plain block without a card, over the timeline. Where
-   the aside folds away, from 760px down, the thread head shows its own optional Reply button instead. */
+/* The Reply button heads the aside (the thread-reply block), a plain block without a card, over the timeline, and
+   the two stick together under the top of the window; the timeline's heading stays for screen readers. Where the
+   aside folds away, from 760px down, the thread head shows its own optional Reply button instead. */
 .panel--aside.block-reply {
   padding-block: 0;
+}
+
+.layout:has(> .layout__aside > .block--thread-reply) > .layout__aside {
+  position: sticky;
+  inset-block-start: calc(var(--sticky-top) + 15px);
+  align-self: start;
+}
+
+.layout__aside > .block--thread-reply ~ .block--thread-outline {
+  position: static;
+}
+
+.layout__aside > .block--thread-outline.block--timeline > .panel__title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Each reply's link to the same floor in the other view: the switch over the replies does that for all of them. */
+.floor__switch {
+  display: none;
 }
 
 .replies-head__title {
@@ -1093,6 +1219,15 @@ html:not([data-composer-dock="open"]) .reply-box {
     background: none;
   }
 
+  /* The likes, the words under the numbers and the time the thread began fold away; the icons come back. */
+  .rows--topics :is(.row-meta__likes, .row-meta__word, .row-meta__started)[data-optional] {
+    display: none;
+  }
+
+  .rows--topics :is(.row-meta__replies, .row-meta__views) > .meta-glyph {
+    display: inline;
+  }
+
   .rows--topics .rows__item:not(:has(.row-meta__last)) .row-meta__time {
     block-size: 24px;
   }
@@ -1138,11 +1273,20 @@ html:not([data-composer-dock="open"]) .reply-box {
     color: var(--text);
     font-size: 13px;
   }
+
+  .rows--topics .row-title {
+    font-size: 18px;
+  }
 }
 
 @media (max-width: 760px) {
   .thread-head__reply[data-optional] {
     display: inline-flex;
+  }
+
+  /* The home page's board directory lists the boards: the board strip over it would list them again. */
+  .listing:has([data-board-directory]) > .board-strip {
+    display: none;
   }
 
   .board-dir__item {
@@ -1154,13 +1298,13 @@ html:not([data-composer-dock="open"]) .reply-box {
     block-size: 48px;
   }
 
-  /* One column: the counts and the latest thread start where the name does, beside the 40px icon and its 12px gap
-     (the core indents them for its own 36px icon). */
-  .board-dir__item:has(.board-dir__icon) > .board-dir__counts {
+  /* One column: the counts and the latest thread start where the name does, beside the 40px square and its 12px gap
+     (the core indents them for its own 36px icon, and only where a board has one). */
+  .board-dir__item > .board-dir__counts {
     padding-inline-start: 52px;
   }
 
-  .board-dir__item:has(.board-dir__icon) > .board-dir__last {
+  .board-dir__item > .board-dir__last {
     margin-inline-start: 52px;
   }
 }
@@ -1177,11 +1321,11 @@ html:not([data-composer-dock="open"]) .reply-box {
     font-size: 17px;
   }
 
-  /* Topic rows: the title, then one line with the labels, the board badge and the replies and views as plain figures
-     at its end. The author (whose avatar leads the row), the last replier and the time fold away, and the pin icon
-     stands in for the pinned tag (docs/skins.md, "Optional elements"). The meta line then holds only the two figures:
-     it is one box again, so they wrap together, and it moves after the badge; it holds nothing focusable that shows,
-     so the focus order stays the visual order. */
+  /* Topic rows: the title, then one line with the labels, the board badge and, as plain figures at its end, the
+     replies and the time of the last activity. The author (whose avatar leads the row), the last replier and the
+     views fold away, and the pin icon stands in for the pinned tag (docs/skins.md, "Optional elements"). The meta line
+     then holds only the two figures: it is one box again, so they wrap together, and it moves after the badge; it
+     holds nothing focusable that shows, so the focus order stays the visual order. */
   .rows--topics > .rows__item {
     gap: 6px 8px;
     min-block-size: 40px;
@@ -1193,7 +1337,7 @@ html:not([data-composer-dock="open"]) .reply-box {
     inset-block-start: 14px;
   }
 
-  .rows--topics :is(.row-meta__author, .row-meta__last, .row-meta__time),
+  .rows--topics :is(.row-meta__author, .row-meta__last, .row-meta__views),
   .rows--topics .row-labels > .tag--pinned {
     display: none;
   }
@@ -1211,7 +1355,10 @@ html:not([data-composer-dock="open"]) .reply-box {
     margin-inline-start: auto;
   }
 
-  .rows--topics :is(.row-meta__replies, .row-meta__views) {
+  .rows--topics :is(.row-meta__replies, .row-meta__time),
+  .rows--topics .rows__item:not(:has(.row-meta__last)) .row-meta__time,
+  .rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__time,
+  .rows--topics > .rows__item:has(.row-last-excerpt):has(.row-poster--latest) .row-meta__time {
     block-size: auto;
     padding-inline: 0;
     border: 0;

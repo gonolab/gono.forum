@@ -29,18 +29,23 @@ page_head = "column"
 home = "boards"
 
 [behaviors]
-enabled = ["timeline", "progress", "autohide-header", "docked-composer", "post-tools-menu"]
+enabled = ["timeline", "progress", "autohide-header", "docked-composer", "post-tools-menu", "rail-expand", "online-status", "infinite-scroll"]
 
 [layout]
 "side.nav" = [
   { id = "site", source = "nav-site" },
 ]
+# A board page's head is the board's head, then its child boards as the directory's rows (none on a child board).
+"page.head.board" = [
+  { id = "head", source = "board-head" },
+  { id = "children", source = "boards", view = "rows", params = { parent = "current", counts = true, last_post = true }, title = { key = "block-title-child-boards" } },
+]
 # The home and board pages leave out the aside, so the directory and the lists take the whole main column; skin.css
 # folds an aside without blocks away.
 "home.aside" = []
 "board.aside" = []
+# The thread page's aside: the Reply button over the timeline, which stick together.
 "thread.aside" = [
   { id = "reply", source = "thread-reply" },
   { id = "outline", source = "thread.outline", view = "timeline", params = { tid = "current" }, title = { key = "block-title-outline" } },
-  { id = "outline-pages", source = "thread.outline", view = "progress", params = { tid = "current" }, title = { key = "block-title-navigation" } },
 ]

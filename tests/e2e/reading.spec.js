@@ -6,8 +6,8 @@
 // language and choose a skin made for them, so they never share the instances the other checks use.
 //
 // The skin is Atrium (side navigation, board directory home, the timeline and progress modules) with two recently
-// viewed blocks on the home page and, on thread pages, a third outline block: a timeline of thread 103 whatever the
-// thread. The autohide header and the docked composer stay off, so the header height and the reply box stay put.
+// viewed blocks on the home page and, on thread pages, the outline in its progress view after the timeline and a
+// third outline block: a timeline of thread 103 whatever the thread. The autohide header and the docked composer stay off, so the header height and the reply box stay put.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -54,14 +54,15 @@ async function useReadingSkin(context) {
     const skin = join(dir, 'reading-e2e');
     cpSync(join(root, 'apps/web/skins/atrium'), skin, { recursive: true });
     const manifest = join(skin, 'skin.toml');
-    const outline = '{ id = "outline-pages", source = "thread.outline", view = "progress", params = { tid = "current" }, title = { key = "block-title-navigation" } },';
+    const outline = '{ id = "outline", source = "thread.outline", view = "timeline", params = { tid = "current" }, title = { key = "block-title-outline" } },';
+    const pages = '{ id = "outline-pages", source = "thread.outline", view = "progress", params = { tid = "current" }, title = { key = "block-title-navigation" } },';
     let text = readFileSync(manifest, 'utf8');
     for (const [from, to] of [
       ['id = "atrium"', 'id = "reading-e2e"'],
       ['name = { en = "Atrium" }', 'name = { en = "Reading checks" }'],
-      ['enabled = ["timeline", "progress", "autohide-header", "docked-composer", "post-tools-menu"]', 'enabled = ["timeline", "progress"]'],
+      ['enabled = ["timeline", "progress", "autohide-header", "docked-composer", "post-tools-menu", "rail-expand", "online-status", "infinite-scroll"]', 'enabled = ["timeline", "progress"]'],
       ['"home.aside" = []', '"home.aside" = [\n  { id = "recent-one", source = "recent-local" },\n  { id = "recent-two", source = "recent-local" },\n]'],
-      [outline, `${outline}\n  { id = "outline-other", source = "thread.outline", view = "timeline", params = { tid = ${LONG} }, title = { key = "block-title-outline" } },`],
+      [outline, `${outline}\n  ${pages}\n  { id = "outline-other", source = "thread.outline", view = "timeline", params = { tid = ${LONG} }, title = { key = "block-title-outline" } },`],
     ]) {
       if (!text.includes(from)) throw new Error(`atrium's skin.toml no longer has ${from}`);
       text = text.replace(from, to);
@@ -227,8 +228,9 @@ test('the open phone drawer leaves the page it covers inert', async () => {
     }
     expect(await inert('.drawer')).toBe(false);
     expect(await inert('.drawer-toggle')).toBe(false);
-    // A link the overlay covers cannot take focus.
-    const covered = page.locator('#main a[href]').first();
+    // A link the overlay covers cannot take focus (one the page shows: Atrium leaves the phone's board strip out
+    // under its board directory).
+    const covered = page.locator('#main a[href]:visible').first();
     await covered.evaluate((link) => link.focus());
     await expect(covered).not.toBeFocused();
     // Closing gives the page back, and only what the drawer made inert.
