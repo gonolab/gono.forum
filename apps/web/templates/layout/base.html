@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ p.t.tag() }}"{% if p.t.is_rtl() %} dir="rtl"{% endif %} data-base="{{ crate::site::base() }}" data-skin="{{ p.skin.id() }}" data-skin-source="{{ p.skin.source.as_str() }}" data-palette="{{ p.palette }}" data-nav="{{ p.nav_attribute() }}" data-header-boards="{{ p.header_boards() }}"{% if let Some(header) = p.header_attribute() %} data-header="{{ header }}"{% endif %}{% if let Some(shape) = p.avatar_shape %} data-avatar-shape="{{ shape }}"{% endif %}{% if !p.behaviors().is_empty() %} data-behaviors="{{ p.behaviors_attribute() }}"{% endif %}>
+<html lang="{{ p.t.tag() }}"{% if p.t.is_rtl() %} dir="rtl"{% endif %} data-base="{{ crate::site::base() }}" data-skin="{{ p.skin.id() }}" data-skin-source="{{ p.skin.source.as_str() }}" data-palette="{{ p.palette }}" data-nav="{{ p.nav_attribute() }}" data-header-boards="{{ p.header_boards() }}"{% if let Some(header) = p.header_attribute() %} data-header="{{ header }}"{% endif %}{% if let Some(shape) = p.avatar_shape %} data-avatar-shape="{{ shape }}"{% endif %}{% if !p.behaviors().is_empty() %} data-behaviors="{{ p.behaviors_attribute() }}"{% endif %}{% if p.rail_expanded() %} data-rail-expanded{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,6 +8,10 @@
   {#- Whose reading state site.js keeps in this browser: the member's uid, 0 for visitors (docs/skins.md, "Unread"). #}
   <meta name="gonof-reader" content="{{ p.uid }}">
   <meta name="composer-published" content="{{ p.published }}">
+  {%- if p.rail_expandable() %}
+  {#- The cookie the rail-expand module keeps the reader's choice in, which the server reads (docs/skins.md, "Behavior modules"). #}
+  <meta name="gonof-rail-cookie" content="{{ p.rail_cookie }}">
+  {%- endif %}
   <title>{{ p.title }}</title>
   {% if !p.description.is_empty() %}<meta name="description" content="{{ p.description }}">{% endif %}
   <meta name="robots" content="{% if p.indexable %}index, follow{% else %}noindex, nofollow{% endif %}">

@@ -176,3 +176,9 @@ js-side-nav-show = Show the side navigation
 # The rail-expand behavior module's button at the foot of the start rail, which shows and hides the destinations' names.
 js-rail-expand = Show the names
 js-rail-collapse = Hide the names
+# The inline-replies behavior module's link under a post in the flat view, once its replies are open under it (shut,
+# it reads topic-show-replies).
+js-replies-hide = Hide replies
+js-replies-show = Show replies
+# The list-menus behavior module's menus in a list's toolbar: the name of a menu, then the item chosen in it.
+js-list-menu = { $menu }: { $current }

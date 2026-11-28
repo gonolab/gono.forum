@@ -1,8 +1,10 @@
 // The online-status behavior module (docs/skins.md, "Behavior modules"): on thread pages, the avatar of each post
-// whose author is online gets a dot. It asks `/api/presence` about the page's authors (their ids from the author
-// links, `/space/<uid>`), which answers only for members whose space this visitor may see, as the profile page shows
-// their presence; the floor's `.row-avatar` is then marked `data-online`, which behaviors.css draws. The marks follow
-// floors added later (a reply posted in place, the next page of infinite-scroll), asking only about new authors.
+// gets a dot, green where its author is online and grey where not. It asks `/api/presence` about the page's authors
+// (their ids from the author links, `/space/<uid>`), which names as online only members whose space this visitor may
+// see, as the profile page shows their presence; the floor's `.row-avatar` is then marked `data-online` or
+// `data-offline`, which behaviors.css draws. Deleted accounts, which have no author link, get no dot. The marks
+// follow floors added later (a reply posted in place, the next page of infinite-scroll), asking only about new
+// authors.
 (() => {
   if (window.gonofBehaviorOnlineStatus) return;
   window.gonofBehaviorOnlineStatus = true;
@@ -11,8 +13,9 @@
   const base = () => root.dataset.base || '';
   const FLOORS = 'article.thread .floor, #topic-replies .floor';
   const MAX = 50;
-  // Answers of this page: uid -> online.
+  // Answers of this page: uid -> online; and the ids a request is out for.
   let known = new Map();
+  const pending = new Set();
 
   function author(floor) {
     // The floor's own byline comes before the nested replies it holds.
@@ -25,26 +28,29 @@
       const avatar = floor.querySelector(':scope > .row-avatar');
       const uid = author(floor);
       if (!avatar || !uid || !known.has(uid)) continue;
-      if (known.get(uid)) avatar.setAttribute('data-online', '');
-      else avatar.removeAttribute('data-online');
+      avatar.toggleAttribute('data-online', known.get(uid));
+      avatar.toggleAttribute('data-offline', !known.get(uid));
     }
   }
   async function ask() {
     if (!enabled()) return;
     const asked = [...new Set([...document.querySelectorAll(FLOORS)].map(author))]
-      .filter(uid => uid > 0 && !known.has(uid))
+      .filter(uid => uid > 0 && !known.has(uid) && !pending.has(uid))
       .slice(0, MAX);
     if (!asked.length) { mark(); return; }
-    for (const uid of asked) known.set(uid, false);
+    const answers = known;
+    for (const uid of asked) pending.add(uid);
     try {
       const response = await fetch(`${base()}/api/presence?uids=${asked.join(',')}`, { credentials: 'same-origin' });
-      if (!response.ok) return;
-      const answer = await response.json();
-      for (const uid of Array.isArray(answer?.online) ? answer.online : []) {
-        if (Number.isSafeInteger(uid)) known.set(uid, true);
-      }
+      const answer = response.ok ? await response.json() : null;
+      // Only an answer marks anyone: after a failed request the avatars keep no dot and are asked about again later.
+      if (!answer || answers !== known) return;
+      const online = new Set(Array.isArray(answer.online) ? answer.online : []);
+      for (const uid of asked) known.set(uid, online.has(uid));
     } catch {
       return;
+    } finally {
+      for (const uid of asked) pending.delete(uid);
     }
     mark();
   }

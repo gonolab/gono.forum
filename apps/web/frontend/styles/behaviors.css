@@ -1,7 +1,7 @@
 /* Behavior modules (docs/skins.md, "Behavior modules"): what the built-in scripts of static/js/behaviors/ add to a
    page. Nothing here matches the markup the server writes, so a page without a module, or without JavaScript, looks as
    it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock,
-   side-nav-toggle, rail-expand, online-status, infinite-scroll. */
+   side-nav-toggle, rail-expand, online-status, infinite-scroll, list-menus, inline-replies. */
 
 /* ------------------------------------------------------------------ */
 /* timeline                                                            */
@@ -363,13 +363,14 @@ html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
 /* online-status                                                       */
 /* ------------------------------------------------------------------ */
 
-/* The avatar of a post whose author is online (.row-avatar[data-online], which the module sets): a green dot on its
-   end-bottom corner, ringed in the ground so it stands clear of the picture. */
-.row-avatar[data-online] {
+/* The avatar of each post (.row-avatar[data-online] or [data-offline], which the module sets): a dot on its end-bottom
+   corner, ringed in the ground so it stands clear of the picture, green where the author is online and grey where
+   not. */
+.row-avatar:is([data-online], [data-offline]) {
   position: relative;
 }
 
-.row-avatar[data-online]::after {
+.row-avatar:is([data-online], [data-offline])::after {
   content: "";
   position: absolute;
   inset-block-end: 0;
@@ -381,6 +382,105 @@ html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
   border-radius: 50%;
   background: var(--success);
   pointer-events: none;
+}
+
+.row-avatar[data-offline]::after {
+  background: var(--text-subtle);
+}
+
+/* ------------------------------------------------------------------ */
+/* list-menus                                                          */
+/* ------------------------------------------------------------------ */
+
+/* A list toolbar whose tabs the module folded into menus (details.list-menu): the filters no longer scroll sideways,
+   so the menus can open over the list; each toggle shows its chosen item with a small caret, and its links hang
+   under it as a column. */
+.list-toolbar__filters[data-enhanced="list-menus"] {
+  gap: 4px;
+  overflow: visible;
+  padding-inline-end: 0;
+  mask-image: none;
+}
+
+.list-menu {
+  position: relative;
+  flex: none;
+  align-self: center;
+}
+
+.list-menu__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: 10px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.list-menu__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.list-menu__toggle::after {
+  content: "";
+  inline-size: 8px;
+  block-size: 5px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.list-menu__toggle:hover,
+.list-menu[open] > .list-menu__toggle {
+  background: var(--panel-hover);
+}
+
+.list-menu__toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.list-menu > .list-menu__items {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-inline-size: 180px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.list-menu > .list-menu__items > .tabs__item {
+  justify-content: flex-start;
+  min-block-size: 32px;
+  padding-inline: 10px;
+  border-block-end: 0;
+  border-radius: var(--r-sm);
+  box-shadow: none;
+}
+
+.list-menu > .list-menu__items > .tabs__item:hover,
+.list-menu > .list-menu__items > .tabs__item[aria-current] {
+  background: var(--panel-hover);
+}
+
+/* ------------------------------------------------------------------ */
+/* inline-replies                                                      */
+/* ------------------------------------------------------------------ */
+
+/* The replies of a post opened under it in the flat view (div.floor__inline-replies after a.floor__replies, which the
+   module enhances): the nested view's list of replies, indented beside a rule. */
+.floor__replies[data-enhanced="inline-replies"][aria-expanded="true"] + .floor__inline-replies:not([hidden]) {
+  display: block;
+  margin-block-start: 8px;
 }
 
 /* ------------------------------------------------------------------ */

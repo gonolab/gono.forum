@@ -120,3 +120,6 @@ js-side-nav-hide = 收起侧栏导航
 js-side-nav-show = 展开侧栏导航
 js-rail-expand = 展开导航栏
 js-rail-collapse = 收起导航栏
+js-replies-hide = 收起回复
+js-replies-show = 展开回复
+js-list-menu = { $menu }：{ $current }

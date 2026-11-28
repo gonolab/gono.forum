@@ -66,7 +66,14 @@ pub(super) struct Viewer {
     /// The sealed skin preview cookie of a signed-in member (docs/skins.md, "Preview"); the page frame opens it and
     /// applies it only to the administrator who started it. Empty without one.
     pub(super) skin_preview: String,
+    /// The reader widened the start rail (the rail-expand module's cookie, [`RAIL_COOKIE`] = `wide`).
+    pub(super) rail_wide: bool,
 }
+
+/// The cookie of the rail-expand behavior module (docs/skins.md, "Behavior modules"): `wide` while the reader keeps
+/// the start rail wide, so the page frame writes `<html data-rail-expanded>` itself. Set and cleared by the module
+/// in the browser; a preference of this browser, not of the account.
+pub(super) const RAIL_COOKIE: &str = "gonof_rail";
 
 #[derive(Clone)]
 struct IdentityChanged;
@@ -545,6 +552,8 @@ pub(super) async fn context(
     } else {
         String::new()
     };
+    let rail_wide =
+        auxiliary_cookie(request.headers(), &plain_cookie(RAIL_COOKIE)).as_deref() == Some("wide");
     let viewer = Viewer {
         sensitive: crate::urls::sensitive_page(path),
         csp_nonce,
@@ -566,6 +575,7 @@ pub(super) async fn context(
         secure,
         origin,
         skin_preview,
+        rail_wide,
     };
     request.extensions_mut().insert(viewer.clone());
     // The admin area always requires login first: a visitor opening any /manage URL goes to the login page and

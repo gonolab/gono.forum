@@ -657,3 +657,50 @@ async fn presence_names_the_online_members_whose_space_the_visitor_may_see() {
     }
     site.services.cleanup().await.unwrap();
 }
+
+/// The rail-expand module keeps the reader's choice in a cookie, and the server writes it on `<html>` (docs/skins.md,
+/// "Frame"): every page opens at the width the reader chose, also one that loads no modules, and only under a skin
+/// that turns the module on.
+#[tokio::test]
+async fn the_server_writes_the_width_the_reader_chose_for_the_rail() {
+    let site = Site::new(true).await;
+    use_skin(
+        &site,
+        "rails-wide",
+        &format!("{RAIL}\n[behaviors]\nenabled = [\"rail-expand\"]\n"),
+    )
+    .await;
+    let home = site.get("/", None).await;
+    let open = "<meta name=\"gonof-rail-cookie\" content=\"";
+    let at = home.body.find(open).expect("the cookie's name") + open.len();
+    let name = home.body[at..at + home.body[at..].find('"').unwrap()].to_owned();
+    assert!(name.starts_with("gonof_rail"), "{name}");
+    assert!(!home.body.contains(" data-rail-expanded"), "{}", home.body);
+    let wide = format!("{name}=wide");
+    for path in ["/", "/thread-103", "/login"] {
+        let page = site.get_with(path, None, &[("cookie", &wide)]).await;
+        assert_eq!(page.status, StatusCode::OK, "{path}");
+        assert!(
+            page.body.contains(" data-rail-expanded>"),
+            "{path}: {}",
+            page.body
+        );
+    }
+    // The sign-in page loads no modules, and keeps the width all the same.
+    let login = site.get_with("/login", None, &[("cookie", &wide)]).await;
+    assert!(!login.body.contains(" data-behaviors="), "{}", login.body);
+    // Any other value is the narrow rail.
+    let narrow = site
+        .get_with("/", None, &[("cookie", &format!("{name}=yes"))])
+        .await;
+    assert!(!narrow.body.contains(" data-rail-expanded"));
+    // A skin without the module has neither the cookie's name nor the width.
+    use_skin(&site, "rails-narrow", RAIL).await;
+    let plain = site.get_with("/", None, &[("cookie", &wide)]).await;
+    assert!(
+        !plain.body.contains(" data-rail-expanded") && !plain.body.contains("gonof-rail-cookie"),
+        "{}",
+        plain.body
+    );
+    site.services.cleanup().await.unwrap();
+}

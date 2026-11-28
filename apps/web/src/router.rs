@@ -569,6 +569,9 @@ struct PageMeta<'a> {
     /// The sort of the home page's thread list, which the nav-site block marks among its destinations; `None` on
     /// other pages.
     list_sort: Option<crate::urls::Sort>,
+    /// The reader keeps the start rail wide (the rail-expand module's cookie), and the cookie's name for the module.
+    rail_wide: bool,
+    rail_cookie: String,
     indexable: bool,
     /// Site verification meta (`settings.seo.verification`), output only on page 1 of the home page `/`,
     /// regardless of the indexing switch; empty on other pages.
@@ -1020,6 +1023,8 @@ fn meta<'a>(
         },
         ranks_active: path == "/ranks",
         list_sort: None,
+        rail_wide: state.viewer.rail_wide,
+        rail_cookie: state.viewer.plain_cookie(auth::RAIL_COOKIE),
         indexable: state.frame.settings.seo.indexing
             && state.viewer.session.is_none()
             && indexable_path(state, path),
@@ -1233,6 +1238,25 @@ impl PageMeta<'_> {
         !self.header_boards()
             && self.skin.manifest.frame.header == crate::skins::manifest::Header::Rail
             && blocks::side_nav_fits_rail(self)
+    }
+
+    /// The page shows the rail header under a skin that turns on the rail-expand module, so the reader may widen the
+    /// start rail (docs/skins.md, "Behavior modules"). It holds where the page loads no modules (sign-in, sign-up),
+    /// so the rail keeps the width the reader chose there too.
+    fn rail_expandable(&self) -> bool {
+        self.header_rail()
+            && self
+                .skin
+                .manifest
+                .behaviors
+                .enabled
+                .iter()
+                .any(|name| name == "rail-expand")
+    }
+
+    /// `<html data-rail-expanded>`: the reader keeps the start rail wide on a page where it can be.
+    fn rail_expanded(&self) -> bool {
+        self.rail_wide && self.rail_expandable()
     }
 
     /// `<html data-header>`: `rail` or `compact` where the page shows that header; none for the standard one.

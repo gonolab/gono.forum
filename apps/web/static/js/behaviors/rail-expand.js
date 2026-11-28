@@ -1,8 +1,10 @@
 // The rail-expand behavior module (docs/skins.md, "Behavior modules"): under the rail header, a button at the foot of
-// the start rail widens the rail to show each destination's name beside its icon, and this browser remembers the
-// choice (localStorage `gonof:rail`). While the rail is wide <html data-rail-expanded> is set; behaviors.css gives the
-// rail its width (--rail-start-w) and the page moves over. From 1099px down the side navigation folds into the drawer
-// and the button goes with it. Without JavaScript the rail stays narrow, its names a tooltip and for screen readers.
+// the start rail widens the rail to show each destination's name beside its icon. The choice is kept in a cookie this
+// browser sends (its name in <meta name="gonof-rail-cookie">), so the server writes <html data-rail-expanded> on every
+// page itself: pages open at the width the reader chose, also those that load no modules (sign-in, sign-up).
+// behaviors.css gives the rail its width (--rail-start-w) and the page moves over. The site's other tabs follow the
+// change through localStorage (`gonof:rail`). From 1099px down the side navigation folds into the drawer and the
+// button goes with it. Without JavaScript the rail stays as the server wrote it.
 (() => {
   if (window.gonofBehaviorRailExpand) return;
   window.gonofBehaviorRailExpand = true;
@@ -10,16 +12,17 @@
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
   const enabled = () => (root.dataset.behaviors || '').split(' ').includes('rail-expand');
   const KEY = 'gonof:rail';
+  const YEAR = 365 * 24 * 60 * 60;
   let button = null;
 
-  function stored() {
-    try { return localStorage.getItem(KEY) === 'expanded'; } catch { return false; }
-  }
   function store(expanded) {
-    try {
-      if (expanded) localStorage.setItem(KEY, 'expanded');
-      else localStorage.removeItem(KEY);
-    } catch { /* Without storage the choice lasts for this page. */ }
+    const name = document.querySelector('meta[name="gonof-rail-cookie"]')?.content;
+    if (name && /^[A-Za-z0-9_-]+$/.test(name)) {
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${name}=${expanded ? 'wide' : ''}; Path=/; Max-Age=${expanded ? YEAR : 0}; SameSite=Lax${secure}`;
+    }
+    // Tells the site's other tabs.
+    try { localStorage.setItem(KEY, expanded ? 'expanded' : 'narrow'); } catch { /* They follow on their next page. */ }
   }
   function apply(expanded) {
     if (expanded) root.setAttribute('data-rail-expanded', '');
@@ -34,10 +37,7 @@
     button?.remove();
     button = null;
     const rail = document.querySelector('[data-side-nav]');
-    if (!enabled() || root.dataset.header !== 'rail' || !rail) {
-      root.removeAttribute('data-rail-expanded');
-      return;
-    }
+    if (!enabled() || root.dataset.header !== 'rail' || !rail) return;
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'rail-expand';
@@ -60,11 +60,14 @@
       apply(expanded);
     });
     rail.append(button);
-    apply(stored());
+    // The server wrote the reader's choice on <html>.
+    apply(root.hasAttribute('data-rail-expanded'));
   }
 
   document.addEventListener('gonof:ready', start);
   document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
   // Another tab of the site changed the choice.
-  addEventListener('storage', event => { if (event.key === KEY && button) apply(stored()); });
+  addEventListener('storage', event => {
+    if (event.key === KEY && button && event.newValue) apply(event.newValue === 'expanded');
+  });
 })();

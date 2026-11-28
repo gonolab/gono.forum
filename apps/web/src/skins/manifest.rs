@@ -211,6 +211,8 @@ pub const BEHAVIORS: &[&str] = &[
     "rail-expand",
     "online-status",
     "infinite-scroll",
+    "list-menus",
+    "inline-replies",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
