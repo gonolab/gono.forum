@@ -2495,7 +2495,13 @@ struct Reply<'a> {
     root_position: usize,
     parent_label: String,
     parent_href: String,
+    /// The optional avatar of the author of the post this one replies to (docs/skins.md, "Optional elements"); none
+    /// when the reply context has no excerpt.
+    parent_avatar: Option<AvatarView>,
     alternate_href: String,
+    /// In the flat view, a top-level floor that has nested replies: its place in the nested view, for the optional
+    /// link to its replies (docs/skins.md, "Optional elements"). Empty otherwise.
+    replies_href: String,
     children: Vec<Reply<'a>>,
     html: String,
     reply_href: String,
@@ -2699,11 +2705,20 @@ fn reply_view<'a>(
             .unwrap_or_default(),
         root_position: post.root_floor,
         parent_label: post.parent_label.clone(),
+        parent_avatar: post
+            .reply_to_authorid
+            .filter(|_| !post.parent_excerpt.is_empty())
+            .map(|uid| list_avatar(Some(uid), &post.parent_author)),
         parent_href: post
             .reply_to_pid
             .map(|pid| format!("/posts/{pid}"))
             .unwrap_or_default(),
         alternate_href: post_location(state, thread, post, !flat),
+        replies_href: if flat && post.root_pid.is_none() && post.sub_replies_count > 0 {
+            post_location(state, thread, post, false)
+        } else {
+            String::new()
+        },
         html: rendered.get(&post.pid).cloned().unwrap_or_default(),
         reply_href: {
             let location = post_location(state, thread, post, flat);

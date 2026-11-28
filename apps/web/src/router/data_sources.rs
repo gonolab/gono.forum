@@ -691,6 +691,7 @@ fn board_items(
                         records::BoardCounts {
                             threads: count.threads,
                             today: count.today,
+                            posts: count.posts,
                         }
                     }),
                 last_post: last_posts

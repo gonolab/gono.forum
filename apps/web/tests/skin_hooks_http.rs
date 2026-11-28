@@ -567,9 +567,50 @@ async fn thread_profile_and_directory_hooks_are_present() {
     for hook in [
         "<span class=\"row-meta__threads\"><span class=\"stat\"><span class=\"stat__value\">",
         "<span class=\"row-meta__today\"><span class=\"stat\"><span class=\"stat__label\">Today</span> <span class=\"stat__value\">",
+        // The optional posts in all, after the posts today.
+        "</span></span><span class=\"row-meta__posts\" data-optional><span class=\"stat\"><span class=\"stat__value\">",
     ] {
         assert!(directory.contains(hook), "{hook}");
     }
+    // The board head carries the same optional count; a board's posts are its threads and their visible replies.
+    let board = page(&app, "/daily", None).await;
+    let threads = scalar(
+        &services.db,
+        &format!("SELECT COUNT(*) FROM gonof_forum_thread WHERE fid={daily} AND displayorder>=0 AND deleted_at=0 AND visibility='public'"),
+    )
+    .await;
+    let posts = threads
+        + scalar(
+            &services.db,
+            &format!("SELECT CAST(COALESCE(SUM(valid_replies),0) AS SIGNED) FROM gonof_forum_thread WHERE fid={daily} AND displayorder>=0 AND deleted_at=0 AND visibility='public'"),
+        )
+        .await;
+    assert!(posts > threads, "{posts}");
+    assert!(
+        board.contains(&format!(
+            "<span class=\"row-meta__posts\" data-optional><span class=\"stat\"><span class=\"stat__value\">{posts}</span> <span class=\"stat__label\">posts</span></span></span>"
+        )),
+        "{board}"
+    );
+
+    // The flat view links a reply with nested replies to them, optionally; the nested view does not need to.
+    let flat = page(&app, &format!("/thread-{FEATURED}?view=flat"), None).await;
+    assert!(
+        flat.contains(&format!(
+            "<a class=\"floor__replies\" href=\"/thread-{FEATURED}#floor-2\" data-optional>Show replies</a>"
+        )),
+        "{flat}"
+    );
+    let nested = page(&app, &format!("/thread-{FEATURED}"), None).await;
+    assert!(!nested.contains("floor__replies"), "{nested}");
+    // A reply to another post carries that post's author's avatar and the start of what it says, optionally.
+    let context = &nested[nested
+        .find("<span class=\"floor__context-avatar\" data-optional>")
+        .expect("the answered post's avatar")..];
+    let excerpt = "<span class=\"floor__context-excerpt\" data-optional>";
+    let at = context.find(excerpt).expect("the answered post's excerpt") + excerpt.len();
+    let text = &context[at..at + context[at..].find("</span>").unwrap()];
+    assert!(!text.is_empty() && !text.contains('<'), "{text}");
     services.cleanup().await.unwrap();
 }
 
@@ -884,5 +925,52 @@ async fn rows_carry_the_excerpt_of_their_last_reply_unless_its_writer_is_blocked
     let member = page(&app, "/", Some(&grant.session_token)).await;
     let blocked = row(&member, FEATURED);
     assert!(!blocked.contains("row-last-excerpt"), "{blocked}");
+    // Nor does a reply's context quote what the blocked member wrote.
+    let answered: Vec<i64> = db::query_scalar(&format!(
+        "SELECT p.pid FROM gonof_forum_post p JOIN gonof_forum_post t ON t.pid=p.reply_to_pid WHERE p.tid={FEATURED} AND t.authorid={replier} AND p.invisible=0 AND t.invisible=0 AND t.deleted_at=0 ORDER BY p.position LIMIT 1"
+    ))
+    .fetch_all(db.executor())
+    .await
+    .unwrap();
+    if let Some(pid) = answered.first() {
+        let position = scalar(
+            &db,
+            &format!("SELECT position FROM gonof_forum_post WHERE pid={pid}"),
+        )
+        .await;
+        let anchor = format!("id=\"floor-{position}\"");
+        let floor = |html: &str| {
+            let start = html
+                .find(&anchor)
+                .unwrap_or_else(|| panic!("floor {position}: {html}"));
+            html[start..start + html[start..].find("</li>").unwrap()].to_owned()
+        };
+        // The flat page that holds the floor.
+        let mut path = String::new();
+        for number in 1..=8 {
+            let candidate = if number == 1 {
+                format!("/thread-{FEATURED}?view=flat")
+            } else {
+                format!("/thread-{FEATURED}-{number}?view=flat")
+            };
+            if page(&app, &candidate, None).await.contains(&anchor) {
+                path = candidate;
+                break;
+            }
+        }
+        assert!(!path.is_empty(), "floor {position} on a flat page");
+        let visitor = page(&app, &path, None).await;
+        assert!(
+            floor(&visitor).contains("floor__context-excerpt"),
+            "{}",
+            floor(&visitor)
+        );
+        let reader = page(&app, &path, Some(&grant.session_token)).await;
+        assert!(
+            !floor(&reader).contains("floor__context-excerpt"),
+            "{}",
+            floor(&reader)
+        );
+    }
     services.cleanup().await.unwrap();
 }

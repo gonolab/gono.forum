@@ -72,6 +72,8 @@ topic-root-floor = In reply #{ $position }
 # The bounty author picks the reply that wins the bounty.
 topic-accept = Accept this reply
 topic-sub-replies = Replies to post #{ $position }
+# In the flat view, under a post that has replies of its own, where a skin shows it: opens them under the post.
+topic-show-replies = Show replies
 topic-sub-pagination = Reply pages
 topic-no-replies = No replies yet.
 topic-post-reply = Post a reply

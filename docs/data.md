@@ -114,7 +114,7 @@ directory home").
 | `color` | `#rrggbb` or `null` ([skins.md](skins.md), "Board colors and glyphs"). |
 | `glyph` | A built-in glyph name or `null`. |
 | `access` | `public` or `members`. |
-| `counts` | With `counts`: `{"threads", "today"}` (threads, and posts today, of the board with its child boards), for boards anonymous visitors can read; `null` otherwise, since board statistics count public content only. |
+| `counts` | With `counts`: `{"threads", "today", "posts"}` (threads, posts today, and posts in all, the threads and their visible replies, of the board with its child boards), for boards anonymous visitors can read; `null` otherwise, since board statistics count public content only. |
 | `last_post` | With `last_post`: `{"tid", "title", "href", "at", "member", "summary", "max_position"}` for the board's newest listed thread by last activity, its child boards' included (`href` the last reply's permanent address `/posts/<pid>`, or for a thread without replies its first page in the visitor's reading view; `member` its last poster, `summary` the last reply's excerpt or `null` for a thread without replies, `max_position` its highest floor number), or `null`; also `null` when the visitor blocked that poster or the child board the thread is in. |
 | `children` | The child boards the visitor sees (Boards). |
 

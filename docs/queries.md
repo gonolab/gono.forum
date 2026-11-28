@@ -263,13 +263,16 @@ every visitor. `members.recent`, `moderators`, `site.stats` and `site.links` rea
   data requests by `uid` (`privacy::close_or_erase_pending`) checks that no account deletion or content erasure is
   pending, which the tip transaction would refuse.
 - **Floors**: `content::load_replies` reads one range on the post primary key `(tid, position)` in flat view, or on
-  `gonof_post_root_position (tid, root_position)` in nested view; each row joins its parent, its reply target and
-  their authors by primary key. Posts are not filtered in SQL: hidden, withdrawn and erased ones keep their floor and
-  render as placeholders.
+  `gonof_post_root_position (tid, root_position)` in nested view; each row joins its parent, its reply target, the
+  target's parent and their authors by primary key. Posts are not filtered in SQL: hidden, withdrawn and erased ones keep their floor and
+  render as placeholders. The reply target's body and state come with it, for the excerpt of the post a reply
+  answers (`Post::parent_excerpt`, left empty when the target is hidden, itself or with the floor it is nested under,
+  withdrawn or erased, or its author's account is deleted).
+- **Blocks**: `content::apply_blocks` reads which of the page's authors, and of the authors their posts answer, the
+  reader blocked, from one table; an answered author the reader blocked loses the excerpt.
 - **Nested replies**: one more statement on `gonof_post_sub_position (root_pid, sub_position)`: the first page of
   every top-level reply on the page as `root_pid IN (…) AND sub_position < 1 + per page`, plus one range for the reply
   whose nested replies are being paged. Their page counts come from `sub_replies_count`.
-- **Blocks**: `content::apply_blocks` reads which of the page's authors the reader blocked, from one table.
 - **Moderator check**: no query. Role, frozen flag and account state come from the member row that authentication
   read; appointments come from the moderator roster (`identity::manages_forum`, see "Process caches").
 - **Activity card**: `activities::card_for_thread` reads nothing for an ordinary thread (category 0); otherwise the

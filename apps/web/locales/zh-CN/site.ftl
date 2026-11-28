@@ -11,6 +11,10 @@ site-forums-threads-label = { $count ->
 site-forums-threads = { $label_html } { $value_html }
 site-forums-today-label = 今日
 site-forums-today = { $label_html } { $value_html }
+site-forums-posts-label = { $count ->
+   *[other] 帖子
+}
+site-forums-posts = { $label_html } { $value_html }
 site-forums-children = { $forum }的子版块
 site-forums-empty = 暂无版块。
 site-forums-description = 论坛的全部版块与子版块。

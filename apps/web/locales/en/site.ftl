@@ -21,6 +21,15 @@ site-forums-threads = { $value_html } { $label_html }
 site-forums-today-label = Today
 # A forum's posts today: $value_html is the number and $label_html the word (site-forums-today-label), as above.
 site-forums-today = { $label_html } { $value_html }
+# The word of a forum's post count (threads and their replies), which some skins show (the default look does not);
+# $count only picks the plural form.
+site-forums-posts-label =
+    { $count ->
+        [one] post
+       *[other] posts
+    }
+# A forum's post count: $value_html is the number and $label_html the word (site-forums-posts-label), as above.
+site-forums-posts = { $value_html } { $label_html }
 site-forums-children = Subforums of { $forum }
 site-forums-empty = No forums yet.
 site-forums-description = Every forum and subforum.

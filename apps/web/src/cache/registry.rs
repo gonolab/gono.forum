@@ -182,7 +182,8 @@ pub const FORUM_STATISTICS: Entry = Entry {
     lifetime: Lifetime::ForumStatistics,
     per_member: false,
     slots: &["forum-statistics"],
-    redis_tag: Some("forum-statistics-v1"),
+    // v2: each board's count carries its posts.
+    redis_tag: Some("forum-statistics-v2"),
 };
 
 // ---- Redis only: anonymous content (key changes by version) ----
@@ -231,11 +232,12 @@ pub const FEED_ITEMS: Entry = anonymous(
     Lifetime::List,
     "feed-items-v8",
 );
+/// v2: floors carry the start of the post each one replies to, its author's name and uid.
 pub const FLOORS: Entry = anonymous(
     "floors",
     &[Invalidation::Versioned],
     Lifetime::Page,
-    "floors-v1",
+    "floors-v2",
 );
 /// The value is HTML rendered by markdown.rs; bump the tag version whenever the rendered output (tags, attributes,
 /// class names) changes:

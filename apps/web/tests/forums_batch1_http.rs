@@ -496,16 +496,18 @@ async fn forum_statistics_directory_page_and_settings_block() {
         count("showcase"),
         content::ForumCount {
             threads: 3,
-            today: 2
+            today: 2,
+            posts: 3
         }
     );
     assert_eq!(
         count("ai"),
         content::ForumCount {
             threads: 1,
-            today: 2
+            today: 2,
+            posts: 2
         },
-        "a withdrawn thread is not counted"
+        "a withdrawn thread is not counted; a board's posts are its threads and their replies"
     );
     assert_eq!(
         count("hosting"),
@@ -516,7 +518,8 @@ async fn forum_statistics_directory_page_and_settings_block() {
         statistics.total(["showcase", "ai"]),
         content::ForumCount {
             threads: 4,
-            today: 4
+            today: 4,
+            posts: 5
         }
     );
     let _ = daily;

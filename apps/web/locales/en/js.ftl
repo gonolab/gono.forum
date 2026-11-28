@@ -135,6 +135,11 @@ js-time-hours-ago =
         [one] { $n } hour ago
        *[other] { $n } hours ago
     }
+js-time-days-ago =
+    { $n ->
+        [one] { $n } day ago
+       *[other] { $n } days ago
+    }
 # Unread threads in lists (docs/skins.md, "Unread"): the words after an unread title, for screen readers (a skin may
 # show them), with the number of new replies when the reader opened the thread before; and the status after the
 # reading progress on this device was cleared in the reading settings.

@@ -100,6 +100,7 @@ js-recent-cleared = 浏览记录已清空
 js-time-just-now = 刚刚
 js-time-minutes-ago = { $n } 分钟前
 js-time-hours-ago = { $n } 小时前
+js-time-days-ago = { $n } 天前
 js-unread = 未读
 js-unread-replies = { $count } 条新回复
 js-read-cleared = 本机阅读进度已清除

@@ -303,7 +303,8 @@ impl TimeFormat {
     }
 }
 
-/// The "3 hours ago" style when within `relative_hours` of now, otherwise `None`.
+/// The "3 hours ago" style when within `relative_hours` of now, otherwise `None`: minutes within the hour, hours within
+/// the day, then whole days ("2 days ago").
 ///
 /// `now` is given by the caller instead of taken here: several times on one page must use the same reference point,
 /// otherwise a render crossing a minute boundary would show "1 minute ago" next to "just now".
@@ -318,7 +319,8 @@ fn relative(timestamp: i64, now: i64, format: &TimeFormat) -> Option<String> {
     Some(match elapsed {
         ..60 => lang.time_just_now().to_owned(),
         60..3600 => lang.time_minutes_ago(elapsed / 60),
-        _ => lang.time_hours_ago(elapsed / 3600),
+        3600..86400 => lang.time_hours_ago(elapsed / 3600),
+        _ => lang.time_days_ago(elapsed / 86400),
     })
 }
 
@@ -607,6 +609,19 @@ mod tests {
         assert_eq!(
             relative(NOON - 3600, NOON, &format).as_deref(),
             Some("1 hour ago")
+        );
+        // From a whole day on, whole days.
+        assert_eq!(
+            relative(NOON - 86_399, NOON, &format).as_deref(),
+            Some("23 hours ago")
+        );
+        assert_eq!(
+            relative(NOON - 86_400, NOON, &format).as_deref(),
+            Some("1 day ago")
+        );
+        assert_eq!(
+            relative(NOON - 50 * 3600, NOON, &format).as_deref(),
+            Some("2 days ago")
         );
         // Boundary: exactly at the upper limit of the range it falls back to absolute time.
         assert!(relative(NOON - 72 * 3600 + 1, NOON, &format).is_some());

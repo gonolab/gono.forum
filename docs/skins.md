@@ -464,7 +464,8 @@ together with `frame.nav = "side"` and `frame.header_boards = false`, like the c
   across the top with the drawer button, the brand and the tools.
 - **Phones (760px and down).** Nothing sticks at the top here either. The brand heads the page, and the drawer
   button and the tools stand in a bar at the bottom edge of the window, the button at the start and the tools at the
-  end; what opens from the bar opens upward, and the docked reply box and the page-jump buttons sit above it.
+  end, the guests' sign-up and log-in buttons as their icons; what opens from the bar opens upward, and the docked
+  reply box and the page-jump buttons sit above it.
 - A page that falls back to the top navigation ("Falling back", the admin area) keeps the standard header.
 
 The fixed parts of a page keep clear of the rails and of the bottom bar: the reading bar, the docked reply box and
@@ -493,7 +494,7 @@ work as before.
 
 Page 1 of the home page's bare address (`/`, without another sort or a category) can open with the board directory
 above the thread list: each top-level board the visitor sees, with its uploaded icon or its glyph, its name and
-description, its child boards, its thread count and posts today, and its newest thread by last activity with the last
+description, its child boards, its thread count and posts today (and its posts in all, an optional element), and its newest thread by last activity with the last
 poster's avatar and the time. The thread list and its paging follow as before, so `/page-N` is still the thread list.
 The records are the `boards` data source's with `counts` and `last_post` ([data.md](data.md)), read as the visitor
 like every list; a board the anonymous statistics do not count shows no counts, and a latest thread whose poster the
@@ -717,13 +718,13 @@ number above the word:
   `1.2万`, `123万`, `1.2亿` in Simplified Chinese ([translating.md](translating.md), "meta.ftl"). A shortened
   `stat__value` carries the whole number as its `title`:
   `<span class="stat__value" title="12,345">12.3k</span>`; one written in full has no `title`. These are the like,
-  reply and view counts of list rows and cross-forum pins, the counts of the board directory and the forum
-  directory, the reply counts of a member's space and the following feed, and those of the `threads` blocks (`list`,
+  reply and view counts of list rows and cross-forum pins, the counts of the board directory, the board head and the
+  forum directory (posts in all among them), the reply counts of a member's space and the following feed, and those of the `threads` blocks (`list`,
   and `mini-list`, whose `mini-list__count` has no `title`). The thread page's counts and the figures of profiles and
   statistics stay whole.
 
 Counts split into number and word: the reply and view counts of cross-forum pins and of the thread summary, the reply count of threads in a
-member's space and in the following feed, and the forum directory's thread count and posts today. The thread head
+member's space and in the following feed, and the board counts: threads, posts today and the optional posts in all. The thread head
 shows its reply and view counts as one phrase each, `span.thread-stats__count` and `span.thread-stats__views`.
 
 ## Times
@@ -771,6 +772,9 @@ stylesheet that shows one should hide what it replaces, so that nothing is read 
 | `span.row-meta__word[data-optional]` | Last in each of the main list's `row-meta__likes`, `row-meta__replies` and `row-meta__views`, with `aria-hidden="true"`: the count's word as the column heads write it ("Likes", "Replies", "Views"), for a stylesheet that writes it under the number. | Nothing: the item's `aria-label` names the count. A stylesheet that shows the words may hide the icons. |
 | `a.list-toolbar__compose--guest[data-optional]` | At the end of the list toolbar for visitors, where members have the new-thread button: the same `a.button.list-toolbar__compose` to the new-thread page, "Log in to post", which sends them to sign in first. | Nothing. |
 | `nav.crumbs[data-optional]` | On a top-level board's page, where a child board's page writes its breadcrumb: the trail to the home page, one link. | Nothing: the header's links lead home too. |
+| `span.row-meta__posts[data-optional]` | After `row-meta__today` wherever a board's counts are written: the board directory (`board-dir__counts`), the board head (`board-head__counts`) and the forum directory: the board's posts in all, its threads and their visible replies, split into number and word like the thread count ("Counts") and shortened like it. | Nothing. A stylesheet may show it in place of the posts today. |
+| `span.floor__context-avatar[data-optional]`, `span.floor__context-excerpt[data-optional]` | Last in a reply's context line (`p.floor__context`, "Reply to … · #3"), while the post it answers can be shown: that post's author's avatar, and the start of what it says as plain text, at most 100 characters, without spoilers, images, quotes, or the text of mentions and attachment links. Left out when that post is hidden (itself, or with the floor it is nested under), withdrawn or erased, its author's account is deleted, or the reader blocked its author. | Nothing. |
+| `a.floor__replies[data-optional]` | In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in the nested view, where its nested replies are. | Nothing: it adds a shortcut. |
 
 Two more hooks change the default markup without hiding anything:
 

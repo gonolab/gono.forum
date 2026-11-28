@@ -443,7 +443,8 @@ function recentTime(time, format) {
   if (format.hours > 0 && elapsed >= 0 && elapsed < format.hours * 3600) {
     if (elapsed < 60) return t('js-time-just-now');
     if (elapsed < 3600) return t('js-time-minutes-ago', { n: Math.floor(elapsed / 60) });
-    return t('js-time-hours-ago', { n: Math.floor(elapsed / 3600) });
+    if (elapsed < 86400) return t('js-time-hours-ago', { n: Math.floor(elapsed / 3600) });
+    return t('js-time-days-ago', { n: Math.floor(elapsed / 86400) });
   }
   // Add the site time zone offset first, then read each field as UTC, giving the wall-clock time in the site time
   // zone.

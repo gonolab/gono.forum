@@ -31,6 +31,7 @@ topic-floor-permalink = 第 { $position } 楼永久链接
 topic-root-floor = 所属主楼 #{ $position }
 topic-accept = 采纳此回复
 topic-sub-replies = 第 { $position } 楼的子回复
+topic-show-replies = 展开回复
 topic-sub-pagination = 子回复分页
 topic-no-replies = 暂无回复。
 topic-post-reply = 发表回复

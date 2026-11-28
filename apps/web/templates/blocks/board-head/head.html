@@ -9,7 +9,7 @@
           <h1 class="board-head__title">{{ data.heading }}</h1>
         </div>
         {%- if let Some(count) = data.count %}
-        <p class="board-head__counts" data-optional><span class="row-meta__threads"><span class="stat">{{ p.t.site_forums_threads(p.stat_compact(count.threads), p.stat_label(p.t.site_forums_threads_label(count.threads)))|safe }}</span></span><span class="row-meta__today"><span class="stat">{{ p.t.site_forums_today(p.stat_label(p.t.site_forums_today_label()), p.stat_compact(count.today))|safe }}</span></span></p>
+        <p class="board-head__counts" data-optional><span class="row-meta__threads"><span class="stat">{{ p.t.site_forums_threads(p.stat_compact(count.threads), p.stat_label(p.t.site_forums_threads_label(count.threads)))|safe }}</span></span><span class="row-meta__today"><span class="stat">{{ p.t.site_forums_today(p.stat_label(p.t.site_forums_today_label()), p.stat_compact(count.today))|safe }}</span></span><span class="row-meta__posts" data-optional><span class="stat">{{ p.t.site_forums_posts(p.stat_compact(count.posts), p.stat_label(p.t.site_forums_posts_label(count.posts)))|safe }}</span></span></p>
         {%- endif %}
         {%- if data.follow.is_some() || data.filter.is_some() %}
         <div class="board-head__actions">

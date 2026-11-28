@@ -144,6 +144,7 @@ pub struct ThreadRecord {
 pub struct BoardCounts {
     pub threads: i64,
     pub today: i64,
+    pub posts: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

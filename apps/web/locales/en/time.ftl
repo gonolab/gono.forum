@@ -1,4 +1,5 @@
-## Relative times (clock.rs), used within the relative window of the site time settings.
+## Relative times (clock.rs), used within the relative window of the site time settings; from a whole day on they
+## read in days (time-days-ago, below).
 
 time-just-now = just now
 time-minutes-ago = { $n ->

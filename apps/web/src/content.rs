@@ -162,6 +162,17 @@ pub struct Post {
     pub root_floor: usize,
     #[serde(default)]
     pub parent_label: String,
+    /// The start of the post this one replies to, as plain text (`markdown::card_excerpt`), and its author's name
+    /// and uid, for the optional excerpt and avatar of the reply context (docs/skins.md, "Optional elements"). Empty
+    /// when the target is hidden (itself or with its floor), withdrawn or erased, its author's account is deleted, or
+    /// the viewer blocked them
+    /// ([`apply_blocks`]).
+    #[serde(default)]
+    pub parent_excerpt: String,
+    #[serde(default)]
+    pub parent_author: String,
+    #[serde(default)]
+    pub reply_to_authorid: Option<i64>,
     pub root_pid: Option<u64>,
     pub reply_to_pid: Option<u64>,
     pub author: String,
@@ -1035,11 +1046,14 @@ fn post_select(index: &str) -> String {
         p.root_position,parent.root_position AS parent_root_position,
         p.sub_position,p.sub_replies_count,parent.position AS root_floor,
         target.position AS target_position,target_member.username AS target_author,target_member.account_state AS target_author_state,
+        target.authorid AS target_authorid,target.message AS target_message,target.invisible AS target_invisible,
+        target_parent.invisible AS target_parent_invisible,target.deleted_at AS target_deleted_at,target.erased_at AS target_erased_at,
         p.version,p.edited_at,p.deleted_at,p.erased_at,p.invisible,parent.invisible AS parent_invisible,p.message,
         member.username AS author,member.account_state AS author_state,member.avatar,member.avatar_aid
         FROM gonof_forum_post p FORCE INDEX ({index})
         LEFT JOIN gonof_forum_post parent ON parent.pid=p.root_pid
         LEFT JOIN gonof_forum_post target ON target.pid=p.reply_to_pid
+        LEFT JOIN gonof_forum_post target_parent ON target_parent.pid=target.root_pid
         LEFT JOIN gonof_common_member target_member ON target_member.uid=target.authorid
         LEFT JOIN gonof_common_member member ON member.uid=p.authorid")
 }
@@ -1336,12 +1350,16 @@ pub struct ForumCount {
     pub threads: i64,
     /// Posts today: threads and replies (nested replies included) posted since 00:00 today in the site time zone.
     pub today: i64,
+    /// Posts: the counted threads and their visible replies (`valid_replies`, nested replies included).
+    #[serde(default)]
+    pub posts: i64,
 }
 
 impl std::ops::AddAssign for ForumCount {
     fn add_assign(&mut self, other: Self) {
         self.threads += other.threads;
         self.today += other.today;
+        self.posts += other.posts;
     }
 }
 
@@ -1396,14 +1414,17 @@ pub async fn forum_statistics_at(
     let public = public_threads(&fids);
     let mut forums = std::collections::BTreeMap::<String, ForumCount>::new();
     let threads = crate::db::query(&format!(
-        "SELECT t.fid,COUNT(*) AS threads FROM gonof_forum_thread t FORCE INDEX (gonof_thread_forum_latest)
+        "SELECT t.fid,COUNT(*) AS threads,CAST(SUM(t.valid_replies) AS SIGNED) AS replies
+         FROM gonof_forum_thread t FORCE INDEX (gonof_thread_forum_latest)
          WHERE {public} AND t.deleted_at = 0 GROUP BY t.fid"
     ))
     .fetch_all(db.executor())
     .await?;
     for row in threads {
         if let Some(slug) = slug_of(row.try_get("fid")?) {
-            forums.entry(slug).or_default().threads = row.try_get("threads")?;
+            let count = forums.entry(slug).or_default();
+            count.threads = row.try_get("threads")?;
+            count.posts = count.threads + row.try_get::<Option<i64>, _>("replies")?.unwrap_or(0);
         }
     }
     let today = crate::db::query(&format!(
@@ -1711,6 +1732,9 @@ fn root_position(row: &DbRow) -> Result<usize> {
     )?)
 }
 
+/// Characters of the excerpt of the post a reply answers.
+const PARENT_EXCERPT_CHARS: usize = 100;
+
 fn decode_post(row: DbRow) -> Result<Post> {
     let dateline = u64::try_from(row.try_get::<i64, _>("dateline")?)?;
     let author_deleted =
@@ -1722,6 +1746,43 @@ fn decode_post(row: DbRow) -> Result<Post> {
             .try_get::<Option<i64>, _>("parent_invisible")?
             .unwrap_or(0)
             != 0;
+    let target_deleted = row
+        .try_get::<Option<String>, _>("target_author_state")?
+        .as_deref()
+        == Some("deleted");
+    let target_shown = row.try_get::<Option<i64>, _>("target_position")?.is_some()
+        && !target_deleted
+        && row
+            .try_get::<Option<i64>, _>("target_invisible")?
+            .unwrap_or(0)
+            == 0
+        // Hidden with the floor it is nested under, as a post is (`parent_invisible`).
+        && row
+            .try_get::<Option<i64>, _>("target_parent_invisible")?
+            .unwrap_or(0)
+            == 0
+        && row
+            .try_get::<Option<i64>, _>("target_deleted_at")?
+            .unwrap_or(0)
+            == 0
+        && row
+            .try_get::<Option<i64>, _>("target_erased_at")?
+            .unwrap_or(0)
+            == 0;
+    let (parent_excerpt, parent_author) = if target_shown {
+        (
+            crate::markdown::card_excerpt(
+                &row.try_get::<Option<String>, _>("target_message")?
+                    .unwrap_or_default(),
+                PARENT_EXCERPT_CHARS,
+            ),
+            row.try_get::<Option<String>, _>("target_author")?
+                .map(copies::shown_name)
+                .unwrap_or_default(),
+        )
+    } else {
+        (String::new(), String::new())
+    };
     let parent_label = match row.try_get::<Option<i64>, _>("target_position")? {
         Some(position) => {
             let author = if row
@@ -1752,6 +1813,11 @@ fn decode_post(row: DbRow) -> Result<Post> {
         sub_replies_count: usize::try_from(row.try_get::<i64, _>("sub_replies_count")?)?,
         root_floor: usize::try_from(row.try_get::<Option<i64>, _>("root_floor")?.unwrap_or(0))?,
         parent_label,
+        parent_excerpt,
+        parent_author,
+        reply_to_authorid: row
+            .try_get::<Option<i64>, _>("target_authorid")?
+            .filter(|_| target_shown),
         root_pid: row
             .try_get::<Option<i64>, _>("root_pid")?
             .map(u64::try_from)
@@ -2706,6 +2772,9 @@ pub async fn apply_blocks(
         .authorid
         .into_iter()
         .chain(thread.posts.iter().filter_map(|p| p.authorid))
+        .chain(thread.posts.iter().filter_map(|p| p.reply_to_authorid))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
         .collect();
     let mut blocked = std::collections::BTreeSet::new();
     for candidates in ids.chunks(500) {
@@ -2714,6 +2783,13 @@ pub async fn apply_blocks(
     thread.blocked = thread.authorid.is_some_and(|id| blocked.contains(&id));
     for post in &mut thread.posts {
         post.blocked = post.authorid.is_some_and(|id| blocked.contains(&id));
+        // What a blocked member wrote is not quoted in the reply context either.
+        if post
+            .reply_to_authorid
+            .is_some_and(|id| blocked.contains(&id))
+        {
+            post.parent_excerpt.clear();
+        }
     }
     Ok(())
 }
