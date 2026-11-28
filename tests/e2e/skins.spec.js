@@ -83,6 +83,11 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await expect(label).toHaveCSS('position', 'static');
       const width = await page.locator('[data-side-nav]').evaluate((rail) => rail.getBoundingClientRect().width);
       expect(width).toBe(200);
+      // The choice is a cookie the server reads: it writes the width on the page itself, the sign-in page included.
+      for (const path of ['/forums', '/login']) {
+        const served = await (await page.request.get(`${instance.origin}${path}`)).text();
+        expect(served.match(/<html\b[^>]*>/)[0], path).toContain(' data-rail-expanded');
+      }
       await page.goto(`${instance.origin}/forums`);
       await expect(html).toHaveAttribute('data-rail-expanded', '');
       await page.locator('[data-side-nav] > button.rail-expand').click();
@@ -120,11 +125,59 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       const floors = await page.locator('article.thread .floor, #topic-replies .floor').evaluateAll((items) => items.map((floor) => ({
         uid: Number(floor.querySelector('.row-author[href]')?.getAttribute('href')?.match(/\/space\/(\d+)/)?.[1] || 0),
         online: floor.querySelector(':scope > .row-avatar')?.hasAttribute('data-online') || false,
+        offline: floor.querySelector(':scope > .row-avatar')?.hasAttribute('data-offline') || false,
       })));
       expect(floors.length).toBeGreaterThan(0);
+      // Online authors get the green dot, the others the grey one.
       for (const floor of floors.filter((floor) => floor.uid)) {
         expect(floor.online, `uid ${floor.uid}`).toBe(answer.online.includes(floor.uid));
+        expect(floor.offline, `uid ${floor.uid}`).toBe(!answer.online.includes(floor.uid));
       }
+    });
+
+    // Atrium's list-menus module folds the toolbar's sort and category tabs into two menus; their links load as before.
+    test('atrium: a list\'s sort and categories are menus', async ({ page }) => {
+      await preview(page, instance, 'atrium');
+      await page.goto(`${instance.origin}/`);
+      const menus = page.locator('.list-toolbar details.list-menu[data-enhanced="list-menus"]');
+      await expect(menus).toHaveCount(2);
+      const sort = menus.first();
+      const toggle = sort.locator(':scope > summary');
+      const current = await sort.locator('.tabs__item[aria-current]').textContent();
+      await expect(toggle).toHaveText(current.trim());
+      const created = sort.locator('a.tabs__item[href*="sort=created"]');
+      await expect(created).toBeHidden();
+      await toggle.click();
+      await expect(created).toBeVisible();
+      // One menu open at a time.
+      await menus.nth(1).locator(':scope > summary').click();
+      await expect(sort).toHaveJSProperty('open', false);
+      await page.keyboard.press('Escape');
+      await expect(menus.nth(1)).toHaveJSProperty('open', false);
+      await toggle.click();
+      const label = (await created.textContent()).trim();
+      await created.click();
+      await expect(page).toHaveURL(/sort=created/);
+      await expect(page.locator('.list-toolbar details.list-menu').first().locator(':scope > summary')).toHaveText(label);
+    });
+
+    // Atrium's inline-replies module opens a reply's nested replies under it in the flat view, and closes them.
+    test('atrium: a reply\'s own replies open under it in the flat view', async ({ page }) => {
+      await preview(page, instance, 'atrium');
+      await page.goto(`${instance.origin}/thread-103?view=flat`);
+      const link = page.locator('a.floor__replies[data-enhanced="inline-replies"]').first();
+      await expect(link).toHaveAttribute('aria-expanded', 'false');
+      await link.click();
+      await expect(link).toHaveAttribute('aria-expanded', 'true');
+      expect(page.url()).toContain('view=flat');
+      const box = page.locator('.floor__inline-replies');
+      await expect(box.locator('.floor').first()).toBeVisible();
+      expect(await box.locator('[id]').count()).toBe(0);
+      const ids = await page.locator('[id]').evaluateAll((items) => items.map((item) => item.id));
+      expect(new Set(ids).size).toBe(ids.length);
+      await link.click();
+      await expect(link).toHaveAttribute('aria-expanded', 'false');
+      await expect(box).toBeHidden();
     });
 
     // Under a skin without the module the tools are the row of links, and the toggle stays hidden.

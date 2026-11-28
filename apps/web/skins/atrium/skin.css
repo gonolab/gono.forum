@@ -445,6 +445,12 @@ body {
   background: var(--panel-alt);
 }
 
+/* Boards count their threads and posts (the optional row-meta__posts), not posts today, here, in the board
+   directory and in the forum directory. */
+:is(.board-head__counts, .board-dir__counts, .rows[data-forum-directory] .row-meta) > .row-meta__today {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ */
 /* Topic rows                                                          */
 /* ------------------------------------------------------------------ */
@@ -934,7 +940,22 @@ body {
   grid-row: 1;
   grid-column: 2;
   overflow: hidden;
+  font-size: 0;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Who wrote the latest reply is its avatar: the name stays for screen readers, and the time stands alone. */
+.board-dir__last:has(.board-dir__last-excerpt) .board-dir__last-meta > time {
+  font-size: 12px;
+}
+
+.board-dir__last:has(.board-dir__last-excerpt) .board-dir__last-meta > span {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -1005,14 +1026,16 @@ body {
   letter-spacing: 0;
 }
 
-.row-meta > :is(.row-meta__threads, .row-meta__today) {
+.row-meta > :is(.row-meta__threads, .row-meta__today, .row-meta__posts[data-optional]) {
+  display: inline-flex;
+  align-items: center;
   block-size: 24px;
   padding-inline: 8px;
   border-radius: var(--r-sm);
   background: var(--panel-alt);
 }
 
-.row-meta > :is(.row-meta__threads, .row-meta__today) .stat__value {
+.row-meta > :is(.row-meta__threads, .row-meta__today, .row-meta__posts) .stat__value {
   color: var(--text-strong);
   font-weight: 500;
 }
@@ -1041,10 +1064,26 @@ html:not([data-composer-dock="open"]) .reply-box {
   padding-inline: 0;
 }
 
+/* The title, then one line with the board badge, the tags and the counts, the tools at its end. */
 .thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   padding-block: 0 16px;
   padding-inline: 0;
+}
+
+.thread-head > :is(.thread-head__tags, .thread-stats) {
+  display: contents;
+}
+
+.thread-head__title {
+  flex-basis: 100%;
+}
+
+.thread-head .thread-stats__tools {
+  margin-inline-start: auto;
 }
 
 .thread-head__title {
@@ -1113,6 +1152,85 @@ html:not([data-composer-dock="open"]) .reply-box {
 /* ------------------------------------------------------------------ */
 /* Floors                                                              */
 /* ------------------------------------------------------------------ */
+
+/* The line over a reply to another post: that post's author's avatar, the link to it, and the start of what it says
+   on the rest of the line (the optional floor__context-avatar and floor__context-excerpt). */
+.floor__context {
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  font-size: 13px;
+}
+
+.floor__context > .meta-glyph {
+  order: -2;
+  flex: none;
+}
+
+.floor__context-avatar[data-optional] {
+  order: -1;
+  display: inline-flex;
+  flex: none;
+}
+
+.floor__context-avatar .avatar {
+  inline-size: 18px;
+  block-size: 18px;
+  font-size: 8px;
+}
+
+.floor__context > a {
+  flex: none;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.floor__context-excerpt[data-optional] {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In the flat view, the link to a post's own replies (the optional floor__replies), which the inline-replies module
+   opens under the post: a small outlined button with a caret. */
+.floor__replies[data-optional] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  block-size: 28px;
+  margin-block-start: 8px;
+  padding-inline: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.floor__replies[data-optional]::after {
+  content: "";
+  inline-size: 8px;
+  block-size: 5px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.floor__replies[aria-expanded="true"]::after {
+  scale: 1 -1;
+}
+
+.floor__replies[data-optional]:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.floor__inline-replies {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--line);
+}
 
 /* The opening post and the top-level replies hang on a 2px rule 24px in from the start edge, the 48px avatar centered
    on it; nested replies keep their own rule. */
@@ -1195,6 +1313,107 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 .actions-bar :is(.icon-button, .floor__action):not([data-tipped]):hover {
   background: var(--panel-hover);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sign-in pages                                                       */
+/* ------------------------------------------------------------------ */
+
+/* Log in and sign up without a card: the tabs read as the page's title, the current one strong and the others
+   quieter beside it, and the notes under the form are plain small text. */
+.panel--auth {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.panel--auth > .tabs--auth {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 0;
+  box-shadow: none;
+}
+
+.tabs--auth .tabs__item {
+  min-block-size: 0;
+  padding-inline: 0;
+  border: 0;
+  color: var(--text-subtle);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.tabs--auth .tabs__item::after {
+  display: none;
+}
+
+.tabs--auth .tabs__item[aria-current] {
+  color: var(--text-strong);
+}
+
+.panel--auth > .tabs--auth + * {
+  margin-block-start: 24px;
+}
+
+.narrow-page > .callout {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Member space                                                        */
+/* ------------------------------------------------------------------ */
+
+/* No card around the member's head: a 128px avatar beside a 28px name, and the counts as boxes in a grid. */
+.profile__head.panel {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.profile__head .person--large {
+  align-items: center;
+  gap: 20px;
+}
+
+.profile__head .person--large .person__avatar {
+  inline-size: 128px;
+  block-size: 128px;
+}
+
+.profile__head .person--large .avatar--initials {
+  font-size: 40px;
+}
+
+.profile__head .person--large .person__name {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.profile__head > .tally {
+  gap: 8px;
+  padding-block-start: 0;
+  border: 0;
+}
+
+.profile__head .tally__item {
+  align-content: center;
+  min-block-size: 72px;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  background: var(--panel-alt);
+}
+
+.profile__head .tally__value {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 400;
 }
 
 /* ------------------------------------------------------------------ */
