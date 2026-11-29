@@ -1,6 +1,6 @@
-# The built-in Ledger skin: flat white pages ruled into columns, the boards in a column at the side that a header
-# button hides and shows, a timeline beside long threads and the reply box docked at the bottom of the window
-# (docs/skins.md, "Built-in skins"). See skin.css.
+# The built-in Ledger skin, after Discourse: flat white pages ruled into columns, the boards in a column at the side
+# that a header button hides and shows, a timeline beside long threads and the reply box docked at the bottom of the
+# window (docs/skins.md, "Built-in skins"). See skin.css.
 contract = 1
 id = "ledger"
 version = "1.0.0"
@@ -24,14 +24,18 @@ page_head = "column"
 home = "threads"
 # The compact header: the brand at the start; sign-up, log-in and a search button at the end (docs/skins.md, "Frame").
 header = "compact"
+# The thread summary names the likes, the members who posted and the most active of them, as Discourse's topic map.
+thread_participants = true
 
-# The side column holds the board tree and the header's navigation entries (which the header leaves out here; while
-# the site has no navigation document they would be the boards again, and nav-links shows nothing). The home and
+# The side column holds the site's own destinations, the board tree and the header's navigation entries (which the
+# header leaves out here; while the site has no navigation document they would be the boards again, and nav-links
+# shows nothing). The home and
 # board lists have no aside: their columns of replies, views and activity take the whole main column, and skin.css
-# folds the empty aside away. Thread pages show only the timeline beside the posts. The other places follow the core
-# default (the board head on board pages, nothing in the footer).
+# folds the empty aside away. Thread pages show only the timeline beside the posts, and their foot the board's latest
+# threads. The other places follow the core default (the board head on board pages, nothing in the footer).
 [layout]
 "side.nav" = [
+  { id = "side-site", source = "nav-site" },
   { id = "side-boards", source = "nav-boards" },
   { id = "side-links", source = "nav-links" },
 ]
@@ -40,6 +44,28 @@ header = "compact"
 "thread.aside" = [
   { id = "outline", source = "thread.outline", view = "timeline", params = { tid = "current" }, title = { key = "block-title-outline" } },
 ]
+# After the floors, as Discourse suggests further topics: the board's latest threads as a table, the thread itself left
+# out.
+"thread.foot" = [
+  { id = "related", source = "threads", view = "table", params = { scope = "current", sort = "latest", limit = 6 }, title = { key = "block-title-related" } },
+]
 
 [behaviors]
-enabled = ["timeline", "progress", "autohide-header", "docked-composer", "side-nav-toggle"]
+enabled = [
+  "timeline",
+  "progress",
+  "header-title",
+  "docked-composer",
+  "side-nav-toggle",
+  "post-tools-menu",
+  "infinite-scroll",
+  "search-suggest",
+  "notification-menu",
+  "share",
+  "likers",
+  "side-sections",
+  "quote-selection",
+  "shortcuts",
+  "new-threads",
+  "floor-position",
+]

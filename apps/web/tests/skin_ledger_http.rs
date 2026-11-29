@@ -9,6 +9,26 @@ use gono_forum_web::test_support;
 use serde_json::json;
 use site::Site;
 
+/// Ledger's behavior modules, in the order of its manifest.
+const MODULES: [&str; 16] = [
+    "timeline",
+    "progress",
+    "header-title",
+    "docked-composer",
+    "side-nav-toggle",
+    "post-tools-menu",
+    "infinite-scroll",
+    "search-suggest",
+    "notification-menu",
+    "share",
+    "likers",
+    "side-sections",
+    "quote-selection",
+    "shortcuts",
+    "new-threads",
+    "floor-position",
+];
+
 /// Makes Ledger the site's skin, with `palette` or its default one.
 async fn use_ledger(site: &Site, palette: Option<&str>) {
     let mut body = json!({"v": 1, "skin": "ledger"});
@@ -65,14 +85,30 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         "{tag}"
     );
     assert!(tag.contains("data-avatar-shape=\"circle\""), "{tag}");
-    // The side column with the board tree; the header leaves its boards out. Without a navigation document the
-    // header's entries are the same boards, so they are not listed a second time.
+    // The side column with the site's own destinations and the board tree; the header leaves its boards out. Without
+    // a navigation document the header's entries are the same boards, so they are not listed a second time.
     let side = part(
         &home.body,
         "<div class=\"side-nav\" data-side-nav>",
         "<main ",
     );
-    has_blocks(side, &["side-boards"]);
+    has_blocks(side, &["side-site", "side-boards"]);
+    assert!(
+        side.find("data-block=\"side-site\"").unwrap()
+            < side.find("data-block=\"side-boards\"").unwrap(),
+        "{side}"
+    );
+    // The board tree can be folded (side-sections): its tree has an id the toggle controls, and nothing is folded
+    // without the module's cookie.
+    assert!(
+        side.contains("<ul class=\"block-boards__tree\" id=\"block-side-boards-tree\">"),
+        "{side}"
+    );
+    assert!(!side.contains("data-folded"), "{side}");
+    assert!(
+        home.body
+            .contains("<meta name=\"gonof-side-cookie\" content=\"")
+    );
     assert!(!side.contains("data-block=\"side-links\""), "{side}");
     // The tree's optional parts: all threads (the page here), the heading that names the navigation, the directory.
     assert!(
@@ -142,27 +178,22 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
     let thread = site.get("/thread-103", None).await;
     assert_eq!(thread.status, StatusCode::OK);
     assert!(
-        html_tag(&thread.body).contains(
-            " data-behaviors=\"timeline progress autohide-header docked-composer side-nav-toggle\">"
-        ),
+        html_tag(&thread.body).contains(&format!(" data-behaviors=\"{}\">", MODULES.join(" "))),
         "{}",
         html_tag(&thread.body)
     );
-    // Thread pages show only the timeline beside the posts.
+    // Thread pages show only the timeline beside the posts, and the related threads after them.
     let aside = part(&thread.body, "<aside class=\"layout__aside\"", "</aside>");
     has_blocks(aside, &["outline"]);
     assert_eq!(aside.matches("data-block=\"").count(), 1, "{aside}");
+    let foot = part(&thread.body, "<div class=\"thread-foot\">", "</section>");
+    has_blocks(foot, &["related"]);
+    assert!(foot.contains("block--threads block--table"), "{foot}");
     assert!(
         aside.contains("block--thread-outline block--timeline"),
         "{aside}"
     );
-    for name in [
-        "timeline",
-        "progress",
-        "autohide-header",
-        "docked-composer",
-        "side-nav-toggle",
-    ] {
+    for name in MODULES {
         assert!(
             thread
                 .body
@@ -272,5 +303,158 @@ async fn ledger_is_named_in_the_page_language() {
         "<tr data-skin-row=\"ledger\" data-skin-usable=\"true\"><th scope=\"row\"><span translate=\"no\">{}</span>",
         zh.skin_builtin_ledger_name()
     )));
+    site.services.cleanup().await.unwrap();
+}
+
+/// Ledger's thread summary names the likes, the members who posted and the most active of them
+/// (`frame.thread_participants`), and its thread foot lists the board's other latest threads.
+#[tokio::test]
+async fn ledger_names_the_participants_and_related_threads() {
+    let site = Site::new(true).await;
+    // The default skin has neither: its summary stops at the views, and its thread pages have no foot.
+    let plain = site.get("/thread-103", None).await;
+    assert_eq!(plain.status, StatusCode::OK);
+    assert!(!plain.body.contains("thread-summary__likes"));
+    assert!(!plain.body.contains("thread-summary__people"));
+    assert!(!plain.body.contains("<div class=\"thread-foot\">"));
+
+    use_ledger(&site, None).await;
+    let likes = site
+        .scalar("SELECT COALESCE(CAST(SUM(reactions) AS SIGNED),0) FROM gonof_forum_post WHERE tid=103 AND invisible=0 AND deleted_at=0 AND erased_at=0 AND root_invisible=0")
+        .await;
+    let posters = site
+        .scalar("SELECT posters FROM gonof_forum_thread WHERE tid=103")
+        .await;
+    let top = site
+        .text("SELECT m.username FROM gonof_forum_thread_poster c JOIN gonof_common_member m ON m.uid=c.uid WHERE c.tid=103 AND c.posts>0 AND m.account_state<>'deleted' ORDER BY c.posts DESC, c.uid LIMIT 1")
+        .await;
+    let thread = site.get("/thread-103", None).await;
+    assert_eq!(thread.status, StatusCode::OK);
+    let summary = part(
+        &thread.body,
+        "<div class=\"thread-summary\" data-optional>",
+        "</article>",
+    );
+    assert!(
+        summary.contains(&format!(
+            "<div class=\"thread-summary__item thread-summary__likes\"><span class=\"stat\"><span class=\"stat__value\">{likes}</span>"
+        )),
+        "{summary}"
+    );
+    assert!(
+        summary.contains(&format!(
+            "<div class=\"thread-summary__item thread-summary__posters\" id=\"thread-summary-posters\"><span class=\"stat\"><span class=\"stat__value\">{posters}</span>"
+        )),
+        "{summary}"
+    );
+    let people = part(
+        summary,
+        "<ul class=\"thread-summary__item thread-summary__people\" aria-label=\"Most active members\">",
+        "</ul>",
+    );
+    let shown = people.matches("<li>").count();
+    assert!((1..=5).contains(&shown), "{people}");
+    assert!(
+        people[..people.find("</li>").unwrap()].contains(&format!("title=\"{top}\"")),
+        "the most active member comes first: {people}"
+    );
+    // A member who blocked the most active one does not see them there.
+    let top_uid = site
+        .scalar(&format!(
+            "SELECT uid FROM gonof_common_member WHERE username='{top}'"
+        ))
+        .await;
+    let viewer = site
+        .scalar("SELECT uid FROM gonof_common_member WHERE username='tester-3'")
+        .await;
+    if viewer != top_uid {
+        site.execute(&format!(
+            "INSERT INTO gonof_home_member_block (uid, blocked_uid, dateline) VALUES ({viewer}, {top_uid}, 1)"
+        ))
+        .await;
+        let member = site.get("/thread-103", Some(&site.member)).await;
+        let summary = part(
+            &member.body,
+            "<div class=\"thread-summary\" data-optional>",
+            "</article>",
+        );
+        assert!(!summary.contains(&format!("title=\"{top}\"")), "{summary}");
+    }
+
+    // The foot: the thread's board's latest threads as a table, without the thread itself.
+    let foot = part(&thread.body, "<div class=\"thread-foot\">", "</section>");
+    has_blocks(foot, &["related"]);
+    assert!(
+        foot.contains("<h2 class=\"panel__title\">Related threads</h2>"),
+        "{foot}"
+    );
+    assert!(
+        foot.contains("<table class=\"block-table__table\">"),
+        "{foot}"
+    );
+    assert!(
+        foot.contains("<th class=\"block-table__topic\" scope=\"row\">"),
+        "{foot}"
+    );
+    assert!(!foot.contains("href=\"/thread-103"), "{foot}");
+    let fid = site
+        .scalar("SELECT fid FROM gonof_forum_thread WHERE tid=103")
+        .await;
+    assert!(
+        foot.contains(&format!("<tr data-board=\"{fid}\">")),
+        "{foot}"
+    );
+    site.services.cleanup().await.unwrap();
+}
+
+/// The side-sections module's cookie folds Ledger's board tree before the page reaches the browser; ids that are not
+/// block ids are ignored, and a skin without the module ignores the cookie.
+#[tokio::test]
+async fn ledger_opens_the_side_sections_the_reader_folded() {
+    let site = Site::new(true).await;
+    use_ledger(&site, None).await;
+    let home = site.get("/", None).await;
+    let open = "<meta name=\"gonof-side-cookie\" content=\"";
+    let at = home.body.find(open).expect("the cookie's name") + open.len();
+    let name = home.body[at..at + home.body[at..].find('"').unwrap()].to_owned();
+    assert!(name.starts_with("gonof_side"), "{name}");
+
+    let folded = site
+        .get_with("/", None, &[("cookie", &format!("{name}=Bad.side-boards"))])
+        .await;
+    let side = part(
+        &folded.body,
+        "<div class=\"side-nav\" data-side-nav>",
+        "<main ",
+    );
+    assert!(
+        side.contains("aria-labelledby=\"block-side-boards-title\" data-folded>"),
+        "{side}"
+    );
+    assert!(
+        side.contains("<ul class=\"block-boards__tree\" id=\"block-side-boards-tree\" hidden>"),
+        "{side}"
+    );
+    assert!(
+        side.contains("<a class=\"block-nav__all\" href=\"/forums\" data-optional hidden>"),
+        "{side}"
+    );
+    // The site's destinations have no heading to fold by.
+    assert_eq!(side.matches("data-folded").count(), 1, "{side}");
+
+    // Harbor has the same block but not the module.
+    test_support::set_setting(
+        site.db(),
+        "settings.layout.body",
+        &json!({"v": 1, "skin": "harbor"}).to_string(),
+    )
+    .await
+    .unwrap();
+    site.services.global.refresh_all().await.unwrap();
+    let harbor = site
+        .get_with("/", None, &[("cookie", &format!("{name}=side-boards"))])
+        .await;
+    assert!(!harbor.body.contains("data-folded"));
+    assert!(!harbor.body.contains("gonof-side-cookie"));
     site.services.cleanup().await.unwrap();
 }

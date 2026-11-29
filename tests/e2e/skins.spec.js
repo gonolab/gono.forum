@@ -336,13 +336,143 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
     });
 
     // Under a skin without the module the tools are the row of links, and the toggle stays hidden.
-    test('ledger: a post\'s tools stay a row of links', async ({ page }) => {
-      await preview(page, instance, 'ledger');
+    test('default: a post\'s tools stay a row of links', async ({ page }) => {
+      await preview(page, instance, 'default');
       await page.goto(`${instance.origin}/thread-104`);
       const menu = page.locator('details.mod-tools__more').first();
       await expect(menu).toHaveJSProperty('open', true);
       await expect(menu.locator(':scope > summary')).toBeHidden();
       await expect(menu.locator('.mod-tools__link').first()).toBeVisible();
+    });
+
+    // Ledger's header-title module: once the thread's title has scrolled away the header shows it, and its link goes
+    // back up to it.
+    test('ledger: the header shows the thread\'s title once it scrolls away', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-103`);
+      const html = page.locator('html');
+      const link = page.locator('.header-title a.header-title__link');
+      await expect(link).toBeHidden();
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await expect(html).toHaveAttribute('data-header-title', '');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveText((await page.locator('#thread-title').textContent()).trim());
+      await expect(page.locator('.header-title .board-chip')).toBeVisible();
+      await link.click();
+      await expect(page.locator('#thread-title')).toBeFocused();
+      await expect(html).not.toHaveAttribute('data-header-title', '');
+    });
+
+    // Ledger's side-sections module folds the board tree, and the server keeps it folded on the next page.
+    test('ledger: the boards\' section folds and stays folded', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      const toggle = page.locator('.side-nav button.side-section__toggle');
+      const tree = page.locator('.side-nav .block-boards__tree');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(tree).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(tree).toBeHidden();
+      await page.reload();
+      await expect(tree).toBeHidden();
+      await expect(page.locator('.side-nav .block-nav[data-folded]')).toHaveCount(1);
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
+      await expect(tree).toBeVisible();
+    });
+
+    // Ledger's quote-selection module quotes a selection in a post into the reply box.
+    test('ledger: a selection in a post is quoted in the reply box', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-104`);
+      const selected = await page.locator('#floor-1 .prose').evaluate((prose) => {
+        const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT, { acceptNode: (node) => (node.textContent.trim().length > 6 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+        const node = walker.nextNode();
+        const range = document.createRange();
+        range.setStart(node, 0);
+        range.setEnd(node, 6);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        return range.toString();
+      });
+      const button = page.locator('button.quote-selection');
+      await expect(button).toBeVisible();
+      await button.click();
+      await expect(page.locator('html')).toHaveAttribute('data-composer-dock', 'open');
+      const field = page.locator('#reply-editor textarea');
+      await expect(field).toBeFocused();
+      const value = await field.inputValue();
+      expect(value).toMatch(/\]\(post:\d+\)\n> /);
+      expect(value).toContain(`> ${selected.trim()}`);
+      await expect(button).toHaveCount(0);
+      await field.fill('');
+    });
+
+    // Ledger's shortcuts module: j and k move through the list, o opens the thread, ? lists the keys.
+    test('ledger: keys move through a list and open a thread', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      const rows = page.locator('.rows--topics > .rows__item[data-thread-id]');
+      await page.keyboard.press('j');
+      await expect(page.locator('[data-shortcut-selected]')).toHaveCount(1);
+      const first = await page.locator('[data-shortcut-selected]').getAttribute('data-thread-id');
+      await page.keyboard.press('j');
+      const second = await page.locator('[data-shortcut-selected]').getAttribute('data-thread-id');
+      expect(second).not.toBe(first);
+      await page.keyboard.press('k');
+      await expect(page.locator('[data-shortcut-selected]')).toHaveAttribute('data-thread-id', first);
+      await page.keyboard.press('?');
+      const help = page.locator('dialog.shortcuts-help');
+      await expect(help).toBeVisible();
+      await expect(help.locator('kbd').first()).toHaveText('j');
+      await page.keyboard.press('Escape');
+      await expect(help).toBeHidden();
+      await expect(rows.first()).toBeVisible();
+      await page.keyboard.press('o');
+      await expect(page).toHaveURL(new RegExp(`/thread-${first}(\\?|$)`));
+    });
+
+    // Ledger's new-threads module: when the list's first page holds a thread the page does not show, a button above
+    // the list says so and loads the list again.
+    test('ledger: a list says when newer threads wait', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.clock.install();
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      const row = page.locator('.rows--topics > .rows__item[data-thread-id]:not(.rows__item--pinned)').first();
+      const id = await row.getAttribute('data-thread-id');
+      await row.evaluate((element) => element.remove());
+      await page.clock.fastForward(61 * 1000);
+      const button = page.locator('div.new-threads[role="status"] button.new-threads__button');
+      await expect(button).toBeVisible();
+      await expect(button).toContainText('1');
+      await button.click();
+      await expect(page.locator(`.rows--topics > .rows__item[data-thread-id="${id}"]`)).toHaveCount(1);
+      await expect(button).toHaveCount(0);
+    });
+
+    // Ledger's floor-position module: on a phone a button shows the floor being read and opens the timeline.
+    test('ledger: a phone shows the floor being read and opens the timeline', async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-103`);
+      const button = page.locator('button.floor-position');
+      await expect(button).toBeVisible();
+      await expect(button).toHaveText(/^\d+ \/ \d+$/);
+      await button.click();
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      const sheet = page.locator('#floor-position-sheet');
+      await expect(sheet).toBeVisible();
+      await expect(sheet.locator('.block--thread-outline')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await expect(button).toBeFocused();
+      await expect(page.locator('.layout__aside > .block--thread-outline')).toHaveCount(1);
     });
   });
 }
