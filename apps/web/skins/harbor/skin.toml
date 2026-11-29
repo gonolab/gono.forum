@@ -62,4 +62,8 @@ enabled = [
   "hero-dismiss",
   "share",
   "likers",
+  "repliers",
+  "post-tools-menu",
+  "search-suggest",
+  "notification-menu",
 ]

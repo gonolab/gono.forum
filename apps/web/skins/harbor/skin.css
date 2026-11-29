@@ -70,6 +70,19 @@
   color: var(--text);
 }
 
+/* The signed-in member's name beside the avatar (the optional account-nav__name). */
+.account-nav__name[data-optional] {
+  display: inline;
+  max-inline-size: 140px;
+  margin-inline: 6px 2px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ------------------------------------------------------------------ */
 /* Colored masthead: the "colored" palette puts the header on the main */
 /* color; only colors change, and each item's focus ring turns to the  */
@@ -81,12 +94,12 @@
   background: var(--primary-bg);
 }
 
-:root[data-palette="colored"] :is(.masthead__brand, .drawer-toggle, .masthead__search-button, .theme-switch, .masthead__action, .account-nav__toggle) {
+:root[data-palette="colored"] :is(.masthead__brand, .drawer-toggle, .masthead__search-button, .theme-switch, .masthead__action, .account-nav__toggle, .account-nav__name, .masthead__title, .masthead__back, .masthead__compose, .masthead__find-toggle, .notification-menu__toggle) {
   --focus-ring: var(--primary-text);
   color: var(--primary-text);
 }
 
-:root[data-palette="colored"] :is(.drawer-toggle, .masthead__search-button, .theme-switch, .masthead__action, .masthead__action--register, .account-nav__toggle):hover {
+:root[data-palette="colored"] :is(.drawer-toggle, .masthead__search-button, .theme-switch, .masthead__action, .masthead__action--register, .account-nav__toggle, .masthead__back, .masthead__compose, .masthead__find-toggle, .notification-menu__toggle):hover {
   background: var(--primary-hover);
   color: var(--primary-text);
 }
@@ -358,6 +371,11 @@
   background: var(--secondary-bg);
   color: var(--text);
   font-weight: 500;
+}
+
+/* The side column (and on phones the header) holds the new-thread button, so the toolbar leaves its own out. */
+.list-toolbar__compose {
+  display: none;
 }
 
 /* The sort and category menus (the list-menus module) as grey buttons with a caret. */
@@ -737,10 +755,36 @@
   justify-content: center;
 }
 
-/* The labels in the band are drawn in reverse: the band's text color as their ground. */
-.thread-head__tags .tag {
-  background: var(--board-on-color, var(--label, var(--tag-news-text)));
-  color: var(--board-color, var(--bg));
+/* The band holds the thread's board as a tag drawn in reverse (the band's text color as its ground) over the title,
+   and the thread's tools; the board tag stands in for the breadcrumb, and the labels and counts are left out, as the
+   list rows carry them. */
+.thread-head__board[data-optional] {
+  display: inline-flex;
+}
+
+.thread-head__board > .board-chip {
+  display: inline-flex;
+  align-items: center;
+  block-size: 22px;
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  background: var(--board-on-color, var(--hero-text));
+  color: var(--board-color, var(--hero-bg));
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.thread-head__board > .board-chip:hover {
+  text-decoration: underline;
+}
+
+.thread-head__tags > .tag,
+.thread-stats__count,
+.thread-stats__posters,
+.thread-stats__views,
+.topic__main > nav.crumbs {
+  display: none;
 }
 
 .thread-stats__tools {
@@ -762,6 +806,18 @@
 
 .layout__aside > .block--thread-reply ~ .block--thread-outline {
   position: static;
+}
+
+/* The timeline's ends named over their dates ("Original post", "Now"). */
+.timeline__end {
+  display: grid;
+  gap: 2px;
+}
+
+.timeline__end-label {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
 }
 
 .layout__aside > .block--thread-outline.block--timeline > .panel__title {
@@ -818,9 +874,13 @@ html:not([data-composer-dock="open"]) .reply-box {
   display: none;
 }
 
-/* What a reply answers, as a grey tag before its text. */
+/* What a reply answers, as a grey tag before its text, as wide as its words. */
 .floor__context {
   display: inline-flex;
+  justify-self: start;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  box-sizing: border-box;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
@@ -861,6 +921,13 @@ html:not([data-composer-dock="open"]) .reply-box {
   color: var(--text-strong);
   font-size: 15px;
   font-weight: 600;
+}
+
+/* The name and the time alone: the level and the opening poster's mark are left out, and the floor number too, since
+   the time links to the floor. Verified and honor badges stay. */
+.floor__byline > :is(.tag--level, .floor__op),
+.floor__number {
+  display: none;
 }
 
 /* Member titles as small grey labels beside the name. */
@@ -1061,24 +1128,16 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 /* ------------------------------------------------------------------ */
-/* Member space: the head as a band in the hero colors                 */
+/* Member space: the head in the band across the page                  */
 /* ------------------------------------------------------------------ */
 
-/* The member's head reads as a band: a 96px avatar beside the name, the bio under them, and the counts as one line of
-   figures before their words. */
-.profile__head.panel {
-  --text-strong: var(--hero-text);
-  --text: var(--hero-text);
-  --text-muted: var(--hero-text);
-  --link: var(--hero-text);
-  --link-hover: var(--hero-text);
-  padding-block: 28px;
-  padding-inline: 24px;
+/* The member's head opens the page in the band (frame.page_head = "wide"): a 96px avatar ringed in the band's color
+   beside the name, the bio under them, and the counts as one line of figures before their words. */
+.page-head--banner > .profile__head.panel {
+  padding: 0;
   border: 0;
-  border-radius: var(--r);
-  background: var(--hero-bg);
+  background: none;
   box-shadow: none;
-  color: var(--hero-text);
 }
 
 .profile__head .person--large {
@@ -1097,8 +1156,12 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 .profile__head .person--large .person__name {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
+}
+
+.profile__head .growth-progress progress {
+  accent-color: var(--hero-text);
 }
 
 .profile__head > .tally {
@@ -1279,6 +1342,10 @@ html:not([data-composer-dock="open"]) .reply-box {
     display: inline-flex;
   }
 
+  .account-nav__name[data-optional] {
+    display: none;
+  }
+
   .rows[data-forum-directory] {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1318,11 +1385,6 @@ html:not([data-composer-dock="open"]) .reply-box {
   .page-head--banner .board-head__glyph[data-optional] {
     inline-size: 26px;
     block-size: 26px;
-  }
-
-  .profile__head.panel {
-    padding-block: 20px;
-    padding-inline: 16px;
   }
 
   .profile__head .person--large .person__avatar {

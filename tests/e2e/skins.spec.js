@@ -223,6 +223,7 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await expect(page.locator('.masthead__title')).toHaveText(title);
       await expect(page.locator('.masthead__brand')).toBeHidden();
       await expect(page.locator('.masthead__compose')).toBeVisible();
+      await expect(page.locator('.masthead__back')).toBeVisible();
       const find = page.locator('.masthead__inner > details.masthead__find');
       await expect(find).toBeVisible();
       await find.locator(':scope > summary').click();
@@ -277,6 +278,61 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await page.locator(`#${id} button`).click();
       if (count === 1) await expect(line).toHaveCount(0);
       else await expect(line.locator('a', { hasText: name })).toHaveCount(0);
+    });
+
+    // Harbor's search-suggest module lists threads as the reader types; the keyboard opens one.
+    test('harbor: the search field suggests threads', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'harbor');
+      await page.goto(`${instance.origin}/`);
+      const field = page.locator('.masthead__inner > form input.masthead__query');
+      await expect(field).toHaveAttribute('role', 'combobox');
+      await field.fill('Rust');
+      const list = page.locator(`#${await field.getAttribute('aria-controls')}`);
+      await expect(list).toBeVisible();
+      await expect(field).toHaveAttribute('aria-expanded', 'true');
+      const first = list.locator('.search-suggest__option--thread').first();
+      await expect(first).toBeVisible();
+      const href = await first.getAttribute('data-href');
+      await field.press('ArrowDown');
+      await expect(field).toHaveAttribute('aria-activedescendant', await first.getAttribute('id'));
+      await expect(first).toHaveAttribute('aria-selected', 'true');
+      await field.press('Enter');
+      await expect(page).toHaveURL(new URL(href, instance.origin).href);
+    });
+
+    // Harbor's notification-menu module opens the notifications in a panel; Escape closes it.
+    test('harbor: the bell opens the notifications', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'harbor');
+      await page.goto(`${instance.origin}/`);
+      const bell = page.locator('button.notification-menu__toggle');
+      await expect(bell).toBeVisible();
+      await expect(page.locator('#notification-link')).toBeHidden();
+      await bell.click();
+      await expect(bell).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#notification-menu #notification-list')).toBeVisible();
+      await expect(page.locator('#notification-menu a.notification-menu__all')).toHaveAttribute('href', /\/my\/notifications$/);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#notification-menu')).toBeHidden();
+      await expect(bell).toBeFocused();
+    });
+
+    // Harbor names who replied to a post, shows each post's time as its link, and names the timeline's ends.
+    test('harbor: a thread names its repliers and its timeline ends', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'harbor');
+      const asked = page.waitForResponse((response) => response.url().includes('/api/repliers?pids='));
+      await page.goto(`${instance.origin}/thread-103?view=flat`);
+      await asked;
+      const line = page.locator('p.floor__repliers').first();
+      await expect(line).toBeVisible();
+      await expect(line.locator('a').first()).toHaveAttribute('href', /\/posts\/\d+$/);
+      const floor = page.locator('#topic-replies .floor').first();
+      await expect(floor.locator('a.floor__time').first()).toBeVisible();
+      await expect(floor.locator('a.floor__number').first()).toBeHidden();
+      await expect(page.locator('.timeline__end--first .timeline__end-label')).toBeVisible();
+      await expect(page.locator('.timeline__end--last .timeline__end-label')).toBeVisible();
     });
 
     // Under a skin without the module the tools are the row of links, and the toggle stays hidden.
