@@ -1022,7 +1022,8 @@ impl ContentWriter {
 
     /// Denormalized copy columns are written all at once (`content::copies`): the three permission columns and the
     /// top-level forum id have no defaults, so missing one fails with 1364. A new thread does not increment the
-    /// site-wide version; lists change keys through the new-post watermark.
+    /// site-wide version; lists change keys through the new-post watermark. The start of the opening post
+    /// (`opening_summary`) is cut to 255 characters in code, as the last reply's is.
     async fn insert_thread(
         &self,
         tx: &mut Tx<'_>,
@@ -1031,10 +1032,11 @@ impl ContentWriter {
         copies: &super::copies::ThreadCopies,
         timestamp: i64,
     ) -> Result<i64> {
-        let result = crate::db::query("INSERT INTO gonof_forum_thread (fid, authorid, subject, dateline, lastpost, category,visibility,author,family_fid) VALUES (?, ?, ?, ?, ?, ?,?,?,?)")
+        let summary: String = request.body.chars().take(255).collect();
+        let result = crate::db::query("INSERT INTO gonof_forum_thread (fid, authorid, subject, dateline, lastpost, category,visibility,author,family_fid,opening_summary) VALUES (?, ?, ?, ?, ?, ?,?,?,?,?)")
             .bind(request.fid).bind(uid).bind(&request.title).bind(timestamp).bind(timestamp).bind(request.activity.kind)
             .bind(request.visibility.as_str())
-            .bind(&copies.author.username).bind(copies.forum.family_fid)
+            .bind(&copies.author.username).bind(copies.forum.family_fid).bind(summary)
             .execute(self.db.observe(&mut **tx)).await?;
         Ok(i64::try_from(result.last_insert_id()).context("thread ID out of range")?)
     }

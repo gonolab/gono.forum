@@ -11,7 +11,7 @@ use site::Site;
 
 /// The page's banner: from the band to the list page under it (`home/index.html`).
 fn banner(html: &str) -> &str {
-    let start = html.find("<div class=\"page-hero\">").expect("a banner");
+    let start = html.find("<div class=\"page-hero\"").expect("a banner");
     &html[start..start + html[start..].find("<div class=\"listing\">").unwrap()]
 }
 

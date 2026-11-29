@@ -1,4 +1,4 @@
-/* Page frame: skip-link, container, site-main, masthead (brand, logo, boards, board-list, board, search, find, tools, action, notifications; masthead--rail), forum-more, theme-switch, account-nav, account-menu, mobile-nav, drawer-toggle, drawer, banner-row, banner, colophon, site-frame, side-nav, the rail header. */
+/* Page frame: skip-link, container, site-main, masthead (brand, logo, boards, board-list, board, search, find, tools, action, notifications; masthead--rail), forum-more, theme-switch, account-nav, account-menu, mobile-nav, drawer-toggle, drawer, banner-row, banner, colophon, site-frame, side-nav, the wide banner, the folded side column, the rail header, the phone header. */
 
 /* ------------------------------------------------------------------ */
 /* Page skeleton                                                       */
@@ -533,6 +533,15 @@ html[data-theme="dark"] .theme-switch__dark {
   inline-size: 100%;
   min-inline-size: 0;
   margin-inline-start: 0;
+}
+
+/* The phone header (html[data-phone-header="title"], docs/skins.md, "Frame"): the page's title, the search button (a
+   copy beside the box, outside .masthead__tools) and the new-thread button exist only from 760px down (below);
+   wider, the header is as it was. */
+.masthead__title,
+.masthead__compose,
+html[data-phone-header="title"] .masthead__inner > .masthead__find {
+  display: none;
 }
 
 /* Guest buttons. nav_fit.rs: 14px text, 10px padding on each side plus a 1px border. */
@@ -1076,12 +1085,102 @@ html[data-theme="dark"] .theme-switch__dark {
   overscroll-behavior: contain;
 }
 
+/* A wide banner beside the side column (frame.page_head = "wide", docs/skins.md, "Page head banner"): the band takes
+   the first row of the frame's grid, across the side column and the main column, and the side column and the page's
+   content (div.site-frame__content) the second. <main> spans both rows as a subgrid, so the markup keeps its order:
+   the side navigation before <main>, the band inside it. The band's ground reaches the window's edges as a shadow,
+   which takes no room and adds no scrolling, clipped to the band's own height. */
+.site-frame--wide {
+  grid-template-rows: auto 1fr;
+  row-gap: 0;
+}
+
+.site-frame--wide > .side-nav {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.site-frame--wide > .site-frame__main {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  align-items: start;
+}
+
+.site-frame--wide > .site-frame__main > .page-hero {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin-block-end: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 100vmax var(--hero-bg);
+  clip-path: inset(0 -100vmax);
+}
+
+.site-frame--wide > .site-frame__main > .page-hero > .page-hero__inner {
+  padding-inline: 0;
+}
+
+.site-frame--wide > .site-frame__main > .site-frame__content {
+  grid-row: 2;
+  grid-column: 2;
+  min-inline-size: 0;
+  padding-block-start: 20px;
+}
+
+/* A thread page under a skin that leaves the side column out there (frame.thread_side_nav = false, <html
+   data-side-folded>): the header's drawer holds the navigation at every width, as it does from 1099px down. */
+:where(html[data-side-folded]) .mobile-nav {
+  display: block;
+  flex: none;
+}
+
+:where(html[data-side-folded]) .mobile-nav[open] > .drawer {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  z-index: 20;
+  max-block-size: calc(100dvh - 56px - var(--safe-top));
+  border-block-end: 1px solid var(--line);
+  box-shadow: var(--shadow-medium);
+}
+
+:where(html[data-side-folded][data-js="true"]) .mobile-nav[open]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--backdrop);
+}
+
+:where(html[data-side-folded][data-js="true"]) .mobile-nav[open] > .drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  z-index: 31;
+  inline-size: min(320px, 86vw);
+  max-block-size: none;
+  padding-block: calc(12px + var(--safe-top)) calc(16px + var(--safe-bottom));
+  border-block-end: 0;
+}
+
+html[data-side-folded][data-js="true"]:has(.mobile-nav[open]) {
+  overflow: hidden;
+}
+
 /* From 1099px down the side navigation folds into the header drawer, as the header navigation does from 900px: the
    drawer toggle shows here already, and router/nav_fit.rs leaves it room in the tiers below 1100. The drawer rules
    repeat those of the 900px breakpoint with no extra specificity (:where), so the narrower breakpoints below still
    adjust them. */
 @media (max-width: 1099px) {
   .site-frame {
+    display: block;
+  }
+
+  .site-frame--wide > .site-frame__main {
     display: block;
   }
 
@@ -1652,6 +1751,63 @@ html[data-header="rail"][data-header-hidden] .masthead {
 
   html[data-js="true"]:has(.mobile-nav[open]) {
     overflow: hidden;
+  }
+}
+
+/* The phone header: the page's title in place of the brand, centered in the room left; the search as the compact
+   header's button and panel in place of the box; the visitor's sign-in buttons left to the drawer, which lists them;
+   a new-thread button at the end. */
+@media (max-width: 760px) {
+  html[data-phone-header="title"] .masthead__brand,
+  html[data-phone-header="title"] .masthead__inner > .masthead__search,
+  html[data-phone-header="title"] .masthead__action {
+    display: none;
+  }
+
+  html[data-phone-header="title"] .masthead__title {
+    display: block;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-strong);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 34px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-phone-header="title"] .masthead__inner > .masthead__find {
+    display: block;
+  }
+
+  html[data-phone-header="title"] .masthead__compose {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: 34px;
+    block-size: 34px;
+    border-radius: var(--r-pill);
+    color: var(--text-muted);
+  }
+
+  html[data-phone-header="title"] .masthead__compose:hover {
+    background: var(--panel-alt);
+    color: var(--text);
+  }
+
+  html[data-phone-header="title"] .masthead__compose:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  html[data-phone-header="title"] .masthead__compose svg {
+    inline-size: 20px;
+    block-size: 20px;
   }
 }
 

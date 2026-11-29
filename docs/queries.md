@@ -231,7 +231,9 @@ are listed above; the new ones are below. Plans are from MySQL 8.4 and 5.7 on th
   `ref` on the index with the scope and the pin level as equalities, read backwards, `Using index` for the
   conditions (8.4: `Backward index scan; Using index`). The result is kept in the process cache per view (anonymous,
   members) until the list version changes (`board-last-posts`); a page with the boards' block reads at most four
-  statements per board on a miss.
+  statements per board on a miss. The forum directory (`/forums`) reads the top-level boards' latest threads the same
+  way (`data_sources::top_board_last_posts`), sharing that cache with the home page's board directory, for its
+  optional teasers.
 - **`thread.outline`** (`content::sources`): outside the thread's own page, `outline_head` reads the thread row by
   primary key under `content::thread_visible_sql` (`const`); `outline_floors` reads `(position, dateline)` on the post
   primary key, `FORCE INDEX (PRIMARY)` (`range` on `PRIMARY`; without the hint 8.4 takes `gonof_post_root_position`
@@ -334,6 +336,7 @@ lifetimes, clearing and broadcasting.
 | `gonof_forum_thread.author` | the author's username; for a deleted account a fixed marker (`copies::DELETED_AUTHOR`, translated when shown by `copies::shown_name`) | the INSERT (`copies::ThreadCopies`); `copies::member_changed` on renames and account deletion |
 | `last_reply_pid`, `last_reply_author`, `last_reply_summary`, `lastpost`, `valid_replies` | the latest visible reply and the number of visible replies | the reply statement in `content/writes.rs`; `content::reply_visibility_changed` after moderation and erasure; `copies::member_changed` for the name |
 | `last_reply_uid` | the uid of the latest visible reply's author; `NULL` without a reply, for a reply without an author and once that account is deleted (indexed, foreign key to the member) | the same statements as `last_reply_author`, in the same `UPDATE`: the reply statement, `content::reply_visibility_changed`, and `copies::member_changed`, which finds a member's threads by `WHERE last_reply_uid = ?` on its index and writes `NULL` on account deletion; migration 0004 filled it from `last_reply_pid` |
+| `opening_summary` | the first 255 characters of the opening post's Markdown source (cut in code, as `last_reply_summary` is), which lists write as an optional excerpt of pinned threads ([skins.md](skins.md), "Optional elements"); hidden from public models while the thread is withdrawn or erased, like the title | the INSERT (`writes.rs`, `insert_thread`); the edit of the opening post (`edits.rs`, beside the list thumbnail); erasure of the opening post empties it (`privacy/worker.rs`); `copies::rebuild_listing` writes it again where it differs |
 | `family_fid` | the parent forum's id, or the forum's own id for a top-level forum | the INSERT (`copies::ForumCopies`); `copies::move_thread`, in the statement that changes `fid`; `copies::resync_forum` when a forum gets another parent (`copies::forum_saved`) |
 | `displayorder` (negative values) | first post hidden, or a reserved state | `copies::sync_first_hidden` |
 | `gonof_forum_post.root_invisible` | the parent reply's `invisible` on nested replies; 0 on top-level replies and first posts | `copies::sync_root_invisible` when a top-level reply is hidden or unhidden |

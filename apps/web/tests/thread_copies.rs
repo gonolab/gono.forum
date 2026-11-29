@@ -818,6 +818,97 @@ async fn renames_avatars_and_closures_rewrite_member_copies() {
     f.services.cleanup().await.unwrap();
 }
 
+/// The start of the opening post on the thread row (`opening_summary`, docs/queries.md, "Copy columns"): its first 255
+/// characters as written, rewritten by an edit of the opening post (and not by a reply's), emptied by erasure.
+#[tokio::test]
+async fn the_opening_summary_follows_the_opening_post() {
+    let f = Fixture::new().await;
+    let author = f.member("summaryauthor").await;
+    let replier = f.member("summaryreplier").await;
+    let fid = f.forum("Summary forum", "copy-summary", "public", 0).await;
+    let summary = |tid: i64| {
+        let db = f.db.clone();
+        async move {
+            db::query_scalar::<String>(&format!(
+                "SELECT opening_summary FROM gonof_forum_thread WHERE tid={tid}"
+            ))
+            .fetch_one(db.executor())
+            .await
+            .unwrap()
+        }
+    };
+    // Longer than the copy, in characters of more than one byte: cut by characters.
+    let body = "港".repeat(300);
+    let opening = f
+        .writer
+        .publish(
+            author.member.uid,
+            NewThread {
+                visibility: Default::default(),
+                activity: Default::default(),
+                fid,
+                title: "Summary thread".into(),
+                body: body.clone(),
+                attachment_ids: vec![],
+                request_key: identity::random_token(),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(summary(opening.tid).await, "港".repeat(255));
+    f.assert_consistent().await;
+
+    let reply = f.reply(&replier, opening.tid, "A reply").await;
+    f.edit_body(replier.member.actor(), reply.pid, "An edited reply")
+        .await;
+    assert_eq!(summary(opening.tid).await, "港".repeat(255));
+    f.edit_body(author.member.actor(), opening.pid, "A **shorter** start")
+        .await;
+    assert_eq!(summary(opening.tid).await, "A **shorter** start");
+    f.assert_consistent().await;
+
+    // Erasing the author's content empties it with the opening post.
+    let now = identity::now();
+    privacy::submit(
+        &f.db,
+        &Access::Session(author.member.actor()),
+        NewRequest {
+            kind: "close".into(),
+            content_mode: "erase".into(),
+            request_key: identity::random_token(),
+            password: PASSWORD.into(),
+        },
+        now,
+    )
+    .await
+    .unwrap();
+    for _ in 0..3 {
+        privacy::process_pending(
+            &f.db,
+            &f.services.global,
+            &f.media,
+            &f.services.root,
+            &f.services.config.identity.local_directory,
+            90,
+            now + privacy::COOLING_SECONDS,
+        )
+        .await
+        .unwrap();
+    }
+    assert!(
+        f.scalar(&format!(
+            "SELECT erased_at FROM gonof_forum_post WHERE pid={}",
+            opening.pid
+        ))
+        .await
+            > 0,
+        "the opening post was erased"
+    );
+    assert_eq!(summary(opening.tid).await, "");
+    f.assert_consistent().await;
+    f.services.cleanup().await.unwrap();
+}
+
 /// The top-level forum id `family_fid` has no default: an INSERT that omits it fails directly with 1364 and never
 /// silently lands in some forum family. It is the only copy on the thread row without a default.
 #[tokio::test]
@@ -920,6 +1011,10 @@ async fn the_check_script_reports_each_kind_of_drift() {
             "threads whose visible reply count disagrees with the visible replies",
         ),
         (
+            format!("UPDATE gonof_forum_thread SET opening_summary='stale' WHERE tid={tid}"),
+            "threads whose opening summary disagrees with their opening post",
+        ),
+        (
             format!(
                 "UPDATE gonof_forum_post SET sub_position=1 WHERE pid={}",
                 reply.pid
@@ -938,7 +1033,7 @@ async fn the_check_script_reports_each_kind_of_drift() {
         );
         // No multi-table UPDATE: copy values come from subqueries, the same statement on both
         // backends.
-        f.execute("UPDATE gonof_forum_thread SET author=(SELECT m.username FROM gonof_common_member m WHERE m.uid=gonof_forum_thread.authorid),family_fid=(SELECT COALESCE(fo.parent_fid,fo.fid) FROM gonof_forum_forum fo WHERE fo.fid=gonof_forum_thread.fid),deleted_at=0,last_reply_author=(SELECT m.username FROM gonof_common_member m WHERE m.uid=gonof_forum_thread.authorid),valid_replies=1").await;
+        f.execute("UPDATE gonof_forum_thread SET author=(SELECT m.username FROM gonof_common_member m WHERE m.uid=gonof_forum_thread.authorid),family_fid=(SELECT COALESCE(fo.parent_fid,fo.fid) FROM gonof_forum_forum fo WHERE fo.fid=gonof_forum_thread.fid),deleted_at=0,last_reply_author=(SELECT m.username FROM gonof_common_member m WHERE m.uid=gonof_forum_thread.authorid),valid_replies=1,opening_summary=COALESCE((SELECT SUBSTRING(p.message,1,255) FROM gonof_forum_post p WHERE p.tid=gonof_forum_thread.tid AND p.first=1),'')").await;
         gono_forum_web::test_support::refresh_listing(&f.db)
             .await
             .unwrap();

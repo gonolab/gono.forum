@@ -54,14 +54,16 @@ pub enum Nav {
     Side,
 }
 
-/// Where the page head's blocks go (docs/skins.md, "Page head banner"): the top of the main column, or a band across
-/// the page under the header.
+/// Where the page head's blocks go (docs/skins.md, "Page head banner"): the top of the main column, a band across
+/// the page under the header (beside side navigation, across the main column), or a band that beside side navigation
+/// spans the side column too.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PageHead {
     #[default]
     Column,
     Banner,
+    Wide,
 }
 
 impl PageHead {
@@ -87,6 +89,23 @@ pub enum Header {
 impl Header {
     fn is_standard(&self) -> bool {
         *self == Self::Standard
+    }
+}
+
+/// The header on phones (docs/skins.md, "Frame"): the brand as on wider screens, or the page's title in its place,
+/// with a new-thread button at the end, the search as a button that opens it in a panel, and the visitor's sign-in
+/// buttons left to the drawer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PhoneHeader {
+    #[default]
+    Brand,
+    Title,
+}
+
+impl PhoneHeader {
+    fn is_brand(&self) -> bool {
+        *self == Self::Brand
     }
 }
 
@@ -163,6 +182,14 @@ pub struct Frame {
     /// The header's layout. Left out while it is the default.
     #[serde(default, skip_serializing_if = "Header::is_standard")]
     pub header: Header,
+    /// Thread pages show the side navigation (docs/skins.md, "Side navigation"); `false` leaves it out there, so the
+    /// thread and its aside take the page width and the header's drawer holds the navigation at every width. Left out
+    /// while it is the default.
+    #[serde(default = "Frame::yes", skip_serializing_if = "Frame::is_yes")]
+    pub thread_side_nav: bool,
+    /// The header on phones. Left out while it is the default.
+    #[serde(default, skip_serializing_if = "PhoneHeader::is_brand")]
+    pub phone_header: PhoneHeader,
 }
 
 impl Frame {
@@ -180,6 +207,9 @@ impl Frame {
     fn yes() -> bool {
         true
     }
+    fn is_yes(value: &bool) -> bool {
+        *value
+    }
     fn member() -> AvatarShape {
         AvatarShape::Member
     }
@@ -195,6 +225,8 @@ impl Default for Frame {
             page_head: PageHead::Column,
             home: HomeView::Threads,
             header: Header::Standard,
+            thread_side_nav: true,
+            phone_header: PhoneHeader::Brand,
         }
     }
 }
@@ -415,6 +447,18 @@ impl Manifest {
         if self.frame.header != Header::Standard && self.frame.header_boards {
             error(Problem::ManifestValue {
                 field: "frame.header".into(),
+            });
+        }
+        // Thread pages may leave out the side navigation only where the drawer can take its place at every width:
+        // side navigation without the header's boards (router/nav_fit.rs fitted those with the drawer toggle only
+        // below 1100px), and not under the rail header, whose start rail is the side navigation.
+        if !self.frame.thread_side_nav
+            && (self.frame.nav != Nav::Side
+                || self.frame.header_boards
+                || self.frame.header == Header::Rail)
+        {
+            error(Problem::ManifestValue {
+                field: "frame.thread_side_nav".into(),
             });
         }
         if let Some(height) = &self.frame.masthead_height {
@@ -644,6 +688,47 @@ avatar_shape = "circle"
             problems(&format!("{base}[frame]\nhome = \"gallery\"\n"))[..],
             [Problem::ManifestSyntax { .. }]
         ));
+        // The wide band is stored by name; thread pages without the side navigation need it without the header's
+        // boards, and not under the rail header.
+        let wide = Manifest::from_toml(&format!(
+            "{base}[frame]\nnav = \"side\"\nheader_boards = false\npage_head = \"wide\"\nthread_side_nav = false\n{side_nav}"
+        ))
+        .unwrap();
+        assert_eq!(wide.check(Trust::External), []);
+        let stored = wide.to_json();
+        assert!(stored.contains(r#""page_head":"wide""#), "{stored}");
+        let phone =
+            Manifest::from_toml(&format!("{base}[frame]\nphone_header = \"title\"\n")).unwrap();
+        assert_eq!(phone.check(Trust::External), []);
+        assert!(phone.to_json().contains(r#""phone_header":"title""#));
+        assert!(
+            !Manifest::from_toml(base)
+                .unwrap()
+                .to_json()
+                .contains("phone_header")
+        );
+        assert!(stored.contains(r#""thread_side_nav":false"#), "{stored}");
+        assert!(
+            !Manifest::from_toml(base)
+                .unwrap()
+                .to_json()
+                .contains("thread_side_nav")
+        );
+        for frame in [
+            "thread_side_nav = false\n".to_owned(),
+            format!("nav = \"side\"\nthread_side_nav = false\n{side_nav}"),
+            format!(
+                "nav = \"side\"\nheader_boards = false\nheader = \"rail\"\nthread_side_nav = false\n{side_nav}"
+            ),
+        ] {
+            assert!(
+                matches!(
+                    &problems(&format!("{base}[frame]\n{frame}"))[..],
+                    [Problem::ManifestValue { field }] if field == "frame.thread_side_nav"
+                ),
+                "{frame}"
+            );
+        }
         // Behavior modules: only built-in ones, each once.
         assert_eq!(
             problems(&format!(

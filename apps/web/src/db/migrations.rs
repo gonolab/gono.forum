@@ -61,6 +61,7 @@ const SOURCES: &[Source] = sources! {
     11 => "0011_list_heat.sql", "heat thresholds of thread lists";
     12 => "0012_thread_posters.sql", "the members who posted in a thread";
     13 => "0013_thread_likes.sql", "the opening post's likes on thread rows";
+    14 => "0014_thread_opening_summary.sql", "the start of the opening post on thread rows";
 };
 
 /// The latest migration version. Tests read it when asserting "migrated to the latest", so adding a migration does not

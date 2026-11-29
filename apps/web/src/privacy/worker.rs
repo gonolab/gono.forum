@@ -465,7 +465,7 @@ async fn run(
             crate::growth::sync_posts(db, &mut tx, &[pid], crate::growth::Cause::Revoke, now)
                 .await?;
             if first {
-                db::query("UPDATE gonof_forum_thread SET subject=?,deleted_at=?,version=version+1,cache_revision=cache_revision+1 WHERE tid=? AND authorid=?").bind(words.lang().governance_erased_subject()).bind(now).bind(tid).bind(c.uid).execute(db.observe(&mut *tx)).await?;
+                db::query("UPDATE gonof_forum_thread SET subject=?,opening_summary='',deleted_at=?,version=version+1,cache_revision=cache_revision+1 WHERE tid=? AND authorid=?").bind(words.lang().governance_erased_subject()).bind(now).bind(tid).bind(c.uid).execute(db.observe(&mut *tx)).await?;
                 // The first post's attachment references were just released and will be cleaned up next, so the list
                 // thumbnails are deleted too.
                 db::query("DELETE FROM gonof_forum_thread_image WHERE tid=?")

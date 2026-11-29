@@ -589,6 +589,8 @@ struct DirectoryForum {
 struct DirectoryGroup {
     forum: DirectoryForum,
     children: Vec<DirectoryForum>,
+    /// The board's latest thread, an optional element (docs/skins.md, "Optional elements").
+    latest: Option<crate::data::records::LastPost>,
 }
 #[derive(Template)]
 #[template(path = "site/forums.html")]
@@ -615,6 +617,11 @@ async fn directory(Page(state): Page) -> Response {
     } else {
         None
     };
+    // The latest thread of each top-level board, from the statements the board directory caches.
+    let mut latest = match super::data_sources::top_board_last_posts(&state).await {
+        Ok(latest) => latest,
+        Err(error) => return database_error(&state, error),
+    };
     let entry = |forum: &service::ForumRecord| DirectoryForum {
         fid: forum.fid,
         slug: forum.slug.clone(),
@@ -640,6 +647,10 @@ async fn directory(Page(state): Page) -> Response {
                 .filter(|child| child.parent_fid == Some(parent.fid) && shown(child))
                 .map(entry)
                 .collect(),
+            latest: latest
+                .iter()
+                .position(|(fid, _)| *fid == parent.fid)
+                .map(|at| latest.swap_remove(at).1),
         })
         .collect();
     render(&DirectoryTemplate {

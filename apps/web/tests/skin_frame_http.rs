@@ -272,9 +272,17 @@ async fn a_banner_page_head_opens_the_main_region() {
     assert!(hero.contains("</div></div></div>\n<div class=\"container\">"));
     let column = &home.body[home.body.find("layout__main").unwrap()..];
     assert!(!column.contains("class=\"page-head"));
-    // A board page's head, the board head by default, goes into the banner with its heading.
+    // A board page's head, the board head by default, goes into the banner with its heading; the band carries the
+    // board.
+    let fid = site
+        .scalar("SELECT fid FROM gonof_forum_forum WHERE slug='showcase'")
+        .await;
     let board = site.get("/showcase", None).await;
-    let hero = &board.body[board.body.find(banner).unwrap()..];
+    let board_banner = banner.replace(
+        "<div class=\"page-hero\">",
+        &format!("<div class=\"page-hero\" data-board=\"{fid}\">"),
+    );
+    let hero = &board.body[board.body.find(&board_banner).unwrap()..];
     assert!(hero.find("data-block=\"board-head\"").unwrap() < hero.find("layout__main").unwrap());
     assert_eq!(board.body.matches("<h1").count(), 1);
     // A page without head blocks has no banner.
@@ -296,7 +304,7 @@ async fn a_banner_page_head_opens_the_main_region() {
     )
     .await;
     let board = site.get("/showcase", None).await;
-    assert!(board.body.contains("<main class=\"site-main site-frame__main\" id=\"main\" tabindex=\"-1\">\n<div class=\"page-hero\"><div class=\"page-hero__inner\"><div class=\"page-head page-head--banner\">"));
+    assert!(board.body.contains(&format!("<main class=\"site-main site-frame__main\" id=\"main\" tabindex=\"-1\">\n<div class=\"page-hero\" data-board=\"{fid}\"><div class=\"page-hero__inner\"><div class=\"page-head page-head--banner\">")));
     assert!(!board.body.contains("<div class=\"container\">"));
     site.services.cleanup().await.unwrap();
 }
@@ -702,5 +710,153 @@ async fn the_server_writes_the_width_the_reader_chose_for_the_rail() {
         "{}",
         plain.body
     );
+    site.services.cleanup().await.unwrap();
+}
+
+/// A wide banner beside side navigation spans the side column too (docs/skins.md, "Page head banner"): the frame's grid
+/// gets the band as its first row and the page's content its own wrapper for the second. A board page's band carries
+/// its board, as does the side navigation's new-thread button there ("Board colors and glyphs").
+#[tokio::test]
+async fn a_wide_banner_spans_the_side_column() {
+    let site = Site::new(true).await;
+    use_skin(
+        &site,
+        "bandwide",
+        &SIDE.replace(
+            "header_boards = false",
+            "header_boards = false\npage_head = \"wide\"",
+        ),
+    )
+    .await;
+    let fid = site
+        .scalar("SELECT fid FROM gonof_forum_forum WHERE slug='showcase'")
+        .await;
+    let board = site.get("/showcase", None).await;
+    assert_eq!(board.status, StatusCode::OK);
+    assert!(
+        board
+            .body
+            .contains("<div class=\"site-frame container site-frame--wide\">"),
+        "{}",
+        board.body
+    );
+    assert!(board.body.contains(&format!(
+        "<main class=\"site-main site-frame__main site-main--hero\" id=\"main\" tabindex=\"-1\">\n<div class=\"page-hero\" data-board=\"{fid}\"><div class=\"page-hero__inner\"><div class=\"page-head page-head--banner\">"
+    )));
+    assert!(
+        board
+            .body
+            .contains("</div></div></div>\n<div class=\"site-frame__content\">")
+    );
+    assert_eq!(board.body.matches("<h1").count(), 1);
+    assert!(side_nav(&board.body).contains(&format!(
+        "href=\"/new/showcase\" hx-boost=\"false\" data-board=\"{fid}\">"
+    )));
+    // A page without head blocks keeps the plain frame, and its new-thread button names no board.
+    let home = site.get("/", None).await;
+    assert!(home.body.contains("<div class=\"site-frame container\">"));
+    assert!(!home.body.contains("site-frame__content") && !home.body.contains("page-hero"));
+    assert!(side_nav(&home.body).contains("href=\"/new\" hx-boost=\"false\">"));
+    // Under the top navigation a wide banner is the plain one.
+    use_skin(
+        &site,
+        "bandtop",
+        "[frame]\npage_head = \"wide\"\n[layout]\n\"page.head.home\" = [{ id = \"hello\", source = \"markdown\", body = { en = \"Hello\" } }]\n",
+    )
+    .await;
+    let home = site.get("/", None).await;
+    assert!(home.body.contains("<main class=\"site-main site-main--hero\" id=\"main\" tabindex=\"-1\">\n<div class=\"page-hero\"><div class=\"page-hero__inner container\">"));
+    site.services.cleanup().await.unwrap();
+}
+
+/// A skin may leave the side column out of thread pages (docs/skins.md, "Side navigation"): they keep the side
+/// navigation's header and say so on `<html>`, and other pages keep the column.
+#[tokio::test]
+async fn thread_pages_may_leave_the_side_column_out() {
+    let site = Site::new(true).await;
+    use_skin(
+        &site,
+        "folded",
+        &SIDE.replace(
+            "header_boards = false",
+            "header_boards = false\nthread_side_nav = false",
+        ),
+    )
+    .await;
+    let thread = site.get("/thread-103", None).await;
+    assert_eq!(thread.status, StatusCode::OK);
+    let tag = &thread.body[thread.body.find("<html").unwrap()..];
+    let tag = &tag[..tag.find('>').unwrap()];
+    assert!(
+        tag.contains(" data-nav=\"side\"")
+            && tag.contains(" data-header-boards=\"false\"")
+            && tag.contains(" data-side-folded"),
+        "{tag}"
+    );
+    assert!(!thread.body.contains("data-side-nav"), "{}", thread.body);
+    assert!(
+        thread
+            .body
+            .contains("<main class=\"container site-main\" id=\"main\" tabindex=\"-1\">")
+    );
+    // The drawer still lists the boards.
+    assert!(thread.body.contains("<details class=\"mobile-nav\">"));
+    assert!(thread.body.contains("href=\"/showcase\""));
+    for path in ["/", "/showcase", "/forums"] {
+        let page = site.get(path, None).await;
+        assert!(page.body.contains("data-side-nav"), "{path}");
+        assert!(!page.body.contains(" data-side-folded"), "{path}");
+    }
+    site.services.cleanup().await.unwrap();
+}
+
+/// The phone header (docs/skins.md, "Phone header"): the page's title, a second search form with its own field id and
+/// a new-thread button, written beside the standard header.
+#[tokio::test]
+async fn the_phone_header_shows_the_pages_title() {
+    let site = Site::new(true).await;
+    use_skin(&site, "phone", "[frame]\nphone_header = \"title\"\n").await;
+    let home = site.get("/", None).await;
+    assert!(home.body.contains(" data-phone-header=\"title\""));
+    assert!(
+        home.body
+            .contains("<p class=\"masthead__title\" aria-hidden=\"true\">All threads</p>"),
+        "{}",
+        home.body
+    );
+    assert!(home.body.contains("id=\"site-search\" type=\"search\""));
+    assert!(
+        home.body
+            .contains("id=\"site-search-phone\" type=\"search\"")
+    );
+    assert!(
+        home.body
+            .contains("<label class=\"sr-only\" for=\"site-search-phone\">")
+    );
+    assert!(
+        home.body
+            .contains("<a class=\"masthead__compose\" data-compose-entry href=\"/new\"")
+    );
+    let board = site.get("/showcase", None).await;
+    assert!(
+        board
+            .body
+            .contains("<a class=\"masthead__compose\" data-compose-entry href=\"/new/showcase\"")
+    );
+    let thread = site.get("/thread-103", None).await;
+    let title = site
+        .scalar("SELECT COUNT(*) FROM gonof_forum_thread WHERE tid=103")
+        .await;
+    assert_eq!(title, 1);
+    assert!(
+        thread
+            .body
+            .contains("<p class=\"masthead__title\" aria-hidden=\"true\">")
+    );
+    // Without the option the header has none of them.
+    use_skin(&site, "brand", "").await;
+    let home = site.get("/", None).await;
+    assert!(!home.body.contains("masthead__title") && !home.body.contains("site-search-phone"));
+    assert!(!home.body.contains("masthead__compose") && !home.body.contains("data-phone-header"));
     site.services.cleanup().await.unwrap();
 }

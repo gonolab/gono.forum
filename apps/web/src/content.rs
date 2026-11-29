@@ -60,6 +60,10 @@ pub struct Thread {
     /// plain text.
     #[serde(default)]
     pub last_reply_summary: String,
+    /// The first 255 characters of the opening post's Markdown source (`opening_summary`), read by lists only (the
+    /// thread page has the post itself); lists show it as plain text for pinned threads, an optional element.
+    #[serde(default)]
+    pub opening_summary: String,
     /// The pin level, 0 to 3 (`displayorder` of a listed thread).
     #[serde(default)]
     pub pin: i64,
@@ -673,7 +677,7 @@ const LIST_COLUMNS: &str =
     "t.tid,t.fid,t.authorid,t.version,t.closed,t.category,t.root_replies,t.cache_revision,
         t.deleted_at,t.subject,t.author,
         t.dateline,t.lastpost,t.last_reply_author,t.last_reply_pid,t.last_reply_uid,t.last_reply_summary,
-        t.views,t.displayorder,t.digest,t.maxposition,t.favorites,t.tips,t.likes,t.visibility,
+        t.opening_summary,t.views,t.displayorder,t.digest,t.maxposition,t.favorites,t.tips,t.likes,t.visibility,
         t.replies AS reply_count";
 
 /// Take whole rows straight from the index (the pinned block takes them by primary key).
@@ -1669,6 +1673,12 @@ fn decode_thread_row(row: DbRow, with_opening: bool) -> Result<Thread> {
             String::new()
         } else {
             decode_text(&row, "last_reply_summary")?
+        },
+        // The thread page reads the opening post itself, not its copy.
+        opening_summary: if withdrawn || erased || with_opening {
+            String::new()
+        } else {
+            decode_text(&row, "opening_summary")?
         },
         pin: row.try_get::<i64, _>("displayorder")?.clamp(0, 3),
         max_position: row.try_get("maxposition")?,

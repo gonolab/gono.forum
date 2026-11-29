@@ -263,6 +263,12 @@ SELECT 'threads whose like count disagrees with their opening post', COUNT(*)
   LEFT JOIN gonof_forum_post p ON p.first_tid = t.tid
  WHERE t.likes <> COALESCE(p.reactions, 0)
 UNION ALL
+-- A thread row's copy of the start of its opening post (docs/queries.md, "Copy columns"): its first 255 characters.
+SELECT 'threads whose opening summary disagrees with their opening post', COUNT(*)
+  FROM gonof_forum_thread t
+  LEFT JOIN gonof_forum_post p ON p.first_tid = t.tid
+ WHERE t.opening_summary <> SUBSTRING(COALESCE(p.message, ''), 1, 255)
+UNION ALL
 -- The site content revision has exactly one row, id=1, with a positive revision. Without that row, the increments on
 -- structural events fail and roll back.
 SELECT 'site content revision is not a single row id=1 with a positive revision', 1

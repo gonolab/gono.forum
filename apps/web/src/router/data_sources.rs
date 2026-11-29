@@ -629,6 +629,32 @@ async fn boards_records(
     ))))
 }
 
+/// The latest thread of each top-level board as the `boards` source reads it with `last_post` (the same cached
+/// statements as the board directory's), for the optional teaser of the forum directory (`/forums`, docs/skins.md,
+/// "Optional elements"); the visitor's blocks apply as they do there.
+pub(super) async fn top_board_last_posts(
+    state: &AppState,
+) -> anyhow::Result<Vec<(i64, records::LastPost)>> {
+    let filters = Filters::load(state).await?;
+    let params = params::Boards {
+        parent: Parent::Top,
+        counts: false,
+        last_post: true,
+    };
+    let records = match boards_records(state, &filters, params).await {
+        Ok(output) => output.records,
+        Err(FetchError::Internal(error)) => return Err(error),
+        Err(FetchError::NotFound | FetchError::Unauthorized) => return Ok(Vec::new()),
+    };
+    let Records::Boards(boards) = records else {
+        return Ok(Vec::new());
+    };
+    Ok(boards
+        .into_iter()
+        .filter_map(|board| board.last_post.map(|post| (board.fid, post)))
+        .collect())
+}
+
 /// The boards under `parent` (the top-level boards for `None`) the visitor sees, in display order: not blocked.
 fn listed<'a>(
     frame: &'a super::frame::SiteFrame,

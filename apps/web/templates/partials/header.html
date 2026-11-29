@@ -45,6 +45,10 @@
       </nav>
     </details>
     <a class="masthead__brand" href="{{ crate::site::base() }}/" translate="no">{% if !p.logo.is_empty() %}<img class="masthead__logo" src="{{ crate::site::href(p.logo) }}" alt="">{% endif %}{{ p.brand_name }}</a>
+    {%- if p.phone_title() %}
+    {#- The phone header (frame.phone_header = "title", docs/skins.md, "Frame"): from 760px down the page's title stands in for the brand; the page's own heading names it for screen readers. #}
+    <p class="masthead__title" aria-hidden="true">{{ p.heading }}</p>
+    {%- endif %}
     {#- Each board may appear twice, inline and in "More"; data-fit (the lowest width tier that keeps it inline) and data-until
         let frame.css show exactly one copy at any width. A skin with side navigation may leave the header's boards out
         (frame.header_boards); the drawer still lists them. #}
@@ -74,7 +78,12 @@
     </nav>
     {%- endif %}
     {%- if !p.header_compact() %}
-    {% include "partials/header_search.html" %}
+    {% let search_id = "site-search" %}{% include "partials/header_search.html" %}
+    {%- if p.phone_title() %}
+    {#- The phone header's search: the compact header's button and panel, shown from 760px down in place of the box. It
+        stays out of .masthead__tools, whose layout keys on holding the compact header's search. #}
+    {% let search_id = "site-search-phone" %}{% include "partials/header_find.html" %}
+    {%- endif %}
     {%- endif %}
     <div class="masthead__tools">
       {#- site.js removes hidden and rewrites aria-label and title for the current theme; frame.css shows the matching icon. #}
@@ -85,7 +94,7 @@
       </button>
       {%- if p.authenticated %}
       {%- if p.header_compact() %}
-      {% include "partials/header_find.html" %}
+      {% let search_id = "site-search" %}{% include "partials/header_find.html" %}
       {%- endif %}
       {#- The account toggle below names this link in aria-describedby, and frame.css reads its data-unread-count for the dot. #}
       {% let fragment = false %}{% include "partials/notification_link.html" %}
@@ -128,12 +137,16 @@
       <a class="masthead__action masthead__action--register" href="{{ crate::site::base() }}/register" hx-boost="false"{% if p.header_rail() %} title="{{ p.t.frame_register() }}"{% endif %}>{% if p.header_rail() %}<svg class="masthead__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="8" r="4"/><path d="M2.5 20a7.5 7.5 0 0 1 12.6-5.5M19 14v6M16 17h6"/></svg><span class="masthead__action-label">{{ p.t.frame_register() }}</span>{% else %}{{ p.t.frame_register() }}{% endif %}</a>
       {%- endif %}
       <a class="masthead__action" href="{{ crate::site::base() }}/login" hx-boost="false"{% if p.header_rail() %} title="{{ p.t.frame_log_in() }}"{% endif %}>{% if p.header_rail() %}<svg class="masthead__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M4 12h11M11 8l4 4-4 4"/></svg><span class="masthead__action-label">{{ p.t.frame_log_in() }}</span>{% else %}{{ p.t.frame_log_in() }}{% endif %}</a>
-      {% include "partials/header_find.html" %}
+      {% let search_id = "site-search" %}{% include "partials/header_find.html" %}
       {%- else %}
       <a class="masthead__action" href="{{ crate::site::base() }}/login" hx-boost="false">{{ p.t.frame_log_in() }}</a>
       {%- if p.registration_open() %}
       <a class="masthead__action masthead__action--register" href="{{ crate::site::base() }}/register" hx-boost="false">{{ p.t.frame_register() }}</a>
       {%- endif %}
+      {%- endif %}
+      {%- if p.phone_title() %}
+      {#- The phone header's new-thread button, from 760px down. #}
+      <a class="masthead__compose" data-compose-entry href="{{ crate::site::href(p.post_href()) }}" hx-boost="false" aria-label="{{ p.t.frame_new_thread() }}" title="{{ p.t.frame_new_thread() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h8"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
       {%- endif %}
     </div>
   </div>

@@ -114,6 +114,10 @@
                 {%- endif %}
                 <time class="row-meta__time" datetime="{{ crate::clock::iso(row.thread.updated as i64) }}" title="{{ row.time_title }}">{{ row.time }}</time>
               </p>
+              {#- Optional start of a pinned thread's opening post, hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
+              {%- if !row.opening_excerpt.is_empty() %}
+              <p class="row-opening-excerpt" data-optional>{{ row.opening_excerpt }}</p>
+              {%- endif %}
               {#- Optional excerpt of the last reply, hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
               {%- if !row.last_excerpt.is_empty() %}
               <p class="row-last-excerpt" data-optional>{{ row.last_excerpt }}</p>

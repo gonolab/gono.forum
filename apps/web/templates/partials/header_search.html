@@ -1,6 +1,6 @@
-{#- The header search (partials/header.html): a box in the standard header, the content of the search panel in the compact one (docs/skins.md, "Frame"). -#}
+{#- The header search (partials/header.html): a box in the standard header, the content of the search panel in the compact one and in the phone header with the page's title (docs/skins.md, "Frame"). search_id is the field's id, set by the includer: one page may hold both copies. -#}
 <form class="masthead__search" role="search" method="get" action="{{ crate::site::base() }}/search" hx-push-url="true">
-  <label class="sr-only" for="site-search">{{ p.t.frame_search_label() }}</label>
-  <input class="masthead__query" id="site-search" type="search" name="q" placeholder="{{ p.t.frame_search_placeholder() }}" maxlength="{{ p.search_max_length() }}" value="{{ p.query }}">
+  <label class="sr-only" for="{{ search_id }}">{{ p.t.frame_search_label() }}</label>
+  <input class="masthead__query" id="{{ search_id }}" type="search" name="q" placeholder="{{ p.t.frame_search_placeholder() }}" maxlength="{{ p.search_max_length() }}" value="{{ p.query }}">
   <button class="masthead__search-button" type="submit" aria-label="{{ p.t.frame_search_submit() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></button>
 </form>

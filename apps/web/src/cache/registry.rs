@@ -205,13 +205,13 @@ const fn anonymous(
     }
 }
 
-/// v11: rows carry the opening post's likes (v10: the last replier's uid and excerpt, the pin level, the highest
-/// floor, favorites and tips).
+/// v12: rows carry the start of the opening post (v11: the opening post's likes; v10: the last replier's uid and
+/// excerpt, the pin level, the highest floor, favorites and tips).
 pub const THREAD_LIST: Entry = anonymous(
     "thread-list",
     &[Invalidation::Versioned],
     Lifetime::List,
-    "home-v11",
+    "home-v12",
 );
 pub const SIDEBAR_TOPICS: Entry = anonymous(
     "sidebar-topics",
@@ -219,11 +219,12 @@ pub const SIDEBAR_TOPICS: Entry = anonymous(
     Lifetime::List,
     "sidebar-topics-v9",
 );
+/// v5: pinned rows carry the start of the opening post.
 pub const FORUM_PINS: Entry = anonymous(
     "forum-pins",
     &[Invalidation::Versioned],
     Lifetime::List,
-    "forum-pins-v4",
+    "forum-pins-v5",
 );
 /// v8: the key carries the interface language (docs/architecture.md, "Languages").
 pub const FEED_ITEMS: Entry = anonymous(
@@ -650,7 +651,7 @@ mod tests {
             other.redis_key("ns"),
             "different tags make different keys"
         );
-        assert!(first.redis_key("ns").starts_with("ns:cache:v2:home-v11:"));
+        assert!(first.redis_key("ns").starts_with("ns:cache:v2:home-v12:"));
         assert_eq!(slot("forums-members").map(|e| e.name), Some("forums"));
         assert!(slot("nope").is_none());
     }

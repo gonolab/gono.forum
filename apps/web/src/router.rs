@@ -572,6 +572,9 @@ struct PageMeta<'a> {
     /// The reader keeps the start rail wide (the rail-expand module's cookie), and the cookie's name for the module.
     rail_wide: bool,
     rail_cookie: String,
+    /// The page's title without the site's name, which the header shows on phones under a skin with
+    /// `frame.phone_header = "title"`.
+    heading: String,
     indexable: bool,
     /// Site verification meta (`settings.seo.verification`), output only on page 1 of the home page `/`,
     /// regardless of the indexing switch; empty on other pages.
@@ -724,6 +727,9 @@ struct Row<'a> {
     /// text the `threads` data source gives as `last_reply.summary`, from the thread row's copy. Empty without a
     /// reply and when the viewer blocked the member who wrote it.
     last_excerpt: String,
+    /// The start of a pinned thread's opening post as plain text, an optional element (docs/skins.md, "Optional
+    /// elements"); empty for other threads.
+    opening_excerpt: String,
 }
 
 /// One avatar of a list row's posters, with the name screen readers hear.
@@ -794,6 +800,11 @@ fn list_row<'t>(
     Row {
         last_excerpt: if thread.last_reply_pid.is_some() && !last_blocked {
             crate::markdown::card_excerpt(&thread.last_reply_summary, data_sources::SUMMARY_CHARS)
+        } else {
+            String::new()
+        },
+        opening_excerpt: if thread.pin > 0 {
+            crate::markdown::card_excerpt(&thread.opening_summary, data_sources::SUMMARY_CHARS)
         } else {
             String::new()
         },
@@ -1064,6 +1075,7 @@ fn meta<'a>(
         brand_name: crate::site::other(|row| row.site_name.clone())
             .flatten()
             .unwrap_or_else(|| state.frame.settings.site.header_brand().to_owned()),
+        heading: title.clone(),
         title: format!("{title} - {}", state.frame.settings.site.display_name()),
         description,
         canonical: canonical_url(state, None, path),
@@ -1172,12 +1184,28 @@ fn meta<'a>(
 }
 
 impl PageMeta<'_> {
-    /// The rendered blocks of the side navigation; empty when the page keeps the top navigation.
+    /// The rendered blocks of the side navigation; empty when the page keeps the top navigation or leaves the side
+    /// column out (`side_column`).
     fn side_nav(&self) -> &[String] {
-        if !self.side {
+        if !self.side_column() {
             return &[];
         }
         self.side_nav.get_or_init(|| blocks::side_nav(self))
+    }
+
+    /// The page shows the side navigation as a column: it has side navigation, and it is not a thread page under a
+    /// skin that leaves the column out there (`frame.thread_side_nav = false`, docs/skins.md, "Side navigation"),
+    /// where the header's drawer holds the navigation at every width.
+    fn side_column(&self) -> bool {
+        self.side && !self.side_folded()
+    }
+
+    /// `<html data-side-folded>`: a page with side navigation that leaves its column out, so the drawer takes its
+    /// place at every width.
+    fn side_folded(&self) -> bool {
+        self.side
+            && !self.skin.manifest.frame.thread_side_nav
+            && self.page_data.kind() == page_data::Kind::Thread
     }
 
     /// Whether `fid` is the board of this board page or of this thread page's thread, for `aria-current` in board
@@ -1192,10 +1220,27 @@ impl PageMeta<'_> {
     }
 
     /// The page head's blocks go into a band across the page under the header (docs/skins.md, "Page head banner"):
-    /// the skin chooses `frame.page_head = "banner"` and the page has head blocks.
+    /// the skin chooses `frame.page_head = "banner"` or `"wide"` and the page has head blocks.
     fn head_banner(&self) -> bool {
-        self.skin.manifest.frame.page_head == crate::skins::manifest::PageHead::Banner
+        self.skin.manifest.frame.page_head != crate::skins::manifest::PageHead::Column
             && !self.places.head.is_empty()
+    }
+
+    /// The band spans the side column too (`frame.page_head = "wide"` beside the side column): the side column and the
+    /// main region share a grid whose first row the band takes, and the page's own content is wrapped in
+    /// `div.site-frame__content` for the second.
+    fn head_wide(&self) -> bool {
+        self.head_banner()
+            && self.side_column()
+            && self.skin.manifest.frame.page_head == crate::skins::manifest::PageHead::Wide
+    }
+
+    /// The board of a board page, written as `data-board` on the band so the board variables reach it (docs/skins.md,
+    /// "Board colors and glyphs").
+    fn hero_board(&self) -> Option<i64> {
+        (self.page_data.kind() == page_data::Kind::Board)
+            .then(|| self.page_data.fid())
+            .flatten()
     }
 
     /// The behavior modules this page loads: the skin's `[behaviors] enabled`, on pages that allow them.
@@ -1205,6 +1250,11 @@ impl PageMeta<'_> {
         } else {
             &[]
         }
+    }
+
+    /// `<html data-phone-header="title">`: the header shows the page's title on phones (docs/skins.md, "Frame").
+    fn phone_title(&self) -> bool {
+        self.skin.manifest.frame.phone_header == crate::skins::manifest::PhoneHeader::Title
     }
 
     /// `<html data-behaviors>`: the loaded modules, space-separated.
@@ -1375,10 +1425,21 @@ impl PageMeta<'_> {
     /// (`/new/{slug}`); forums the member has blocked, forums this visitor cannot read on this site and other
     /// pages use `/new`, and the forum is chosen on the posting page.
     fn post_href(&self) -> String {
+        self.post_board()
+            .map_or_else(|| "/new".to_owned(), |forum| format!("/new/{}", forum.slug))
+    }
+
+    /// The board the new-thread button starts a thread in: the page's board, unless the reader blocked it.
+    fn post_board(&self) -> Option<&crate::organization::ForumRecord> {
         self.frame
             .forum(&self.active_slug)
             .filter(|forum| !self.frame.forum_filters.is_blocked(forum.fid))
-            .map_or_else(|| "/new".to_owned(), |forum| format!("/new/{}", forum.slug))
+    }
+
+    /// The `data-board` of the side navigation's new-thread button, so the board variables reach it (docs/skins.md,
+    /// "Board colors and glyphs").
+    fn post_board_fid(&self) -> Option<i64> {
+        self.post_board().map(|forum| forum.fid)
     }
 
     /// The site time zone written out ("UTC+8"), used where templates say "in the site time zone". The whole site
@@ -2026,6 +2087,8 @@ async fn browse(
     };
     if current_forum.is_none() && !search {
         page_meta.list_sort = Some(sort);
+        // The phone header names the list, not its sort, which the toolbar shows.
+        page_meta.heading = crate::i18n::current().frame_all_threads().into();
     }
     // A forum page's canonical points to its canonical domain (multi-domain sites).
     let forum_top = current_forum

@@ -763,6 +763,33 @@ pub async fn rebuild_listing(db: &Database, tx: &mut Tx<'_>) -> Result<()> {
         .execute(db.observe(&mut **tx))
         .await?;
     }
+    // The start of each opening post (`opening_summary`), cut in code as the write paths cut it, written where it
+    // differs.
+    let openings: Vec<(i64, String)> = db::query(
+        "SELECT t.tid,p.message,t.opening_summary FROM gonof_forum_thread t JOIN gonof_forum_post p ON p.first_tid = t.tid",
+    )
+    .fetch_all(db.observe(&mut **tx))
+    .await?
+    .into_iter()
+    .map(|row| {
+        let summary: String = row.try_get::<String, _>("message")?.chars().take(255).collect();
+        let stored: String = row.try_get("opening_summary")?;
+        Ok((row.try_get("tid")?, summary, stored))
+    })
+    .collect::<Result<Vec<(i64, String, String)>>>()?
+    .into_iter()
+    .filter(|(_, summary, stored)| summary != stored)
+    .map(|(tid, summary, _)| (tid, summary))
+    .collect();
+    for (tid, summary) in openings {
+        db::query(
+            "UPDATE gonof_forum_thread SET opening_summary=?,cache_revision=cache_revision+1 WHERE tid=?",
+        )
+        .bind(summary)
+        .bind(tid)
+        .execute(db.observe(&mut **tx))
+        .await?;
+    }
     crate::ranks::counts::rebuild(db, tx).await?;
     bump_site(db, tx).await
 }

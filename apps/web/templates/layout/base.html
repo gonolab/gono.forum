@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ p.t.tag() }}"{% if p.t.is_rtl() %} dir="rtl"{% endif %} data-base="{{ crate::site::base() }}" data-skin="{{ p.skin.id() }}" data-skin-source="{{ p.skin.source.as_str() }}" data-palette="{{ p.palette }}" data-nav="{{ p.nav_attribute() }}" data-header-boards="{{ p.header_boards() }}"{% if let Some(header) = p.header_attribute() %} data-header="{{ header }}"{% endif %}{% if let Some(shape) = p.avatar_shape %} data-avatar-shape="{{ shape }}"{% endif %}{% if !p.behaviors().is_empty() %} data-behaviors="{{ p.behaviors_attribute() }}"{% endif %}{% if p.rail_expanded() %} data-rail-expanded{% endif %}>
+<html lang="{{ p.t.tag() }}"{% if p.t.is_rtl() %} dir="rtl"{% endif %} data-base="{{ crate::site::base() }}" data-skin="{{ p.skin.id() }}" data-skin-source="{{ p.skin.source.as_str() }}" data-palette="{{ p.palette }}" data-nav="{{ p.nav_attribute() }}" data-header-boards="{{ p.header_boards() }}"{% if let Some(header) = p.header_attribute() %} data-header="{{ header }}"{% endif %}{% if let Some(shape) = p.avatar_shape %} data-avatar-shape="{{ shape }}"{% endif %}{% if !p.behaviors().is_empty() %} data-behaviors="{{ p.behaviors_attribute() }}"{% endif %}{% if p.rail_expanded() %} data-rail-expanded{% endif %}{% if p.side_folded() %} data-side-folded{% endif %}{% if p.phone_title() %} data-phone-header="title"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -126,30 +126,34 @@
 </div>
 {%- endif %}
 {#- Under a skin with side navigation (docs/skins.md, "Side navigation") the side.nav blocks and the main region share
-    the page width; frame.css folds the side navigation into the header drawer from 1099px down. Under a skin that
-    shows the page head as a banner ("Page head banner") the head's blocks open the main region: across the page, or
-    across the main column beside side navigation. #}
-{%- if p.side %}
-<div class="site-frame container">
+    the page width; frame.css folds the side navigation into the header drawer from 1099px down, and a thread page
+    under a skin that leaves the column out there (data-side-folded) has none. Under a skin that shows the page head
+    as a banner ("Page head banner") the head's blocks open the main region: across the page, or across the main
+    column beside side navigation; a wide banner beside side navigation takes the first row of the frame's grid,
+    over the side column too, and the page's content the second (div.site-frame__content). #}
+{%- if p.side_column() %}
+<div class="site-frame container{% if p.head_wide() %} site-frame--wide{% endif %}">
   <div class="side-nav" data-side-nav>{% for html in p.side_nav() %}{{ html|safe }}{% endfor %}</div>
-<main class="site-main site-frame__main" id="main" tabindex="-1">
+<main class="site-main site-frame__main{% if p.head_wide() %} site-main--hero{% endif %}" id="main" tabindex="-1">
 {%- else if p.head_banner() %}
 <main class="site-main site-main--hero" id="main" tabindex="-1">
 {%- else %}
 <main class="container site-main" id="main" tabindex="-1">
 {%- endif %}
 {%- if p.head_banner() %}
-<div class="page-hero"><div class="page-hero__inner{% if !p.side %} container{% endif %}"><div class="page-head page-head--banner">{% for html in p.places.head %}{{ html|safe }}{% endfor %}</div></div></div>
-{%- if !p.side %}
+<div class="page-hero"{% if let Some(fid) = p.hero_board() %} data-board="{{ fid }}"{% endif %}><div class="page-hero__inner{% if !p.side_column() %} container{% endif %}"><div class="page-head page-head--banner">{% for html in p.places.head %}{{ html|safe }}{% endfor %}</div></div></div>
+{%- if p.head_wide() %}
+<div class="site-frame__content">
+{%- else if !p.side_column() %}
 <div class="container">
 {%- endif %}
 {%- endif %}
 {% block content %}{% endblock %}
-{%- if p.head_banner() && !p.side %}
+{%- if p.head_banner() && (p.head_wide() || !p.side_column()) %}
 </div>
 {%- endif %}
 </main>
-{%- if p.side %}
+{%- if p.side_column() %}
 </div>
 {%- endif %}
 <footer class="colophon">

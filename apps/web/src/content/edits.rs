@@ -565,6 +565,11 @@ impl ContentEditor {
             // changes already advance the site version, so list caches switch keys accordingly.
             if post.first {
                 super::thread_images::rewrite(&self.db, &mut tx, post.tid, post.pid, body).await?;
+                // The lists' copy of the opening post's start, cut to 255 characters in code as the last reply's is.
+                let summary: String = body.chars().take(255).collect();
+                crate::db::query("UPDATE gonof_forum_thread SET opening_summary=?,cache_revision=cache_revision+1 WHERE tid=?")
+                    .bind(summary).bind(post.tid)
+                    .execute(self.db.observe(&mut *tx)).await?;
             }
             crate::db::query("INSERT INTO gonof_forum_post_revision (pid,version,editor_uid,subject,message,dateline) VALUES (?,?,?,?,?,?)")
                 .bind(post.pid).bind(post.version).bind(actor.uid).bind(post.first.then_some(post.title.as_str())).bind(&post.body).bind(timestamp)

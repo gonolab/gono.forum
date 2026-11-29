@@ -23,6 +23,10 @@
         <span class="row-meta__views" aria-label="{{ p.t.home_views_label(row.thread.views) }}"{% if row.view_heat > 0 %} data-heat="{{ row.view_heat }}"{% endif %}><span class="stat">{{ p.t.home_views_short(p.stat_compact(row.thread.views), p.stat_label(p.t.home_views_short_label(row.thread.views)))|safe }}</span></span>
         <time class="row-meta__time" datetime="{{ crate::clock::iso(row.thread.updated as i64) }}">{{ row.time }}</time>
       </p>
+      {#- Optional start of a pinned thread's opening post, hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
+      {%- if !row.opening_excerpt.is_empty() %}
+      <p class="row-opening-excerpt" data-optional>{{ row.opening_excerpt }}</p>
+      {%- endif %}
       {#- Optional excerpt of the last reply, as in the main list (docs/skins.md, "Optional elements"). #}
       {%- if !row.last_excerpt.is_empty() %}
       <p class="row-last-excerpt" data-optional>{{ row.last_excerpt }}</p>

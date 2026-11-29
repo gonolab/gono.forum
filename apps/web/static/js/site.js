@@ -58,8 +58,10 @@
     }
   });
   // The drawer is the navigation from 900px down, and from 1099px down beside side navigation, where the side
-  // navigation folds into it (docs/skins.md, "Side navigation").
-  const drawerShown = () => matchMedia(document.documentElement.dataset.nav === 'side' ? '(max-width: 1099px)' : '(max-width: 900px)').matches;
+  // navigation folds into it, and at every width on a page that leaves the side column out (data-side-folded,
+  // docs/skins.md, "Side navigation").
+  const drawerShown = () => document.documentElement.hasAttribute('data-side-folded')
+    || matchMedia(document.documentElement.dataset.nav === 'side' ? '(max-width: 1099px)' : '(max-width: 900px)').matches;
   // While the drawer is open as the navigation, the page it covers is inert: every sibling of the drawer's ancestors
   // up to <body> (the rest of the header, the main region, the footer), so screen readers and Tab stay in the drawer.
   // Its own toggle stays reachable. Only the elements made inert here are released again, when the drawer closes,
@@ -158,7 +160,7 @@
 // as head-support adds its skin stylesheet, so a page with another skin (such as /manage/skins, which always uses
 // the default) never pairs one skin's stylesheet with another's palette name. The language and direction come along:
 // the site language may have changed since this page loaded, and screen readers read the page in <html lang>.
-const frameAttributes = ['lang', 'dir', 'data-skin', 'data-skin-source', 'data-palette', 'data-nav', 'data-header-boards', 'data-header', 'data-avatar-shape', 'data-behaviors', 'data-rail-expanded'];
+const frameAttributes = ['lang', 'dir', 'data-skin', 'data-skin-source', 'data-palette', 'data-nav', 'data-header-boards', 'data-header', 'data-avatar-shape', 'data-behaviors', 'data-rail-expanded', 'data-side-folded'];
 document.addEventListener('htmx:afterSwap', event => {
   if (!event.detail?.boosted) return;
   const tag = (event.detail.xhr?.responseText || '').match(/<html\b[^>]*>/i);

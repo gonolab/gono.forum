@@ -974,9 +974,10 @@ a.row-title:hover {
   line-clamp: 2;
 }
 
-/* The optional excerpt of a topic row's last reply (docs/skins.md, "Optional elements"): plain text, two lines at
-   most. site.css hides it until a skin shows it. */
-.row-last-excerpt {
+/* The optional excerpts of a topic row (docs/skins.md, "Optional elements"): the last reply's, and a pinned thread's
+   opening post's; plain text, two lines at most. site.css hides them until a skin shows them. */
+.row-last-excerpt,
+.row-opening-excerpt {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
@@ -987,6 +988,29 @@ a.row-title:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+/* The optional latest thread of a board in the forum directory (docs/skins.md, "Optional elements"): its title and
+   when, on one line. site.css hides it until a skin shows it. */
+.row-latest {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: 13px;
+}
+
+.row-latest__title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-latest__time {
+  flex: none;
+  color: var(--text-muted);
 }
 
 .row-meta {

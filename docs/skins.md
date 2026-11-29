@@ -43,12 +43,14 @@ nav = "top"                          # "top", or "side" for side navigation (see
 header_boards = true                 # false leaves the header's boards out; only with nav = "side"
 masthead_height = "52px"             # optional: the declared header height (--masthead-h), 40 to 120 px
 avatar_shape = "member"              # circle, rounded or square fixes every avatar; member leaves it to members
-page_head = "column"                 # "column", or "banner" for the page head as a band (see "Page head banner")
+page_head = "column"                 # "column", "banner" for the page head as a band, or "wide" for a band over the side column too (see "Page head banner")
 home = "threads"                     # "threads", or "boards" to open the home page with the board directory
 header = "standard"                  # "standard", "compact" with the search as a button, or "rail" (see "Rail header")
+thread_side_nav = true               # false leaves the side column out of thread pages (see "Side navigation")
+phone_header = "brand"               # "brand", or "title" for the page's title in the header on phones (see "Phone header")
 
 [behaviors]
-enabled = ["timeline", "progress"]   # built-in modules: timeline, progress, autohide-header, docked-composer, side-nav-toggle, post-tools-menu
+enabled = ["timeline", "progress"]   # built-in modules ("Behavior modules")
 ```
 
 Unknown keys are errors, and so are behavior modules this core does not have or names listed twice. `[layout]` is
@@ -297,8 +299,9 @@ content dataset may set them ([content-import.md](content-import.md), "boards.js
 - **Variables.** While at least one board has a color or a glyph, every page links the board stylesheet
   `/boards.css?k=<skin>&v=<hash>` after `forum.css` (`<link … data-board-style>`), compiled for the page's skin
   (`k` is the hash of the skin's stylesheet, so a colored variant has its own). It sets, on the `data-board="<fid>"`
-  hook of list rows, board blocks, the board head, the thread page's `article.thread` and the rows of the forum
-  directory (`/forums`), inside the `core` cascade layer:
+  hook of list rows, board blocks, the board head, the thread page's `article.thread`, the rows of the forum
+  directory (`/forums`), a board page's banner (`div.page-hero`, "Page head banner") and the side navigation's
+  new-thread button on a board's pages (`a.block-nav__post`, "Core blocks"), inside the `core` cascade layer:
 
   | Variable | Value |
   | --- | --- |
@@ -376,7 +379,7 @@ debug panel lists every block of the page with its time and the skipped ones wit
 | `site-overview` | `card` | The site statistics and the newest members. |
 | `friend-links` | `list` | The friend links and the link to apply; only on page 1 of the main domain's home page. |
 | `board-head` | `head` | A board page's head: name, icon, follow and filter controls, description, moderators, posting guide; it carries the board's `data-board`. The board's glyph and its counts are optional elements ("Optional elements"). |
-| `nav-boards` | `tree` | The board tree with the new-thread button; the board of the page, or of the thread, is `aria-current="page"`. Optional links to all threads and to the forum directory and a heading around it ("Optional elements"). |
+| `nav-boards` | `tree` | The board tree with the new-thread button, which carries the `data-board` of the board it starts a thread in (the page's board, unless the reader blocked it), so the board variables reach it; the board of the page, or of the thread, is `aria-current="page"`. Optional links to all threads and to the forum directory and a heading around it ("Optional elements"). |
 | `nav-links` | `list` | The header navigation's entries, as the navigation document (`/manage/navigation`) sets them. While the site has no navigation document (or one that no longer parses) and the header shows its default list of top-level boards, the block shows nothing: that list is what `nav-boards` shows, so a layout with both does not list the boards twice. |
 | `markdown` | `prose` | Its `body` in the page's language. |
 | `nav-site` | `list` | The site's own destinations, an icon (`svg.block-site__icon`) and a label (`span.block-site__label`) each: the new-thread entry (`a.block-site__link--compose`), the thread list, its newest threads (`/?sort=created`) and its featured threads (`/?sort=featured`), the forum directory and the leaderboard; the page's own is `aria-current="page"` (the thread list on the home page in its other sorts). Side navigation only; under the rail header ("Rail header") it shows the icons alone. |
@@ -420,6 +423,8 @@ The skin's manifest and the request's choice are written on `<html>`:
 | `data-avatar-shape` | `circle` or `square` when the skin fixes that shape; when it leaves the shape to members, `circle` for a member who chose round avatars. Absent for the default rounded corners. |
 | `data-behaviors` | The behavior modules the page loads, space-separated ("Behavior modules"); absent when it loads none. |
 | `data-rail-expanded` | Under the rail header of a skin that turns on the `rail-expand` module, while the reader keeps the start rail wide (the module's cookie, "Behavior modules"); also on pages that load no modules, so the rail keeps its width there. |
+| `data-side-folded` | On a thread page with side navigation under a skin with `frame.thread_side_nav = false`: the page has no side column and the header's drawer holds the navigation at every width ("Side navigation"). |
+| `data-phone-header` | `title` under a skin with `frame.phone_header = "title"` ("Phone header"); absent otherwise. |
 
 ### Side navigation
 
@@ -449,6 +454,12 @@ the column appears on every page built on `layout/base.html` except the admin ar
   no navigation document; see "Core blocks") shows the top navigation with the header's boards, as does the admin
   area. `data-nav` says which the page shows.
 - **Width.** `--side-nav-w` (200px) is the column's width; a built-in skin keeps it.
+- **Thread pages.** A skin with `frame.thread_side_nav = false` leaves the column out of thread pages, so the thread
+  and its aside take the page width. Those pages keep `data-nav="side"` and the header without its boards, carry
+  `<html data-side-folded>`, and show the drawer toggle at every width; the drawer lists the boards as it does on
+  narrow screens, and `site.js` treats it as the navigation (making the rest of the page inert while it is open).
+  The option needs side navigation without the header's boards, which `router/nav_fit.rs` fitted with the toggle only
+  below 1100px, and is refused with the rail header, whose start rail is the side navigation.
 
 ### Compact header
 
@@ -514,7 +525,36 @@ content keeps the page width; beside side navigation it spans the main column:
 Inside the band the text roles (`--text-strong`, `--text`, `--text-muted`, `--link`) take the hero's text color and
 the blocks lose their card look. A page without head blocks (by default every page but board pages) has no band, and
 its markup is the same as under `column`. The band stays inside `<main>`, so the skip link and the page's heading
-work as before.
+work as before. On a board page the band carries the board's `data-board`, so the board variables reach it ("Board
+colors and glyphs").
+
+With `frame.page_head = "wide"` the band also spans the side column beside side navigation (under the top navigation
+it is the same as `banner`): the frame's grid gets a first row for the band, `<main>` spans both rows as a subgrid,
+and the page's content is wrapped for the second row:
+
+```html
+<div class="site-frame container site-frame--wide">
+  <div class="side-nav" data-side-nav>…</div>
+<main class="site-main site-frame__main site-main--hero" id="main" tabindex="-1">
+<div class="page-hero"><div class="page-hero__inner"><div class="page-head page-head--banner">…</div></div></div>
+<div class="site-frame__content">…the page…</div>
+</main>
+</div>
+```
+
+The markup keeps its order, so the side navigation still comes before `<main>` for the keyboard while the band shows
+above it. The band's ground reaches the window's edges as a box shadow clipped to its height (`--hero-bg`; a skin
+that paints the band in another color paints the shadow too), which takes no room and adds no scrolling. From 1099px
+down, where the side column folds into the drawer, the band opens the main region as before, still edge to edge.
+
+### Phone header
+
+With `frame.phone_header = "title"`, from 760px down the header shows the page's title in place of the brand
+(`p.masthead__title`, `aria-hidden`, since the page's own heading names it; on the home page's list "All threads"),
+the search as the compact header's button and panel (`details.masthead__find`, a second copy of the search form
+beside the box, outside `.masthead__tools`), and a new-thread button at the end (`a.masthead__compose`), and leaves
+the visitor's sign-in buttons to the drawer, which lists them. Wider, the header is the standard one; under the
+compact or rail header the search is already a button and is not copied.
 
 ### Board directory home
 
@@ -803,6 +843,8 @@ stylesheet that shows one should hide what it replaces, so that nothing is read 
 | `span.row-meta__posts[data-optional]` | After `row-meta__today` wherever a board's counts are written: the board directory (`board-dir__counts`), the board head (`board-head__counts`) and the forum directory: the board's posts in all, its threads and their visible replies, split into number and word like the thread count ("Counts") and shortened like it. | Nothing. A stylesheet may show it in place of the posts today. |
 | `span.floor__context-avatar[data-optional]`, `span.floor__context-excerpt[data-optional]` | Last in a reply's context line (`p.floor__context`, "Reply to … · #3"), while the post it answers can be shown: that post's author's avatar, and the start of what it says as plain text, at most 100 characters, without spoilers, images, quotes, or the text of mentions and attachment links. Left out when that post is hidden (itself, or with the floor it is nested under), withdrawn or erased, its author's account is deleted, or the reader blocked its author. | Nothing. |
 | `a.floor__replies[data-optional]` | In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in the nested view, where its nested replies are. The `inline-replies` module ("Behavior modules") opens them under the reply instead. | Nothing: it adds a shortcut. |
+| `p.row-opening-excerpt[data-optional]` | In the row body of a pinned thread's topic list row or cross-forum pin, after `row-meta` and before `row-last-excerpt`: the start of the opening post as plain text, at most 120 characters (the thread row's copy, `opening_summary`, docs/queries.md, "Copy columns"); left out while the thread is withdrawn or erased. Two lines at most in the core's style. | Nothing: no other element of a row holds the opening post's text. |
+| `p.row-latest[data-optional]` | In the forum directory (`/forums`), in the row body of each top-level board, before its child boards: the board's latest thread (the `boards` source's `last_post`, the board directory's cached statements), its title as a link (`a.row-latest__title`) and when (`time.row-latest__time`), after the screen-reader words "Latest thread:"; left out where the latest poster is someone the visitor blocked. | Nothing: the directory has no other teaser. |
 
 Two more hooks change the default markup without hiding anything:
 
