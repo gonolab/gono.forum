@@ -180,6 +180,105 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await expect(box).toBeHidden();
     });
 
+    // Harbor's hero-dismiss module closes the welcome, and the server leaves it out of later pages.
+    test('harbor: a closed welcome stays closed', async ({ page }) => {
+      await preview(page, instance, 'harbor');
+      await page.goto(`${instance.origin}/`);
+      const intro = page.locator('.page-hero .site-intro[data-enhanced="hero-dismiss"]');
+      await expect(intro).toBeVisible();
+      await intro.locator('button.hero-dismiss').click();
+      await expect(page.locator('.page-hero')).toHaveCount(0);
+      await expect(page.locator('#main')).toBeFocused();
+      await page.reload();
+      await expect(page.locator('.site-intro')).toHaveCount(0);
+      await expect(page.locator('html')).toHaveAttribute('data-skin', 'harbor');
+    });
+
+    // Harbor leaves the side column out of thread pages: the drawer holds the boards at every width, and the rest of
+    // the page is inert while it is open.
+    test('harbor: a thread page keeps the boards in the drawer', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'harbor');
+      await page.goto(`${instance.origin}/thread-104`);
+      await expect(page.locator('html')).toHaveAttribute('data-side-folded', '');
+      await expect(page.locator('[data-side-nav]')).toHaveCount(0);
+      const toggle = page.locator('.mobile-nav > summary');
+      await expect(toggle).toBeVisible();
+      await toggle.click();
+      await expect(page.locator('.mobile-nav .drawer')).toBeVisible();
+      await expect(page.locator('#main')).toHaveJSProperty('inert', true);
+      // The board pages keep the column.
+      await page.goto(`${instance.origin}/`);
+      await expect(page.locator('[data-side-nav]')).toBeVisible();
+      await expect(page.locator('.mobile-nav > summary')).toBeHidden();
+    });
+
+    // Harbor's phone header shows the page's title with a search button and a new-thread button.
+    test('harbor: the phone header names the page', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await preview(page, instance, 'harbor');
+      await page.goto(`${instance.origin}/thread-104`);
+      const title = (await page.locator('#thread-title').textContent()).trim();
+      await expect(page.locator('.masthead__title')).toBeVisible();
+      await expect(page.locator('.masthead__title')).toHaveText(title);
+      await expect(page.locator('.masthead__brand')).toBeHidden();
+      await expect(page.locator('.masthead__compose')).toBeVisible();
+      const find = page.locator('.masthead__inner > details.masthead__find');
+      await expect(find).toBeVisible();
+      await find.locator(':scope > summary').click();
+      await expect(page.locator('#site-search-phone')).toBeFocused();
+    });
+
+    // Harbor's share module copies the thread's address where the browser has no share sheet.
+    test('harbor: the share button copies the thread\'s address', async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: (text) => { window.gonofCopied = text; return Promise.resolve(); } },
+          configurable: true,
+        });
+      });
+      await preview(page, instance, 'harbor');
+      await page.goto(`${instance.origin}/thread-104?view=flat`);
+      const button = page.locator('.block-reply .share__button');
+      await expect(button).toBeVisible();
+      await button.click();
+      await expect(page.locator('.share__status')).not.toBeEmpty();
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+      expect(await page.evaluate(() => window.gonofCopied)).toBe(new URL(canonical, instance.origin).href);
+      await expect(button).toBeFocused();
+    });
+
+    // Harbor's likers module names who liked a post for members, and follows a new like.
+    test('harbor: members see who liked a post', async ({ page }) => {
+      await preview(page, instance, 'harbor');
+      await page.goto(`${instance.origin}/thread-104`);
+      const name = (await page.locator('[data-current-user]').textContent()).trim();
+      // A post of someone else the administrator has not liked yet.
+      const id = await page.locator('#topic-replies .floor').evaluateAll((floors, me) => {
+        for (const item of floors) {
+          const author = item.querySelector(':scope > .row-body .row-author')?.textContent.trim();
+          const control = item.querySelector(':scope > .row-body > .actions-bar form.reaction-control');
+          if (control && author && author !== me && control.querySelector('button[aria-pressed="false"]')) return control.id;
+        }
+        return null;
+      }, name);
+      expect(id).toBeTruthy();
+      const form = page.locator(`#${id}`);
+      const floor = page.locator(`.floor:has(> .row-body > .actions-bar #${id})`);
+      const asked = page.waitForResponse((response) => response.url().includes('/api/likers?pids='));
+      await form.locator('button').click();
+      await asked;
+      const line = floor.locator(':scope > .row-body > p.floor__likers');
+      await expect(line).toBeVisible();
+      await expect(line.locator('a', { hasText: name })).toHaveCount(1);
+      // Undo the like: the line goes with the last like.
+      const count = Number((await page.locator(`#${id} [data-reaction-count]`).textContent()).replace(/\D/g, ''));
+      await page.locator(`#${id} button`).click();
+      if (count === 1) await expect(line).toHaveCount(0);
+      else await expect(line.locator('a', { hasText: name })).toHaveCount(0);
+    });
+
     // Under a skin without the module the tools are the row of links, and the toggle stays hidden.
     test('ledger: a post\'s tools stay a row of links', async ({ page }) => {
       await preview(page, instance, 'ledger');

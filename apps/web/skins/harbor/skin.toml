@@ -1,6 +1,6 @@
 # The built-in Harbor skin: board navigation in a column at the start of the page, a white ground with flat
-# surfaces, round avatars, a welcome band on the home page, title bands over boards and threads, and posts with a
-# large avatar column. It follows every rule of docs/styles.md, as built-in skins must (docs/skins.md, "Two kinds of
+# surfaces, round avatars, a welcome band on the home page and title bands over boards, both across the whole page,
+# a title band over threads, which leave the board column out, and posts with a large avatar column. It follows every rule of docs/styles.md, as built-in skins must (docs/skins.md, "Two kinds of
 # rules").
 contract = 1
 id = "harbor"
@@ -22,8 +22,14 @@ nav = "side"
 # The side column carries the boards, so the header leaves them out.
 header_boards = false
 avatar_shape = "circle"
-page_head = "banner"
+# The welcome and board bands span the board column too.
+page_head = "wide"
 home = "threads"
+# Thread pages leave the board column out: the thread and its aside take the page, and the header's drawer holds the
+# boards.
+thread_side_nav = false
+# On phones the header shows the page's title, a search button and a new-thread button.
+phone_header = "title"
 
 [layout]
 # The new-thread button and the boards, with their colors and glyphs.
@@ -38,11 +44,22 @@ home = "threads"
 # The home and board lists take the whole main column.
 "home.aside" = []
 "board.aside" = []
-# The member card over the scrubber of the thread's floors (the timeline module).
+# The Reply button (with the share module's button under it) over the scrubber of the thread's floors (the timeline
+# module).
 "thread.aside" = [
-  { id = "member-card-thread", source = "member-card" },
+  { id = "reply", source = "thread-reply" },
   { id = "outline", source = "thread.outline", view = "timeline", params = { tid = "current" }, title = { key = "block-title-outline" } },
 ]
 
 [behaviors]
-enabled = ["timeline", "progress", "autohide-header", "docked-composer"]
+enabled = [
+  "timeline",
+  "progress",
+  "autohide-header",
+  "docked-composer",
+  "list-menus",
+  "infinite-scroll",
+  "hero-dismiss",
+  "share",
+  "likers",
+]

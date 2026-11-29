@@ -1,11 +1,11 @@
 /* Harbor, a built-in skin (apps/web/skins/harbor): board navigation in a column at the side, a white ground with
    flat surfaces, 4px corners, round avatars, a topic list with board labels and a reply count column, a welcome band
-   with the site's name on the home page, title bands in the board's color over boards and threads, and posts beside
-   a large avatar column. It keeps every rule of
+   with the site's name on the home page and title bands in the board's color over boards, both across the page, a
+   title band over threads, and posts beside a large avatar column. It keeps every rule of
    docs/styles.md: the header keeps the sizes router/nav_fit.rs measured, the post actions stay visible, and colors
    come from the palettes. Blocks: sizes, avatars, masthead, colored masthead, controls, side navigation, layout and
    aside, listing, topic rows, labels, banner and board head, topic page, floors, actions, post body, board
-   directories, breakpoints. */
+   directories, member space, sign-in pages, breakpoints. */
 
 /* ------------------------------------------------------------------ */
 /* Sizes                                                               */
@@ -158,7 +158,8 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Side navigation: the new-thread button over the board list          */
+/* Side navigation: the new-thread button over the link to all threads, */
+/* the board list and the link to the forum directory                   */
 /* ------------------------------------------------------------------ */
 
 .side-nav > .panel {
@@ -173,6 +174,58 @@
   display: flex;
   inline-size: 100%;
   margin-block-end: 14px;
+}
+
+/* On a board's page and its threads' pages the button takes the board's color (its data-board). */
+.side-nav .block-nav__post[data-board] {
+  border-color: var(--board-color, var(--primary-bg));
+  background: var(--board-color, var(--primary-bg));
+  color: var(--board-on-color, var(--primary-text));
+}
+
+.side-nav .block-nav__post[data-board]:hover {
+  background: var(--board-color, var(--primary-hover));
+  background-image: linear-gradient(rgb(0 0 0 / 10%), rgb(0 0 0 / 10%));
+  color: var(--board-on-color, var(--primary-text));
+}
+
+/* The optional links to all threads and to the forum directory, before and after the boards, read as entries of the
+   same list; the boards' heading stays for screen readers. */
+.side-nav .block-nav__home,
+.side-nav .block-nav__all {
+  display: flex;
+  align-items: center;
+  min-block-size: 34px;
+  padding-inline: 4px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.side-nav .block-nav__all {
+  margin-block-start: 6px;
+}
+
+.side-nav .block-nav__home:hover,
+.side-nav .block-nav__all:hover {
+  color: var(--link-hover);
+  text-decoration: none;
+}
+
+.side-nav .block-nav__home[aria-current],
+.side-nav .block-nav__all[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.side-nav .block-nav__title[data-optional] {
+  display: block;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .side-nav .block-boards__tree {
@@ -220,6 +273,11 @@
 
 .side-nav .block-boards__children {
   padding-inline-start: 34px;
+}
+
+/* A board's child boards show only under the board being read, or when one of them is. */
+.side-nav .block-boards__tree > li:not(:has(a[aria-current])) > .block-boards__children {
+  display: none;
 }
 
 .side-nav .block-boards__children a {
@@ -302,6 +360,31 @@
   font-weight: 500;
 }
 
+/* The sort and category menus (the list-menus module) as grey buttons with a caret. */
+.list-menu__toggle {
+  min-block-size: 36px;
+  padding-inline: 13px;
+  border-radius: var(--r-sm);
+  background: var(--secondary-bg);
+  color: var(--secondary-text);
+}
+
+.list-menu__toggle:hover,
+.list-menu[open] > .list-menu__toggle {
+  background: var(--secondary-hover);
+  color: var(--text);
+}
+
+.list-menu > .list-menu__items > .tabs__item {
+  background: none;
+  font-weight: 400;
+}
+
+.list-menu > .list-menu__items > .tabs__item[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* ------------------------------------------------------------------ */
 /* Topic rows: a 36px avatar, the title, the board label on the end    */
 /* side and a reply count column; no rules between rows                */
@@ -373,11 +456,58 @@
   font-weight: 600;
 }
 
-/* Pin and lock icons before the title; the pin stands in for the "Pinned" label of the same row. */
+/* Pin and lock icons as round badges on the avatar's start edge, the lock under the pin; the pin stands in for the
+   "Pinned" label of the same row. */
 .rows--topics .row-icon {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 2px;
   display: inline-flex;
-  align-self: center;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  box-shadow: 0 0 0 2px var(--bg);
+  color: var(--bg);
+}
+
+.rows--topics .row-icon--pinned {
+  background: var(--tag-pinned-text);
+}
+
+.rows--topics .row-icon--pinned ~ .row-icon--locked {
+  inset-block-start: 30px;
+}
+
+.rows--topics .row-icon .meta-glyph {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+/* Under the title, the last reply's poster and when; the author's name stays for screen readers where there is a
+   reply, since the avatar shows the author. */
+.rows--topics .rows__item:has(.row-meta__last) .row-meta__author {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rows--topics .row-meta__last {
   color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* A pinned thread's opening post, two lines under its meta (the optional excerpt). */
+.rows--topics .row-opening-excerpt[data-optional] {
+  display: -webkit-box;
+  margin-block-start: 2px;
+  color: var(--text-subtle);
+  font-size: 13px;
 }
 
 .rows--topics .row-labels > .tag--pinned {
@@ -484,47 +614,58 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Banner and board head: a centered band                              */
+/* Banners: bands across the page (frame.page_head = "wide"); the      */
+/* welcome centered, a board's band in its color, its name at the start */
 /* ------------------------------------------------------------------ */
 
 .site-frame__main > .page-hero {
   border: 0;
 }
 
-.page-head--banner .board-head {
-  text-align: center;
-}
-
-.page-head--banner .board-head__top,
-.page-head--banner .board-head__actions {
-  justify-content: center;
-}
-
-.page-head--banner .board-head__title {
-  flex: none;
-  font-size: 22px;
-  font-weight: 400;
-}
-
-/* A board with a color fills the band with it; its text takes the color's own text color. The negative margins
-   undo the band's padding (blocks.css, "page-hero__inner"), so the color reaches the band's edges. */
-.page-head--banner > .board-head[data-board] {
+/* A board's band (the band carries the board's data-board) takes the board's color, to the window's edges; its text
+   takes the color's own text color. */
+.page-hero[data-board] {
   --text-strong: var(--board-on-color, var(--hero-text));
   --text: var(--board-on-color, var(--hero-text));
   --text-muted: var(--board-on-color, var(--hero-text));
   --link: var(--board-on-color, var(--hero-text));
   --link-hover: var(--board-on-color, var(--hero-text));
-  margin-block: -28px;
-  margin-inline: -24px;
-  padding-block: 28px;
-  padding-inline: 24px;
-  border-radius: var(--r);
   background: var(--board-color, var(--hero-bg));
   color: var(--board-on-color, var(--hero-text));
 }
 
-.page-head--banner .board-head__guide > summary {
-  margin-inline: auto;
+.site-frame--wide > .site-frame__main > .page-hero[data-board] {
+  box-shadow: 0 0 0 100vmax var(--board-color, var(--hero-bg));
+}
+
+/* The board's glyph beside its name in bold, the description under them. */
+.page-head--banner .board-head__top {
+  align-items: center;
+  gap: 12px;
+}
+
+.page-head--banner .board-head__glyph[data-optional] {
+  display: inline-flex;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  color: inherit;
+}
+
+.page-head--banner .board-head__glyph > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.page-head--banner .board-head__title {
+  flex: none;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.page-head--banner .board-head__desc {
+  font-size: 15px;
 }
 
 /* The home page's welcome band: the site's name over its description (the site-intro block), centered like a board
@@ -606,8 +747,30 @@
   margin-inline-start: 0;
 }
 
-.thread-head__reply {
-  display: inline-flex;
+/* The Reply button heads the aside (the thread-reply block) and sticks with the timeline under the top of the window;
+   the timeline's heading stays for screen readers. Where the aside folds away, from 760px down, the thread head shows
+   its own optional Reply button instead (Breakpoints). */
+.panel--aside.block-reply {
+  padding-block: 0;
+}
+
+.layout:has(> .layout__aside > .block--thread-reply) > .layout__aside {
+  position: sticky;
+  inset-block-start: calc(var(--sticky-top) + 20px);
+  align-self: start;
+}
+
+.layout__aside > .block--thread-reply ~ .block--thread-outline {
+  position: static;
+}
+
+.layout__aside > .block--thread-outline.block--timeline > .panel__title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .thread > .floor--opening {
@@ -643,11 +806,36 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 /* ------------------------------------------------------------------ */
-/* Floors: a 64px avatar column, no rules between posts                */
+/* Floors: a 64px avatar column, a rule between posts                  */
 /* ------------------------------------------------------------------ */
 
 .rows--posts > * + * {
-  border-block-start: 0;
+  border-block-start: 1px solid var(--line);
+}
+
+/* Each reply's link to the same floor in the other view: the switch over the replies does that for all of them. */
+.floor__switch {
+  display: none;
+}
+
+/* What a reply answers, as a grey tag before its text. */
+.floor__context {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-end: 8px;
+  padding-block: 2px;
+  padding-inline: 6px;
+  border-radius: var(--r-sm);
+  background: var(--panel-hover);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.floor__context a {
+  color: inherit;
 }
 
 .floor:not(.floor--sub) {
@@ -751,7 +939,7 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 /* ------------------------------------------------------------------ */
 /* Board directories: the home directory's glyphs on the board color,  */
-/* and the board's glyph or a dot before each name on /forums          */
+/* and /forums as tiles in each board's color                          */
 /* ------------------------------------------------------------------ */
 
 .board-dir {
@@ -766,37 +954,293 @@ html:not([data-composer-dock="open"]) .reply-box {
   color: var(--board-on-color, var(--text-muted));
 }
 
+/* The forum directory: three tiles to a row, each filled with its board's color (a board without one on the panel's
+   alternate ground), its glyph (or a dot) and name over its description, its child boards as a line of names, its
+   counts, and at its foot the board's latest thread (the optional row-latest). */
+.rows[data-forum-directory] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: var(--r);
+}
+
+.rows[data-forum-directory] > .rows__item {
+  --text-strong: var(--board-on-color, var(--text-strong));
+  --text: var(--board-on-color, var(--text));
+  --text-muted: var(--board-on-color, var(--text-muted));
+  --link: var(--board-on-color, var(--link));
+  --link-hover: var(--board-on-color, var(--link-hover));
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-block-size: 180px;
+  padding: 20px;
+  border: 0;
+  background: var(--board-color, var(--panel-alt));
+  color: var(--board-on-color, var(--text));
+}
+
+.rows[data-forum-directory] > .rows__item > .row-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
 .rows[data-forum-directory] > .rows__item > .row-body > .row-headline {
   align-items: center;
   gap: 10px;
 }
 
+.rows[data-forum-directory] > .rows__item > .row-body > .row-headline > .row-title {
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 600;
+}
+
 .rows[data-forum-directory] > .rows__item > .row-body > .row-headline::before {
   content: "";
   flex: none;
-  inline-size: 20px;
-  block-size: 20px;
-  background: var(--board-color, var(--text-subtle));
+  inline-size: 22px;
+  block-size: 22px;
+  background: var(--board-on-color, var(--text-subtle));
   mask-image: var(--board-glyph, radial-gradient(circle, currentColor 28%, transparent 32%));
   mask-size: 100% 100%;
 }
 
-.rows[data-forum-directory] > .rows__item > .row-body > :is(.row-excerpt, .row-meta, .rows--children) {
-  margin-inline-start: 30px;
+.rows[data-forum-directory] > .rows__item > .row-body > .row-excerpt {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.rows[data-forum-directory] .row-meta {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* Child boards: their names in bold on one line, without their own descriptions and counts. */
+.rows[data-forum-directory] .rows--children {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rows[data-forum-directory] .rows--children > .rows__item {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.rows[data-forum-directory] .rows--children :is(.row-excerpt, .row-meta) {
+  display: none;
+}
+
+.rows[data-forum-directory] .rows--children .row-title {
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rows[data-forum-directory] .row-latest[data-optional] {
+  display: flex;
+  margin-block-start: auto;
+  padding-block-start: 12px;
+  border-block-start: 1px solid currentColor;
+}
+
+.rows[data-forum-directory] .row-latest__title {
+  color: var(--text-strong);
+}
+
+.rows[data-forum-directory] .row-latest__time {
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Member space: the head as a band in the hero colors                 */
+/* ------------------------------------------------------------------ */
+
+/* The member's head reads as a band: a 96px avatar beside the name, the bio under them, and the counts as one line of
+   figures before their words. */
+.profile__head.panel {
+  --text-strong: var(--hero-text);
+  --text: var(--hero-text);
+  --text-muted: var(--hero-text);
+  --link: var(--hero-text);
+  --link-hover: var(--hero-text);
+  padding-block: 28px;
+  padding-inline: 24px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--hero-bg);
+  box-shadow: none;
+  color: var(--hero-text);
+}
+
+.profile__head .person--large {
+  align-items: center;
+  gap: 20px;
+}
+
+.profile__head .person--large .person__avatar {
+  inline-size: 96px;
+  block-size: 96px;
+  box-shadow: 0 0 0 4px var(--hero-bg);
+}
+
+.profile__head .person--large .avatar--initials {
+  font-size: 32px;
+}
+
+.profile__head .person--large .person__name {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.profile__head > .tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding-block-start: 12px;
+  border: 0;
+}
+
+.profile__head .tally__item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  text-align: start;
+}
+
+.profile__head .tally__value {
+  order: -1;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.profile__head .tally__label {
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sign-in pages                                                       */
+/* ------------------------------------------------------------------ */
+
+/* Log in and sign up as a card: the tabs read as its centered title, the current one strong and the other quieter
+   beside it, and the links under the form sit in a grey foot. */
+.panel--auth {
+  padding: 0;
+  overflow: hidden;
+}
+
+.panel--auth > .tabs--auth {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+  padding-block: 24px 0;
+  padding-inline: 24px;
+  box-shadow: none;
+}
+
+.tabs--auth .tabs__item {
+  min-block-size: 0;
+  padding-inline: 0;
+  border: 0;
+  color: var(--text-subtle);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.tabs--auth .tabs__item::after {
+  display: none;
+}
+
+.tabs--auth .tabs__item[aria-current] {
+  color: var(--text-strong);
+}
+
+.panel--auth > .tabs--auth ~ :not(.panel__links) {
+  margin-inline: 24px;
+}
+
+.panel--auth > .tabs--auth + * {
+  margin-block-start: 20px;
+}
+
+.panel--auth > .panel__links {
+  margin-block: 24px 0;
+  padding-block: 16px;
+  padding-inline: 24px;
+  border-block-start: 1px solid var(--line);
+  background: var(--panel-alt);
 }
 
 /* ------------------------------------------------------------------ */
 /* Breakpoints (docs/styles.md, "Breakpoints")                         */
 /* ------------------------------------------------------------------ */
 
-/* Phones: the avatar beside two lines (the row and its board label), the count in a small box at the top of the end
-   side. */
+/* Three tiles to a row while there is room for them. */
+@media (max-width: 900px) {
+  .rows[data-forum-directory] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones: the avatar beside the title over one line of the board label and the meta (the row's body yields its parts
+   to the row's grid), the count in a small box at the top of the end side; no page links and no board strip, which
+   the drawer stands in for. */
 @media (max-width: 760px) {
   .rows--topics > .rows__item {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 6px 12px;
+    grid-template-columns: 32px auto minmax(0, 1fr);
+    gap: 4px 0;
     padding-inline: 0 48px;
+  }
+
+  .rows--topics > .rows__item > .row-body {
+    display: contents;
+  }
+
+  .rows--topics > .rows__item > .row-body > * {
+    grid-column: 2 / -1;
+    margin-inline-start: 12px;
+  }
+
+  .rows--topics > .rows__item > .row-body > .row-headline {
+    grid-row: 1;
+  }
+
+  .rows--topics > .rows__item > .row-body > .row-meta {
+    grid-row: 2;
+    grid-column: 3;
+    margin-inline-start: 8px;
+  }
+
+  .rows--topics > .rows__item:not(:has(> .row-end:not([hidden]))) > .row-body > .row-meta,
+  .site-main:has(.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-body > .row-meta {
+    grid-column: 2 / -1;
+    margin-inline-start: 12px;
+  }
+
+  .rows--topics .row-pages,
+  .listing > .board-strip {
+    display: none;
+  }
+
+  .rows--topics .row-icon {
+    inset-block-start: 2px;
+    inset-inline-start: -4px;
+  }
+
+  .rows--topics .row-icon--pinned ~ .row-icon--locked {
+    inset-block-start: 26px;
   }
 
   .rows--topics > .rows__item:hover,
@@ -805,7 +1249,8 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 
   .rows--topics .row-avatar {
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
+    grid-column: 1;
     inline-size: 32px;
     block-size: 32px;
   }
@@ -822,9 +1267,24 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 
   .rows--topics .row-end {
+    grid-row: 2;
     grid-column: 2;
+    align-self: center;
     justify-self: start;
-    margin: 0;
+    margin-block: 0;
+    margin-inline: 12px 0;
+  }
+
+  .thread-head__reply[data-optional] {
+    display: inline-flex;
+  }
+
+  .rows[data-forum-directory] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rows[data-forum-directory] > .rows__item {
+    min-block-size: 0;
   }
 
   .rows--topics .row-meta__replies {
@@ -847,16 +1307,27 @@ html:not([data-composer-dock="open"]) .reply-box {
     padding-inline: 14px;
   }
 
-  .page-head--banner > .board-head[data-board] {
-    margin-block: -18px;
-    margin-inline: -14px;
-    padding-block: 18px;
-    padding-inline: 14px;
+  .page-head--banner .board-head__title {
+    font-size: 22px;
   }
 
-  .page-head--banner .board-head__title,
   .thread-head__title {
     font-size: 17px;
+  }
+
+  .page-head--banner .board-head__glyph[data-optional] {
+    inline-size: 26px;
+    block-size: 26px;
+  }
+
+  .profile__head.panel {
+    padding-block: 20px;
+    padding-inline: 16px;
+  }
+
+  .profile__head .person--large .person__avatar {
+    inline-size: 72px;
+    block-size: 72px;
   }
 
   .page-head--banner .site-intro__name {
