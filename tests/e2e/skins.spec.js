@@ -26,7 +26,14 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
         await page.goto(`${instance.origin}/thread-104`);
         const html = page.locator('html');
         await expect(html).toHaveAttribute('data-skin', skin);
-        await page.locator('div[data-composer-dock] > button').click();
+        const bar = page.locator('div[data-composer-dock] > button');
+        if (skin === 'ledger') {
+          // Ledger shows no bar while the box is closed: the thread's Reply buttons open it.
+          await expect(bar).toBeHidden();
+          await page.locator('.thread-actions .thread-head__reply').click();
+        } else {
+          await bar.click();
+        }
         await expect(html).toHaveAttribute('data-composer-dock', 'open');
         const box = page.locator('#reply-editor');
         await expect(box).toBeVisible();
@@ -454,6 +461,137 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await button.click();
       await expect(page.locator(`.rows--topics > .rows__item[data-thread-id="${id}"]`)).toHaveCount(1);
       await expect(button).toHaveCount(0);
+    });
+
+    // Ledger's like-count module: a post's likes are a button before the heart that shows who liked it.
+    test('ledger: the count of likes shows who liked a post', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-104`);
+      const name = (await page.locator('[data-current-user]').textContent()).trim();
+      // A post of someone else the administrator has not liked yet.
+      const id = await page.locator('#topic-replies .floor').evaluateAll((floors, me) => {
+        for (const item of floors) {
+          const author = item.querySelector(':scope > .row-body .row-author')?.textContent.trim();
+          const control = item.querySelector(':scope > .row-body > .actions-bar form.reaction-control');
+          if (control && author && author !== me && control.querySelector('button[aria-pressed="false"]')) return control.id;
+        }
+        return null;
+      }, name);
+      expect(id).toBeTruthy();
+      const floor = page.locator(`.floor:has(> .row-body > .actions-bar #${id})`);
+      // The like control draws a heart.
+      await expect(page.locator(`#${id} [data-like-icon="heart"]`)).toBeAttached();
+      await page.locator(`#${id} button`).click();
+      await expect(page.locator(`#${id} button`)).toHaveAttribute('aria-pressed', 'true');
+      const count = floor.locator(':scope > .row-body > .actions-bar > button.like-count');
+      await expect(count).toHaveAttribute('aria-expanded', 'false');
+      await expect(count).toHaveText(/^\d+$/);
+      // The control's own number gives way to the button.
+      await expect(page.locator(`#${id} [data-reaction-count]`)).toBeHidden();
+      await count.click();
+      await expect(count).toHaveAttribute('aria-expanded', 'true');
+      const line = floor.locator(':scope > .row-body > p.floor__likers');
+      await expect(line).toBeVisible();
+      await expect(line.locator('a', { hasText: name })).toHaveCount(1);
+      await count.click();
+      await expect(line).toBeHidden();
+      // Undo the like.
+      const total = Number(await count.textContent());
+      await page.locator(`#${id} button`).click();
+      await expect(page.locator(`#${id} button`)).toHaveAttribute('aria-pressed', 'false');
+      if (total === 1) await expect(count).toHaveCount(0);
+    });
+
+    // Ledger's user-card module: a member's name opens their card, which Escape closes.
+    test('ledger: a name opens the member\'s card', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-103`);
+      const name = page.locator('#topic-replies .floor__byline a.row-author').first();
+      const who = (await name.textContent()).trim();
+      await name.click();
+      const card = page.locator('div.user-card[role="dialog"]');
+      await expect(card).toBeVisible();
+      await expect(page).toHaveURL(/\/thread-103/);
+      await expect(card.locator('.person__name')).toHaveText(who);
+      await expect(card).toHaveAccessibleName(who);
+      await expect(card.locator('a.user-card__space')).toHaveAttribute('href', await name.getAttribute('href'));
+      await page.keyboard.press('Escape');
+      await expect(card).toHaveCount(0);
+      await expect(name).toBeFocused();
+    });
+
+    // Ledger's account-notifications module: the notifications in the account menu, beside the member's links.
+    test('ledger: the account menu holds the notifications', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      await expect(page.locator('.notification-menu__toggle')).toHaveCount(0);
+      await page.locator('details.account-nav > summary').click();
+      const tabs = page.locator('.account-tabs[role="tablist"] [role="tab"]');
+      await expect(tabs).toHaveCount(2);
+      await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+      await expect(page.locator('.account-panel--notifications #notification-list')).toBeVisible();
+      await expect(page.locator('.account-panel--links')).toBeHidden();
+      await tabs.first().focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(tabs.nth(1)).toBeFocused();
+      await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+      await expect(page.locator('.account-panel--links .account-menu__list')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('details.account-nav')).toHaveJSProperty('open', false);
+    });
+
+    // Ledger's side column ends with the footer's links in a "More" menu, the theme switch and the shortcuts button;
+    // the header and the footer leave theirs to it.
+    test('ledger: the side column ends with More, the theme and the keys', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      await expect(page.locator('.masthead__tools > .theme-switch')).toBeHidden();
+      await expect(page.locator('.colophon__nav')).toBeHidden();
+      await expect(page.locator('.colophon__legal')).toBeVisible();
+      const foot = page.locator('.side-nav .side-foot');
+      await expect(foot).toBeInViewport();
+      await expect(foot.locator('.side-foot__theme')).toBeVisible();
+      const more = foot.locator('details.side-more');
+      await more.locator('summary').click();
+      await expect(more.locator('a[href$="/terms"]')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(more).toHaveJSProperty('open', false);
+      await foot.locator('button.side-foot__shortcuts').click();
+      await expect(page.locator('dialog.shortcuts-help')).toBeVisible();
+      await page.keyboard.press('Escape');
+      // On a phone the column folds away and the footer keeps its links.
+      await page.setViewportSize({ width: 375, height: 812 });
+      await expect(page.locator('.colophon__nav')).toBeVisible();
+    });
+
+    // Ledger puts the thread's tools after the floors and gives the timeline a Reply button; titles read to their end
+    // turn grey in the list.
+    test('ledger: a thread ends with its tools and a read thread greys in the list', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-104`);
+      await expect(page.locator('.thread-head .thread-tools')).toHaveCount(0);
+      const tools = page.locator('div.thread-actions[role="group"]');
+      await expect(tools.locator('.thread-head__reply')).toBeVisible();
+      await expect(tools.locator('.share__button')).toBeVisible();
+      await page.locator('.block-outline__reply').click();
+      await expect(page.locator('html')).toHaveAttribute('data-composer-dock', 'open');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('html')).toHaveAttribute('data-composer-dock', 'closed');
+      await expect(page.locator('.block-outline__reply')).toBeFocused();
+      await page.goto(`${instance.origin}/`);
+      const short = page.locator('.rows--topics > .rows__item[data-thread-id]:not(.rows__item--pinned)').filter({ has: page.locator('.row-title') });
+      const ids = await short.evaluateAll((rows) => rows.filter((row) => Number(row.dataset.maxposition) <= 10).map((row) => row.dataset.threadId));
+      expect(ids.length).toBeGreaterThan(0);
+      const row = page.locator(`.rows--topics > .rows__item[data-thread-id="${ids[0]}"]`);
+      await row.locator('.row-title').click();
+      await expect(page.locator('#thread-title')).toBeVisible();
+      await page.goto(`${instance.origin}/`);
+      await expect(row).toHaveClass(/(^|\s)is-read(\s|$)/);
     });
 
     // Ledger's floor-position module: on a phone a button shows the floor being read and opens the timeline.

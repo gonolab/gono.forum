@@ -10,7 +10,7 @@ use serde_json::json;
 use site::Site;
 
 /// Ledger's behavior modules, in the order of its manifest.
-const MODULES: [&str; 16] = [
+const MODULES: [&str; 18] = [
     "timeline",
     "progress",
     "header-title",
@@ -19,14 +19,16 @@ const MODULES: [&str; 16] = [
     "post-tools-menu",
     "infinite-scroll",
     "search-suggest",
-    "notification-menu",
+    "account-notifications",
     "share",
-    "likers",
+    "like-count",
     "side-sections",
     "quote-selection",
     "shortcuts",
     "new-threads",
     "floor-position",
+    "inline-replies",
+    "user-card",
 ];
 
 /// Makes Ledger the site's skin, with `palette` or its default one.
@@ -178,7 +180,7 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
     let thread = site.get("/thread-103", None).await;
     assert_eq!(thread.status, StatusCode::OK);
     assert!(
-        html_tag(&thread.body).contains(&format!(" data-behaviors=\"{}\">", MODULES.join(" "))),
+        html_tag(&thread.body).contains(&format!(" data-behaviors=\"{}\"", MODULES.join(" "))),
         "{}",
         html_tag(&thread.body)
     );
@@ -456,5 +458,116 @@ async fn ledger_opens_the_side_sections_the_reader_folded() {
         .await;
     assert!(!harbor.body.contains("data-folded"));
     assert!(!harbor.body.contains("gonof-side-cookie"));
+    site.services.cleanup().await.unwrap();
+}
+
+/// Ledger's frame options after Discourse: the thread's tools after the floors (`frame.thread_actions_foot`), a heart
+/// for likes (`frame.like_heart`) and the side column's foot with the footer's links and the theme switch
+/// (`frame.side_foot`). The default skin keeps the tools in the thread head, the thumb and the footer's links alone;
+/// the optional elements Ledger shows are in every skin's markup.
+#[tokio::test]
+async fn ledger_ends_threads_and_the_side_column_as_discourse_does() {
+    let site = Site::new(true).await;
+    let plain = site.get("/thread-103", Some(&site.member)).await;
+    assert_eq!(plain.status, StatusCode::OK);
+    let head = part(&plain.body, "<header class=\"thread-head\">", "</header>");
+    assert!(
+        head.contains("<div class=\"thread-stats__tools thread-tools\">"),
+        "{head}"
+    );
+    assert!(!plain.body.contains("class=\"thread-actions"));
+    assert!(!plain.body.contains("data-like-icon=\"heart\""));
+    assert!(!html_tag(&plain.body).contains("data-side-foot"));
+    assert!(!plain.body.contains("class=\"side-foot\""));
+    assert_eq!(plain.body.matches("href=\"/rules\"").count(), 1);
+    // Optional elements: the summary's view switch, its copy after the floors of a long thread, Reply on the opening
+    // post; and the counts of nothing are marked.
+    assert!(plain.body.contains(
+        "<nav class=\"tabs tabs--switch thread-summary__switch\" aria-label=\"Reply view\" data-optional>"
+    ));
+    // The summary, and its copy after the floors.
+    assert_eq!(
+        plain
+            .body
+            .matches("<div class=\"thread-summary\" data-optional>")
+            .count(),
+        1
+    );
+    assert_eq!(
+        plain
+            .body
+            .matches("<div class=\"thread-summary thread-summary--foot\" data-optional>")
+            .count(),
+        1
+    );
+    let foot_summary = part(
+        &plain.body,
+        "<div class=\"thread-summary thread-summary--foot\" data-optional>",
+        "<section class=\"reply-box\"",
+    );
+    assert!(!foot_summary.contains(" id=\""), "{foot_summary}");
+    assert!(plain.body.contains(
+        "<a class=\"floor__action floor__action--reply\" href=\"#reply-editor\" data-optional>"
+    ));
+    assert!(
+        plain
+            .body
+            .contains("data-zero data-reaction-count>0</span>")
+    );
+    let category = site
+        .scalar("SELECT category FROM gonof_forum_thread WHERE tid=103")
+        .await;
+    if !(1..=5).contains(&category) {
+        assert!(head.contains("<span class=\"tag tag--plain\">"), "{head}");
+    }
+
+    use_ledger(&site, None).await;
+    let thread = site.get("/thread-103", Some(&site.member)).await;
+    assert_eq!(thread.status, StatusCode::OK);
+    let head = part(&thread.body, "<header class=\"thread-head\">", "</header>");
+    assert!(!head.contains("thread-tools"), "{head}");
+    // The tools come after the replies section and before the thread foot.
+    let replies = thread.body.find("id=\"topic-replies\"").unwrap();
+    let actions = thread
+        .body
+        .find("<div class=\"thread-actions thread-tools\" role=\"group\" aria-label=\"Thread tools\">")
+        .expect("the tools after the floors");
+    let foot = thread.body.find("<div class=\"thread-foot\">").unwrap();
+    assert!(replies < actions && actions < foot);
+    let tools = &thread.body[actions..foot];
+    assert!(tools.contains("thread-head__reply"), "{tools}");
+    assert!(tools.contains("class=\"social-control\""), "{tools}");
+    assert!(thread.body.contains("data-like-icon=\"heart\""));
+    assert!(!thread.body.contains("<rect x=\"3.5\" y=\"10\""));
+    // The timeline's reply shortcut, on the page's own thread.
+    let aside = part(&thread.body, "<aside class=\"layout__aside\"", "</aside>");
+    assert!(
+        aside.contains(
+            "<a class=\"button button--small block-outline__reply\" href=\"#reply-editor\" data-optional>"
+        ),
+        "{aside}"
+    );
+    // The side column's foot: the footer's links in its "More" menu, and the theme switch.
+    assert!(html_tag(&thread.body).contains(" data-side-foot"));
+    let side = part(
+        &thread.body,
+        "<div class=\"side-nav\" data-side-nav>",
+        "<main ",
+    );
+    let more = part(side, "<div class=\"side-foot\">", "</details>");
+    assert!(
+        more.contains("<ul class=\"side-more__list\" aria-label=\"About this site\">"),
+        "{more}"
+    );
+    for path in ["/rules", "/terms", "/privacy", "/contact", "/links"] {
+        assert!(more.contains(&format!("href=\"{path}\"")), "{path}: {more}");
+    }
+    assert!(
+        side.contains("<button class=\"theme-switch side-foot__theme\""),
+        "{side}"
+    );
+    // The footer keeps its list, which the stylesheet hides while the column shows, and the Built on line.
+    assert_eq!(thread.body.matches("href=\"/rules\"").count(), 2);
+    assert!(thread.body.contains("<p class=\"colophon__legal\""));
     site.services.cleanup().await.unwrap();
 }

@@ -26,6 +26,11 @@ home = "threads"
 header = "compact"
 # The thread summary names the likes, the members who posted and the most active of them, as Discourse's topic map.
 thread_participants = true
+# As Discourse: the thread's tools after the last floor, a heart for likes, and the side column ending with a "More"
+# menu of the footer's links and the theme switch.
+thread_actions_foot = true
+like_heart = true
+side_foot = true
 
 # The side column holds the site's own destinations, the board tree and the header's navigation entries (which the
 # header leaves out here; while the site has no navigation document they would be the boards again, and nav-links
@@ -60,12 +65,14 @@ enabled = [
   "post-tools-menu",
   "infinite-scroll",
   "search-suggest",
-  "notification-menu",
+  "account-notifications",
   "share",
-  "likers",
+  "like-count",
   "side-sections",
   "quote-selection",
   "shortcuts",
   "new-threads",
   "floor-position",
+  "inline-replies",
+  "user-card",
 ]
