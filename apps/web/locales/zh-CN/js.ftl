@@ -155,3 +155,10 @@ js-new-threads = { $count ->
    *[other] 有 { $count } 个新主题或新回复，点此查看
 }
 js-floor-position = { $position } / { $total }，打开时间线
+js-like-count = { $count ->
+   *[other] { $count } 个赞，查看谁赞过
+}
+js-user-card-space = 查看个人空间
+js-account-tabs = 账号菜单
+js-account-notifications = 通知
+js-account-links = 账号

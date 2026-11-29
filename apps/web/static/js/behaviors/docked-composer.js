@@ -5,7 +5,9 @@
 // in the markup, so the editor (composer.js) and the forms work as before. Opening focuses the text field; Escape in
 // the box or the button closes it and gives the button focus back, unless the editor used it to close its menu or
 // leave full screen. Links to the reply box on the page (the thread head's Reply) open it, a page opened at #reply-editor (Reply and Quote on a floor) starts with it open, and a
-// published reply closes it.
+// published reply closes it. A skin may hide the bar while the box is closed (as Ledger does, so that only the Reply
+// buttons open it): closing then gives focus back to whatever opened the box. <html data-composer-draft> is set while
+// the text field holds words, so such a skin can keep the bar for an unfinished reply.
 (() => {
   if (window.gonofBehaviorDockedComposer) return;
   window.gonofBehaviorDockedComposer = true;
@@ -14,23 +16,41 @@
   const enabled = () => (root.dataset.behaviors || '').split(' ').includes('docked-composer');
   let dock = null;
   let started = null;
+  // What had focus when the box opened, for closing while the bar is hidden.
+  let opener = null;
 
   const box = () => document.getElementById('reply-editor');
   const field = () => box()?.querySelector('textarea');
 
+  function draft() {
+    root.toggleAttribute('data-composer-draft', !!field()?.value.trim());
+  }
   function setOpen(open, focus) {
     if (!dock) return;
+    const was = root.getAttribute('data-composer-dock') === 'open';
+    if (open && !was) {
+      const active = document.activeElement;
+      opener = active instanceof HTMLElement && active !== document.body && !active.closest('#reply-editor') ? active : null;
+    }
+    draft();
     root.setAttribute('data-composer-dock', open ? 'open' : 'closed');
     dock.button.setAttribute('aria-expanded', String(open));
     dock.label.textContent = open ? t('js-dock-close') : t('js-dock-open');
     if (open && focus) field()?.focus();
-    if (!open && focus) dock.button.focus();
+    if (!open && focus) {
+      // The bar's button where the skin shows it while closed, else what opened the box.
+      if (dock.button.getClientRects().length) dock.button.focus();
+      else if (opener?.isConnected) opener.focus();
+      else document.getElementById('main')?.focus({ preventScroll: true });
+    }
   }
 
   function stop() {
     dock?.bar.remove();
     dock = null;
+    opener = null;
     root.removeAttribute('data-composer-dock');
+    root.removeAttribute('data-composer-draft');
   }
 
   function start() {
@@ -75,6 +95,9 @@
     if (target.closest('#reply-editor') || target.closest('[data-composer-dock]')) setOpen(false, true);
   });
   addEventListener('hashchange', () => { if (dock && location.hash === '#reply-editor') setOpen(true, true); });
+  document.addEventListener('input', event => {
+    if (dock && event.target instanceof Element && event.target.closest('#reply-editor')) draft();
+  });
   // The server says a reply was published after swapping in the new floors (posting.rs, HX-Trigger-After-Swap).
   document.addEventListener('composer:published', () => setOpen(false, false));
   document.addEventListener('gonof:ready', start);

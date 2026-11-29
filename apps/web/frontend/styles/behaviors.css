@@ -3,7 +3,7 @@
    it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock,
    side-nav-toggle, rail-expand, online-status, infinite-scroll, list-menus, inline-replies, post-tools-menu,
    hero-dismiss, share, likers, repliers, search-suggest, notification-menu, side-sections, header-title,
-   quote-selection, shortcuts, new-threads, floor-position. */
+   quote-selection, shortcuts, new-threads, floor-position, like-count, user-card, account-notifications. */
 
 /* ------------------------------------------------------------------ */
 /* timeline                                                            */
@@ -1172,4 +1172,208 @@ html[data-header-title] .header-title {
   html[data-composer-dock] .floor-position__sheet {
     padding-block-end: calc(128px + var(--safe-bottom));
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* like-count                                                          */
+/* ------------------------------------------------------------------ */
+
+/* The likes as a button of their own before the like control, which then shows its icon alone; the likers line it
+   opens is the likers module's (above). */
+.like-count {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 28px;
+  block-size: 28px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.like-count:hover,
+.like-count[aria-expanded="true"] {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.like-count:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* user-card                                                           */
+/* ------------------------------------------------------------------ */
+
+/* The card under the name that opened it: the member's head from their space, and a link to the space. The floors'
+   avatars open it too. */
+:where(html[data-behaviors~="user-card"]) .floor > .row-avatar {
+  cursor: pointer;
+}
+
+.user-card {
+  position: absolute;
+  z-index: 26;
+  box-sizing: border-box;
+  inline-size: min(400px, calc(100vw - 16px));
+  max-block-size: min(70vh, 520px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+  text-align: start;
+}
+
+.user-card:focus {
+  outline: none;
+}
+
+.user-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.user-card__body > .profile__head {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.user-card__foot {
+  margin: 0;
+  padding-block: 10px;
+  padding-inline: 16px;
+  border-block-start: 1px solid var(--line);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ */
+/* account-notifications                                               */
+/* ------------------------------------------------------------------ */
+
+/* The unread count on the avatar, in place of the core's dot, and the account menu as two tabs along its end side:
+   the notifications and the member's links. On phones the drawer lists the notifications page, and the menu keeps
+   its links. */
+.account-nav__avatar[data-enhanced="account-notifications"]::after {
+  display: none;
+}
+
+.account-notifications__count {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -6px;
+  min-inline-size: 16px;
+  padding-inline: 4px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--primary-text);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.account-menu[data-enhanced="account-notifications"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  inline-size: min(400px, calc(100vw - 24px));
+  padding: 0;
+}
+
+.account-menu[data-enhanced="account-notifications"] > .account-panel {
+  grid-row: 1;
+  grid-column: 1;
+  min-inline-size: 0;
+  padding: 6px;
+}
+
+.account-panel--notifications {
+  display: grid;
+  max-block-size: min(70vh, 520px);
+  padding: 0;
+}
+
+.account-menu[data-enhanced="account-notifications"] > .account-panel[hidden] {
+  display: none;
+}
+
+.account-panel__body {
+  min-block-size: 80px;
+  overflow-y: auto;
+}
+
+.account-panel__body > .pane {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.account-panel__body :is(.pager, .notification-title) {
+  display: none;
+}
+
+.account-panel__all {
+  padding-block: 10px;
+  padding-inline: 14px;
+  border-block-start: 1px solid var(--line);
+  font-size: 13px;
+  text-align: center;
+}
+
+.account-tabs {
+  grid-row: 1;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-inline-start: 1px solid var(--line);
+}
+
+.account-tabs__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.account-tabs__tab:hover {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.account-tabs__tab[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.account-tabs__tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.account-tabs__tab > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.account-tabs__tab > .account-notifications__count {
+  inset-block-start: 0;
+  inset-inline-end: 0;
 }

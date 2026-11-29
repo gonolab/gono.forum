@@ -3,7 +3,9 @@
 // and o or Enter opens it; on a thread page j and k move between the floors the same way, and r opens the reply box.
 // Everywhere / opens the search (the header's search box, or the compact header's search panel), g then h goes to the
 // home page, g then c to the forum directory, and ? opens a dialog (dialog.shortcuts-help) that lists them. Keys
-// typed into a field, with a modifier (Shift aside, for ?), or while a dialog or menu is open do nothing.
+// typed into a field, with a modifier (Shift aside, for ?), or while a dialog or menu is open do nothing. Under a skin
+// with the side column's foot (frame.side_foot) a keyboard button there (button.side-foot__shortcuts) opens the dialog
+// too, as Discourse's sidebar has one.
 (() => {
   if (window.gonofBehaviorShortcuts) return;
   window.gonofBehaviorShortcuts = true;
@@ -153,9 +155,31 @@
       default: break;
     }
   });
+  // The keyboard button at the end of the side column.
+  function start() {
+    const tools = document.querySelector('.side-foot__tools');
+    if (!enabled() || !tools || tools.querySelector('.side-foot__shortcuts')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'theme-switch side-foot__shortcuts';
+    button.dataset.enhanced = 'shortcuts';
+    button.setAttribute('aria-label', t('js-shortcuts-title'));
+    button.title = t('js-shortcuts-title');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const [name, value] of [['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(name, value);
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9ZM7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8');
+    svg.append(path);
+    button.append(svg);
+    button.addEventListener('click', help);
+    tools.append(button);
+  }
+  document.addEventListener('gonof:ready', start);
   document.addEventListener('gonof:swap', event => {
     if (event.detail?.target !== document.body) return;
     dialog = null;
     pending = '';
+    start();
   });
+  if (document.readyState !== 'loading') start();
 })();

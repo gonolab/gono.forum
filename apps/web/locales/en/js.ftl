@@ -248,3 +248,15 @@ js-new-threads =
 # floor-position: the name of the button on narrow screens that shows the floor being read ("3 / 11", the button's
 # text, which the name starts with) and opens the timeline.
 js-floor-position = { $position } / { $total }, show the timeline
+# like-count: the name of the button with a post's likes before its like control, which shows who liked it.
+js-like-count =
+    { $count ->
+        [one] 1 like, show who liked this
+       *[other] { $count } likes, show who liked this
+    }
+# user-card: the link at the foot of a member's card to their space.
+js-user-card-space = View their space
+# account-notifications: the account menu's two tabs, the notifications and the member's own links.
+js-account-tabs = Account menu
+js-account-notifications = Notifications
+js-account-links = Account

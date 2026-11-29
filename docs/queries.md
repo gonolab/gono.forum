@@ -531,6 +531,12 @@ members, so a member with the list open adds one list read a minute. `header-tit
 `quote-selection`, `shortcuts` and `floor-position` read nothing; `side-sections` keeps its state in a cookie the
 request carries.
 
+The `user-card` module reads a member's space page (`/space/<uid>`) as an HTMX request when a name is pressed, the
+statements that page reads for the visitor, and keeps only its head; the `account-notifications` module reads the
+first page of `/my/notifications` each time the account menu opens, as `notification-menu` does when its bell opens.
+Neither reads anything while the page only loads. `like-count` asks `/api/likers` about one post when its line first
+opens, where `likers` asks about the page's posts with likes at once.
+
 On MySQL the session table uses the MEMORY engine: a database restart empties it, and last-online times from up to
 15 minutes before the restart are lost.
 

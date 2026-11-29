@@ -281,6 +281,9 @@ pub const BEHAVIORS: &[&str] = &[
     "shortcuts",
     "new-threads",
     "floor-position",
+    "like-count",
+    "user-card",
+    "account-notifications",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
