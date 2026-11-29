@@ -164,6 +164,9 @@ js-timeline-short = { $position } / { $last }
 # Read by screen readers as the slider's value; $date is the date shown near that floor.
 js-timeline-value = Floor { $position } of { $last }, { $date }
 js-timeline-value-plain = Floor { $position } of { $last }
+# The names of the timeline's ends, which a skin may show over their dates: the opening post, and the latest floor.
+js-timeline-first = Original post
+js-timeline-last = Now
 # The progress behavior module: the reading progress of a thread.
 js-progress-label = Reading progress
 js-progress-value = Floor { $position } of { $last }

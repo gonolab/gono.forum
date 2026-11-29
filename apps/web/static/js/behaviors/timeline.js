@@ -72,11 +72,15 @@
       const link = document.createElement('a');
       link.className = `timeline__end timeline__end--${modifier}`;
       link.href = href(position);
+      // The end's name ("Original post", "Now"), which behaviors.css shows only under a skin that asks for it.
+      const label = document.createElement('span');
+      label.className = 'timeline__end-label';
+      label.textContent = t(modifier === 'first' ? 'js-timeline-first' : 'js-timeline-last');
       const time = document.createElement('time');
       time.dateTime = at.at;
       time.title = at.title;
       time.textContent = at.text;
-      link.append(time);
+      link.append(label, time);
       return link;
     };
     const track = document.createElement('div');

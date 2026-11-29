@@ -211,6 +211,17 @@
   text-decoration: underline;
 }
 
+/* A post's time links to its floor, like the floor number, and looks like the time it holds. */
+.floor__time {
+  color: inherit;
+  text-decoration: none;
+}
+
+.floor__time:hover > .row-time {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 /* Who a flat-view reply answers, and which top-level floor it belongs to. */
 .floor__context {
   display: flex;
@@ -812,7 +823,7 @@ summary.mod-tools__link::-webkit-details-marker {
 /* Focus rings                                                         */
 /* ------------------------------------------------------------------ */
 
-:is(.floor__byline > a.row-author, .floor__switch, .floor__number, .floor__context > a, .floor__action, .mod-tools__link, .blocked-content__summary, .tip-summary a, .highlight-item__meta > a, .highlight-permalink):focus-visible {
+:is(.floor__byline > a.row-author, .floor__switch, .floor__number, .floor__time, .floor__context > a, .floor__action, .mod-tools__link, .blocked-content__summary, .tip-summary a, .highlight-item__meta > a, .highlight-permalink):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--r-xs);

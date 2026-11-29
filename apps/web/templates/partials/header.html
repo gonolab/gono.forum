@@ -46,7 +46,10 @@
     </details>
     <a class="masthead__brand" href="{{ crate::site::base() }}/" translate="no">{% if !p.logo.is_empty() %}<img class="masthead__logo" src="{{ crate::site::href(p.logo) }}" alt="">{% endif %}{{ p.brand_name }}</a>
     {%- if p.phone_title() %}
-    {#- The phone header (frame.phone_header = "title", docs/skins.md, "Frame"): from 760px down the page's title stands in for the brand; the page's own heading names it for screen readers. #}
+    {#- The phone header (frame.phone_header = "title", docs/skins.md, "Phone header"): from 760px down a back button and the page's title stand in for the brand; the page's own heading names it for screen readers. #}
+    {%- if let Some(back) = p.back_href() %}
+    <a class="masthead__back" href="{{ crate::site::href(back) }}" aria-label="{{ p.t.frame_back() }}" title="{{ p.t.frame_back() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"/></svg></a>
+    {%- endif %}
     <p class="masthead__title" aria-hidden="true">{{ p.heading }}</p>
     {%- endif %}
     {#- Each board may appear twice, inline and in "More"; data-fit (the lowest width tier that keeps it inline) and data-until
@@ -102,6 +105,8 @@
         <summary class="account-nav__toggle" aria-label="{{ p.t.frame_account_menu() }}" aria-describedby="notification-link" title="{{ p.username }}" translate="no">
           <span class="account-nav__avatar">{% let avatar = p.avatar %}{% include "partials/avatar.html" %}</span>
           <span class="sr-only" data-current-user>{{ p.username }}</span>
+          {#- Optional: the name in view beside the avatar, hidden unless a skin shows it; screen readers have it above (docs/skins.md, "Optional elements"). #}
+          <span class="account-nav__name" aria-hidden="true" data-optional>{{ p.username }}</span>
           <svg class="account-nav__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="account-menu">

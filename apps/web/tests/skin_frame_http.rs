@@ -844,20 +844,42 @@ async fn the_phone_header_shows_the_pages_title() {
             .contains("<a class=\"masthead__compose\" data-compose-entry href=\"/new/showcase\"")
     );
     let thread = site.get("/thread-103", None).await;
-    let title = site
-        .scalar("SELECT COUNT(*) FROM gonof_forum_thread WHERE tid=103")
-        .await;
-    assert_eq!(title, 1);
     assert!(
         thread
             .body
             .contains("<p class=\"masthead__title\" aria-hidden=\"true\">")
     );
+    // The back button: a thread page to its board, a top-level board to the home page; none on the home page.
+    let slug = gono_forum_web::db::query_scalar::<String>(
+        "SELECT f.slug FROM gonof_forum_forum f JOIN gonof_forum_thread t ON t.fid=f.fid WHERE t.tid=103",
+    )
+    .fetch_one(site.db().executor())
+    .await
+    .unwrap();
+    assert!(
+        thread.body.contains(&format!(
+            "<a class=\"masthead__back\" href=\"/{slug}\" aria-label=\"Back\""
+        )),
+        "{}",
+        thread.body
+    );
+    assert!(
+        board
+            .body
+            .contains("<a class=\"masthead__back\" href=\"/\" aria-label=\"Back\"")
+    );
+    assert!(!home.body.contains("masthead__back"));
     // Without the option the header has none of them.
     use_skin(&site, "brand", "").await;
     let home = site.get("/", None).await;
     assert!(!home.body.contains("masthead__title") && !home.body.contains("site-search-phone"));
     assert!(!home.body.contains("masthead__compose") && !home.body.contains("data-phone-header"));
+    assert!(!home.body.contains("masthead__back"));
+    // A member's name in view beside the avatar is an optional element of every header.
+    let member = site.get("/", Some(&site.member)).await;
+    assert!(member.body.contains(
+        "<span class=\"account-nav__name\" aria-hidden=\"true\" data-optional>tester-3</span>"
+    ));
     site.services.cleanup().await.unwrap();
 }
 
@@ -1026,4 +1048,45 @@ async fn db_name(site: &Site, uid: i64) -> String {
     .fetch_one(site.db().executor())
     .await
     .unwrap()
+}
+
+/// Under a skin whose page head is a band, a member's space puts the member's head into the band (docs/skins.md, "Page
+/// head banner"); otherwise it stays at the top of the main column.
+#[tokio::test]
+async fn a_members_head_opens_the_band() {
+    let site = Site::new(true).await;
+    let uid = site
+        .scalar("SELECT uid FROM gonof_common_member WHERE username='tester-1'")
+        .await;
+    let path = format!("/space/{uid}");
+    let page = site.get(&path, None).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert_eq!(page.body.matches("data-profile-head").count(), 1);
+    assert!(!page.body.contains("page-hero"));
+    assert!(page.body.find("data-profile-head").unwrap() > page.body.find("layout__main").unwrap());
+    use_skin(
+        &site,
+        "bandmember",
+        &SIDE.replace(
+            "header_boards = false",
+            "header_boards = false\npage_head = \"wide\"",
+        ),
+    )
+    .await;
+    let page = site.get(&path, None).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(
+        page.body
+            .contains("<div class=\"site-frame container site-frame--wide\">")
+    );
+    let band = &page.body[page.body.find("<div class=\"page-hero\">").expect("a band")..];
+    let band = &band[..band.find("<div class=\"site-frame__content\">").unwrap()];
+    assert!(
+        band.contains("<section class=\"panel profile__head\" data-profile-head>"),
+        "{band}"
+    );
+    assert!(band.contains("<h1 class=\"person__name\""));
+    assert_eq!(page.body.matches("data-profile-head").count(), 1);
+    assert_eq!(page.body.matches("<h1").count(), 1);
+    site.services.cleanup().await.unwrap();
 }

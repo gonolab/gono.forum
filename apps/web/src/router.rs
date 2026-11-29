@@ -577,6 +577,9 @@ struct PageMeta<'a> {
     /// The page's title without the site's name, which the header shows on phones under a skin with
     /// `frame.phone_header = "title"`.
     heading: String,
+    /// The page writes a head of its own into the band (`{% block band %}` of `layout/base.html`): a member's space
+    /// under a skin whose page head is a band (docs/skins.md, "Page head banner").
+    band_head: bool,
     indexable: bool,
     /// Site verification meta (`settings.seo.verification`), output only on page 1 of the home page `/`,
     /// regardless of the indexing switch; empty on other pages.
@@ -1079,6 +1082,7 @@ fn meta<'a>(
             .flatten()
             .unwrap_or_else(|| state.frame.settings.site.header_brand().to_owned()),
         heading: title.clone(),
+        band_head: false,
         title: format!("{title} - {}", state.frame.settings.site.display_name()),
         description,
         canonical: canonical_url(state, None, path),
@@ -1225,8 +1229,12 @@ impl PageMeta<'_> {
     /// The page head's blocks go into a band across the page under the header (docs/skins.md, "Page head banner"):
     /// the skin chooses `frame.page_head = "banner"` or `"wide"` and the page has head blocks.
     fn head_banner(&self) -> bool {
+        self.bands_page_heads() && (!self.places.head.is_empty() || self.band_head)
+    }
+
+    /// The skin shows the page head as a band (`frame.page_head = "banner"` or `"wide"`).
+    fn bands_page_heads(&self) -> bool {
         self.skin.manifest.frame.page_head != crate::skins::manifest::PageHead::Column
-            && !self.places.head.is_empty()
     }
 
     /// The band spans the side column too (`frame.page_head = "wide"` beside the side column): the side column and the
@@ -1258,6 +1266,29 @@ impl PageMeta<'_> {
     /// `<html data-phone-header="title">`: the header shows the page's title on phones (docs/skins.md, "Frame").
     fn phone_title(&self) -> bool {
         self.skin.manifest.frame.phone_header == crate::skins::manifest::PhoneHeader::Title
+    }
+
+    /// Where the phone header's back button leads (docs/skins.md, "Phone header"): a thread page to its board, a
+    /// child board to its parent board, a top-level board and every other page to the home page; the home page's
+    /// list has none.
+    fn back_href(&self) -> Option<String> {
+        let board = |fid: Option<i64>| {
+            fid.and_then(|fid| self.frame.forum_by_fid(fid))
+                .filter(|forum| !self.frame.forum_filters.is_blocked(forum.fid))
+        };
+        match self.page_data.kind() {
+            page_data::Kind::Home => None,
+            page_data::Kind::Thread => Some(
+                board(self.page_data.fid())
+                    .map_or_else(|| "/".to_owned(), |forum| format!("/{}", forum.slug)),
+            ),
+            page_data::Kind::Board => Some(
+                board(self.page_data.fid())
+                    .and_then(|forum| board(forum.parent_fid))
+                    .map_or_else(|| "/".to_owned(), |parent| format!("/{}", parent.slug)),
+            ),
+            _ => Some("/".to_owned()),
+        }
     }
 
     /// The page loads the behavior module `name`.

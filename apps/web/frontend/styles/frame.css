@@ -539,6 +539,7 @@ html[data-theme="dark"] .theme-switch__dark {
    copy beside the box, outside .masthead__tools) and the new-thread button exist only from 760px down (below);
    wider, the header is as it was. */
 .masthead__title,
+.masthead__back,
 .masthead__compose,
 html[data-phone-header="title"] .masthead__inner > .masthead__find {
   display: none;
@@ -1754,7 +1755,8 @@ html[data-header="rail"][data-header-hidden] .masthead {
   }
 }
 
-/* The phone header: the page's title in place of the brand, centered in the room left; the search as the compact
+/* The phone header: a back button (where the page has somewhere to go back to) and the page's title in place of the
+   brand, the title centered in the room left; the search as the compact
    header's button and panel in place of the box; the visitor's sign-in buttons left to the drawer, which lists them;
    a new-thread button at the end. */
 @media (max-width: 760px) {
@@ -1783,7 +1785,7 @@ html[data-header="rail"][data-header-hidden] .masthead {
     display: block;
   }
 
-  html[data-phone-header="title"] .masthead__compose {
+  html[data-phone-header="title"] :is(.masthead__compose, .masthead__back) {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -1795,17 +1797,17 @@ html[data-header="rail"][data-header-hidden] .masthead {
     color: var(--text-muted);
   }
 
-  html[data-phone-header="title"] .masthead__compose:hover {
+  html[data-phone-header="title"] :is(.masthead__compose, .masthead__back):hover {
     background: var(--panel-alt);
     color: var(--text);
   }
 
-  html[data-phone-header="title"] .masthead__compose:focus-visible {
+  html[data-phone-header="title"] :is(.masthead__compose, .masthead__back):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
-  html[data-phone-header="title"] .masthead__compose svg {
+  html[data-phone-header="title"] :is(.masthead__compose, .masthead__back) svg {
     inline-size: 20px;
     block-size: 20px;
   }

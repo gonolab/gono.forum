@@ -12,6 +12,9 @@ frame-menu-close = Close menu
 frame-menu-forums = Forums
 frame-menu-mine = My menu
 frame-new-thread = New thread
+# The phone header's back button (docs/skins.md, "Phone header"): to a thread's board, a child board's parent board,
+# or the home page.
+frame-back = Back
 frame-all-threads = All threads
 # The last item of the header navigation, leading to /forums.
 frame-all-forums = All forums

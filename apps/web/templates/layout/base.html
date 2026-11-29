@@ -145,7 +145,7 @@
 <main class="container site-main" id="main" tabindex="-1">
 {%- endif %}
 {%- if p.head_banner() %}
-<div class="page-hero"{% if let Some(fid) = p.hero_board() %} data-board="{{ fid }}"{% endif %}><div class="page-hero__inner{% if !p.side_column() %} container{% endif %}"><div class="page-head page-head--banner">{% for html in p.places.head %}{{ html|safe }}{% endfor %}</div></div></div>
+<div class="page-hero"{% if let Some(fid) = p.hero_board() %} data-board="{{ fid }}"{% endif %}><div class="page-hero__inner{% if !p.side_column() %} container{% endif %}"><div class="page-head page-head--banner">{% for html in p.places.head %}{{ html|safe }}{% endfor %}{% block band %}{% endblock %}</div></div></div>
 {%- if p.head_wide() %}
 <div class="site-frame__content">
 {%- else if !p.side_column() %}

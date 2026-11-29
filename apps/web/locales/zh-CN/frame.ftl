@@ -7,6 +7,7 @@ frame-menu-close = 关闭菜单
 frame-menu-forums = 版块列表
 frame-menu-mine = 我的菜单
 frame-new-thread = 发表主题
+frame-back = 返回
 frame-all-threads = 全部主题
 frame-all-forums = 全部版块
 frame-forum-nav = 顶部版块

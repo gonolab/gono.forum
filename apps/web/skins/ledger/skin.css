@@ -826,7 +826,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   order: 1;
 }
 
-.floor__head > .row-time {
+.floor__head > .floor__time {
   order: 2;
 }
 

@@ -35,6 +35,11 @@
   color: var(--link-hover);
 }
 
+/* The ends' names ("Original post", "Now"): hidden, so a link reads as its date, unless a skin shows them. */
+.timeline__end-label {
+  display: none;
+}
+
 .timeline__track {
   position: relative;
   block-size: 200px;
