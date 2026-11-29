@@ -77,6 +77,19 @@
   margin: 0;
 }
 
+/* The thread's tools after the floors (frame.thread_actions_foot, docs/skins.md, "Frame"), before the thread foot. */
+.thread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-block-start: var(--gap);
+}
+
+.thread-actions > form {
+  margin: 0;
+}
+
 .thread > .floor--opening {
   padding-block: 16px 18px;
   padding-inline: 20px;

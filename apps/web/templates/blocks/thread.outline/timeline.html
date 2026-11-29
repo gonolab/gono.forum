@@ -6,4 +6,8 @@
     <li><a href="{{ crate::site::prefixed(mark.href) }}">{{ mark.label }}</a> · <time class="block-outline__date" datetime="{{ mark.at.at }}" title="{{ mark.at.title }}">{{ mark.at.text }}</time></li>
     {%- endfor %}
   </ol>
+  {%- if p.is_page_thread(data.tid) %}
+  {#- Optional on the page's own thread, hidden unless a skin shows it (docs/skins.md, "Optional elements"): a shortcut to the reply box under the timeline, as Discourse's timeline has. #}
+  <a class="button button--small block-outline__reply" href="#reply-editor" data-optional>{% include "partials/reply_icon.html" %}<span>{{ p.t.topic_reply() }}</span></a>
+  {%- endif %}
 </section>

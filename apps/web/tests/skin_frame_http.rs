@@ -1194,9 +1194,11 @@ async fn suggestions_list_the_first_threads_and_members() {
         assert!(thread["href"].as_str().unwrap().starts_with("/thread-"));
     }
     assert_eq!(answer["all"], "/search?q=Rust");
-    // The first one is on the search page too.
+    // The first one is on the search page too, the words marked in its title.
     let search = site.get("/search?q=Rust", None).await;
-    assert!(search.body.contains(threads[0]["title"].as_str().unwrap()));
+    let unmarked = search.body.replace("<mark>", "").replace("</mark>", "");
+    assert!(unmarked.contains(threads[0]["title"].as_str().unwrap()));
+    assert!(search.body.contains("<mark>Rust</mark>"));
     let members = site.get("/api/suggest?q=tester", None).await.json();
     let names: Vec<&str> = members["members"]
         .as_array()

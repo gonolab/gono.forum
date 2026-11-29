@@ -1,0 +1,34 @@
+{#- The optional thread summary (needs `summary_foot`), hidden unless a skin shows it (docs/skins.md, "Optional elements"):
+    who began the thread and when, its last reply, and the reply and view counts as number and word. After the opening
+    post it repeats the head's counts, which a stylesheet that shows it may hide, and a reply posted with HTMX updates its
+    reply count out of band; it may also hold the switch between the nested and flat views. After the floors of a long
+    thread (summary_foot, div.thread-summary--foot) it comes again inside the replies section, which a posted reply brings
+    back whole, so that copy has no ids and no switch. #}
+<div class="thread-summary{% if summary_foot %} thread-summary--foot{% endif %}" data-optional>
+  <div class="thread-summary__item thread-summary__created"><span class="thread-summary__label">{{ p.t.topic_summary_created() }}</span><span class="thread-summary__who">{% let avatar = opening_avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{% if thread.author_deleted %}{{ p.t.common_deleted_user() }}{% else %}{{ thread.author }}{% endif %}</span></span><time class="thread-summary__time" datetime="{{ crate::clock::iso(thread.created as i64) }}">{{ thread.created_time }}</time></div>
+  {%- if let Some(last) = summary_last %}
+  <div class="thread-summary__item thread-summary__last"><span class="thread-summary__label">{{ p.t.topic_summary_last_reply() }}</span><span class="thread-summary__who">{% let avatar = last.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ last.name }}</span></span><time class="thread-summary__time" datetime="{{ last.at }}">{{ last.time }}</time></div>
+  {%- endif %}
+  <div class="thread-summary__item thread-summary__replies"{% if !summary_foot %} id="thread-summary-replies"{% endif %}><span class="stat">{{ p.t.topic_summary_replies(p.stat_value(thread.reply_count), p.stat_label(p.t.topic_summary_replies_label(thread.reply_count)))|safe }}</span></div>
+  <div class="thread-summary__item thread-summary__views"><span class="stat">{{ p.t.topic_summary_views(p.stat_value(thread.views), p.stat_label(p.t.topic_summary_views_label(thread.views)))|safe }}</span></div>
+  {#- Under a skin with frame.thread_participants: the likes of the thread's floors, how many members posted and the most active of them, most first. #}
+  {%- if let Some(people) = summary_people %}
+  <div class="thread-summary__item thread-summary__likes"><span class="stat">{{ p.t.topic_summary_likes(p.stat_value(people.likes), p.stat_label(p.t.topic_summary_likes_label(people.likes)))|safe }}</span></div>
+  <div class="thread-summary__item thread-summary__posters"{% if !summary_foot %} id="thread-summary-posters"{% endif %}><span class="stat">{{ p.t.topic_summary_posters(p.stat_value(thread.posters), p.stat_label(p.t.topic_summary_posters_label(thread.posters)))|safe }}</span></div>
+  {%- if !people.people.is_empty() %}
+  <ul class="thread-summary__item thread-summary__people" aria-label="{{ p.t.topic_summary_people() }}">{% for (avatar, name) in people.people %}<li><a href="{{ crate::site::href(avatar.profile_href) }}" title="{{ name }}" translate="no">{% include "partials/avatar.html" %}<span class="sr-only">{{ name }}</span></a></li>{% endfor %}</ul>
+  {%- endif %}
+  {%- endif %}
+  {%- if !summary_foot && tabs.len() > 1 %}
+  {#- Optional within the summary, hidden unless a skin shows it: the replies' view switch, as the replies head has it; a skin that shows this one hides that. #}
+  <nav class="tabs tabs--switch thread-summary__switch" aria-label="{{ p.t.topic_reply_view() }}" data-optional>
+    {%- for tab in tabs %}
+    {%- if tab.active %}
+    <a class="tabs__item" href="{{ crate::site::href(tab.href) }}" aria-current="page">{{ tab.label }}</a>
+    {%- else %}
+    <a class="tabs__item" href="{{ crate::site::href(tab.href) }}" data-view-switch hx-boost="false">{{ tab.label }}</a>
+    {%- endif %}
+    {%- endfor %}
+  </nav>
+  {%- endif %}
+</div>

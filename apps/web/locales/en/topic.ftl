@@ -80,6 +80,8 @@ topic-blocked-content = Content from a member you blocked. Click to show
 topic-edited = Edited
 topic-reply-view = Reply view
 topic-reply = Reply
+# Names the thread's tools after the floors (frame.thread_actions_foot): reply, follow, move, share.
+topic-tools = Thread tools
 # Switches one post between the flat and the nested view; $position is the post number.
 topic-switch-view-label = Switch view: post #{ $position }
 topic-switch-view = Switch view

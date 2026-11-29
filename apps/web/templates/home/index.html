@@ -40,6 +40,19 @@
         {%- if let Some(scope) = search_scope %}
         {% include "partials/search_scope.html" %}
         {%- endif %}
+        {%- if let Some(found) = search_box %}
+        {#- The search page's own box, to search again without the header's, and what it found (docs/skins.md, "List rows"). #}
+        <div class="list-toolbar thread-search-bar">
+          <form class="thread-search-form" method="get" action="{{ crate::site::base() }}/search" role="search">
+            <label class="sr-only" for="thread-search-q">{{ p.t.home_search_label() }}</label>
+            <input class="control thread-search-input" type="search" id="thread-search-q" name="q" value="{{ found.q }}" maxlength="{{ p.search_max_length() }}" autocomplete="off">
+            <button class="button button--secondary" type="submit">{{ p.t.home_search_submit() }}</button>
+          </form>
+          {%- if !found.q.is_empty() && found.total > 0 %}
+          <p class="thread-search-count">{% if found.capped %}{{ p.t.home_search_found_capped(found.total) }}{% else %}{{ p.t.home_search_found(found.total) }}{% endif %}</p>
+          {%- endif %}
+        </div>
+        {%- endif %}
 
         {%- if !forum_tabs.is_empty() %}
         <nav class="tabs" aria-label="{{ p.t.home_child_forums() }}">
@@ -93,7 +106,7 @@
                   {%- if row.thread.category != 0 %}<span class="tag {{ row.thread.badge_class() }}">{{ row.thread.category_label() }}</span>{% endif -%}
                 </span>
                 {%- endif %}
-                <a class="row-title" href="{{ crate::site::href(row.href) }}"{% if title_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ row.thread.title }}</a>
+                <a class="row-title" href="{{ crate::site::href(row.href) }}"{% if title_new_tab %} target="_blank" rel="noopener"{% endif %}>{% if search_box.is_some() %}{{ self.marked_title(row.thread.title)|safe }}{% else %}{{ row.thread.title }}{% endif %}</a>
                 {%- if !row.topic_pages.is_empty() %}
                 {#- Not a list: a row must not contain </li>. The ellipsis goes in front of the fourth link when it jumps past page 5. #}
                 <span class="row-pages" role="group" aria-label="{{ p.t.home_thread_pages() }}">{% for page in row.topic_pages %}{% if !loop.first && page.number > 5 && loop.index == 4 %}<span class="row-pages__sep" aria-hidden="true"></span>{% endif %}<a href="{{ crate::site::href(page.href) }}" aria-label="{{ p.t.home_thread_page(row.thread.title, page.number) }}">{{ page.number }}</a>{% endfor %}</span>

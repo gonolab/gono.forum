@@ -34,6 +34,7 @@ topic-blocked-content = 已屏蔽用户的内容，点击查看
 topic-edited = 已编辑
 topic-reply-view = 回复视图
 topic-reply = 回复
+topic-tools = 主题操作
 topic-switch-view-label = 切换视图：第 { $position } 楼
 topic-switch-view = 切换视图
 topic-floor-permalink = 第 { $position } 楼永久链接

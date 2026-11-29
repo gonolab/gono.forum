@@ -47,6 +47,16 @@ home-likes-short = { $value_html } { $label_html }
 home-search-scope = Search in
 home-search-threads = Threads
 home-search-members = Members
+# The thread search page's own search box: the field's name and its button.
+home-search-label = Search threads
+home-search-submit = Search
+# How many threads the search found; with -capped, more than the count, where the count stopped at its cap.
+home-search-found =
+    { $count ->
+        [one] 1 thread found
+       *[other] { $count } threads found
+    }
+home-search-found-capped = More than { $count } threads found
 home-forum-strip = Forums
 # The first item of the mobile forum strip: every forum.
 home-all = All

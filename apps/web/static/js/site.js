@@ -160,7 +160,7 @@
 // as head-support adds its skin stylesheet, so a page with another skin (such as /manage/skins, which always uses
 // the default) never pairs one skin's stylesheet with another's palette name. The language and direction come along:
 // the site language may have changed since this page loaded, and screen readers read the page in <html lang>.
-const frameAttributes = ['lang', 'dir', 'data-skin', 'data-skin-source', 'data-palette', 'data-nav', 'data-header-boards', 'data-header', 'data-avatar-shape', 'data-behaviors', 'data-rail-expanded', 'data-side-folded'];
+const frameAttributes = ['lang', 'dir', 'data-skin', 'data-skin-source', 'data-palette', 'data-nav', 'data-header-boards', 'data-header', 'data-avatar-shape', 'data-behaviors', 'data-rail-expanded', 'data-side-folded', 'data-side-foot'];
 document.addEventListener('htmx:afterSwap', event => {
   if (!event.detail?.boosted) return;
   const tag = (event.detail.xhr?.responseText || '').match(/<html\b[^>]*>/i);
@@ -358,15 +358,16 @@ document.addEventListener('click', event => {
   }
 });
 
-// The header "More" menu and the compact header's search panel: they close on a click outside them or on Escape.
-// Without JS the native details still opens and closes as usual; it just does not close on an outside click.
+// The header "More" menu, the side column's "More" menu (frame.side_foot) and the compact header's search panel: they
+// close on a click outside them or on Escape. Without JS the native details still opens and closes as usual; it just
+// does not close on an outside click.
 document.addEventListener('click', event => {
-  for (const menu of document.querySelectorAll('.forum-more[open], .masthead__find[open]')) {
+  for (const menu of document.querySelectorAll('.forum-more[open], .side-more[open], .masthead__find[open]')) {
     if (!menu.contains(event.target)) menu.open = false;
   }
 });
 document.addEventListener('keydown', event => {
-  const menu = event.key === 'Escape' ? document.querySelector('.forum-more[open], .masthead__find[open]') : null;
+  const menu = event.key === 'Escape' ? document.querySelector('.forum-more[open], .side-more[open], .masthead__find[open]') : null;
   if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
 });
 // Opening the search panel puts the cursor in its field.
@@ -533,7 +534,8 @@ document.addEventListener('click', event => {
 // A thread page records its page data block's thread.read_through, the floor the page counts as read up to (and the
 // replies section's data-read-through after a posted reply swaps it). Topic rows and the board directory's boards
 // compare their highest floor with that, or without a record their last activity with the starting point, and get
-// is-unread, data-unread="N" (N new floors, when known) and a span.row-unread with the words for screen readers.
+// is-unread, data-unread="N" (N new floors, when known) and a span.row-unread with the words for screen readers. A topic
+// row the reader opened and has read to its last floor gets is-read instead, as Discourse marks the topics visited.
 const readLimit = 1000;
 const reader = () => {
   const uid = document.querySelector('meta[name="gonof-reader"]')?.content || '';
@@ -616,9 +618,10 @@ function unreadCount(state, tid, highest, at) {
   if (entry) return highest > entry[0] ? highest - entry[0] : null;
   return at > state.since ? 0 : null;
 }
-function markUnread(item, title, count) {
+function markUnread(item, title, count, opened = false) {
   const unread = count !== null;
   item.classList.toggle('is-unread', unread);
+  item.classList.toggle('is-read', opened && !unread);
   if (unread && count > 0) item.dataset.unread = String(count);
   else delete item.dataset.unread;
   let words = title.parentElement.querySelector(':scope > .row-unread');
@@ -644,7 +647,7 @@ function showUnread(data) {
     const tid = floorOf(row.dataset.threadId);
     if (!title || !tid) continue;
     const at = Date.parse(row.querySelector('time.row-meta__time')?.getAttribute('datetime') || '');
-    markUnread(row, title, unreadCount(state, tid, floorOf(row.dataset.maxposition), at));
+    markUnread(row, title, unreadCount(state, tid, floorOf(row.dataset.maxposition), at), !!state.threads[tid]);
   }
   for (const board of boards) {
     const fid = floorOf(board?.fid);

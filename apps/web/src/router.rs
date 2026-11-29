@@ -976,6 +976,62 @@ struct HomeTemplate<'a> {
     pages: Vec<PageLink>,
     /// Only set on the thread search page: the "Threads / Members" scope tabs at the top.
     search_scope: Option<member_search::SearchScope>,
+    /// Only set on the thread search page: its own search box, the count of what it found and the words to mark in
+    /// the titles.
+    search_box: Option<SearchBox>,
+}
+
+/// The thread search page's own search box (home/index.html): the words searched for, and how many threads matched,
+/// counted up to the list's cap (docs/queries.md, "Totals").
+struct SearchBox {
+    q: String,
+    total: usize,
+    capped: bool,
+}
+
+impl HomeTemplate<'_> {
+    /// A list title on the search page, escaped, with each match of the searched words in `<mark>`: matched as the
+    /// search matches them, through MySQL's lower-case mapping on both sides (`db::lower`), which maps one character
+    /// to one.
+    fn marked_title(&self, title: &str) -> String {
+        let q = self
+            .search_box
+            .as_ref()
+            .map_or("", |found| found.q.as_str());
+        mark_matches(title, q)
+    }
+}
+
+fn mark_matches(text: &str, q: &str) -> String {
+    let needle: Vec<char> = q.chars().map(crate::db::lower::lower_char).collect();
+    let chars: Vec<char> = text.chars().collect();
+    let lowered: Vec<char> = chars
+        .iter()
+        .copied()
+        .map(crate::db::lower::lower_char)
+        .collect();
+    if needle.is_empty() || needle.len() > chars.len() {
+        return crate::markdown::escape(text);
+    }
+    let mut html = String::new();
+    let mut plain = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if lowered[i..].starts_with(&needle) {
+            html.push_str(&crate::markdown::escape(&plain));
+            plain.clear();
+            let found: String = chars[i..i + needle.len()].iter().collect();
+            html.push_str("<mark>");
+            html.push_str(&crate::markdown::escape(&found));
+            html.push_str("</mark>");
+            i += needle.len();
+        } else {
+            plain.push(chars[i]);
+            i += 1;
+        }
+    }
+    html.push_str(&crate::markdown::escape(&plain));
+    html
 }
 
 /// The current item of the header navigation (the same one also feeds the mobile drawer and the mobile forum bar):
@@ -1215,18 +1271,43 @@ impl PageMeta<'_> {
         self.side && !self.side_folded()
     }
 
-    /// `<html data-side-folded>`: a page with side navigation that leaves its column out, so the drawer takes its
-    /// place at every width.
     /// The thread summary names the likes and the most active members (`frame.thread_participants`), so a posted
     /// reply's fragment updates its member count too.
     fn thread_participants(&self) -> bool {
         self.skin.manifest.frame.thread_participants
     }
 
+    /// The thread's tools sit after the floors rather than in its head (`frame.thread_actions_foot`).
+    fn thread_actions_foot(&self) -> bool {
+        self.skin.manifest.frame.thread_actions_foot
+    }
+
+    /// The like control draws a heart (`frame.like_heart`).
+    fn like_heart(&self) -> bool {
+        self.skin.manifest.frame.like_heart
+    }
+
+    /// The side column ends with its foot, the "More" menu and the theme switch (`frame.side_foot`): only where the
+    /// page shows the column, so the footer and the header keep their links and switch everywhere else.
+    fn side_foot(&self) -> bool {
+        self.skin.manifest.frame.side_foot && self.side_column()
+    }
+
+    /// `<html data-side-folded>`: a page with side navigation that leaves its column out, so the drawer takes its
+    /// place at every width.
     fn side_folded(&self) -> bool {
         self.side
             && !self.skin.manifest.frame.thread_side_nav
             && self.page_data.kind() == page_data::Kind::Thread
+    }
+
+    /// Whether `tid` is this thread page's thread, for the timeline's reply shortcut.
+    fn is_page_thread(&self, tid: &i64) -> bool {
+        self.page_data.kind() == page_data::Kind::Thread
+            && self
+                .page_data
+                .tid()
+                .is_some_and(|page| u64::try_from(*tid) == Ok(page))
     }
 
     /// Whether `fid` is the board of this board page or of this thread page's thread, for `aria-current` in board
@@ -2292,6 +2373,11 @@ async fn browse(
         title_new_tab: reading.title_new_tab,
         p: page_meta,
         search_scope: search.then(|| member_search::SearchScope::new(q, false)),
+        search_box: search.then(|| SearchBox {
+            q: q.to_owned(),
+            total: threads.total,
+            capped: threads.total >= content::MAX_LIST_PAGES.saturating_mul(page_size),
+        }),
         search_head,
         heading,
         tabs,
@@ -2776,6 +2862,16 @@ struct TopicTemplate<'a> {
     tabs: Vec<Tab>,
     /// The floor this page counts as read up to ([`read_through`]), written on the replies section for site.js.
     read_through: usize,
+}
+
+/// The replies from which the thread summary comes again after the floors (docs/skins.md, "Optional elements").
+const FOOT_SUMMARY_REPLIES: usize = 10;
+
+impl TopicTemplate<'_> {
+    /// The summary comes again after the floors: a thread with [`FOOT_SUMMARY_REPLIES`] replies or more.
+    fn foot_summary(&self) -> bool {
+        self.thread.reply_count >= FOOT_SUMMARY_REPLIES
+    }
 }
 
 /// The level of a floor's author; empty when there is no author or the author is deleted, and 0 when there is no
@@ -3493,8 +3589,10 @@ async fn topic_response(
         Err(error) => return database_error(state, error),
     };
     // The thread summary's likes and people, under a skin that shows them (`frame.thread_participants`); the reply
-    // fragment has no summary.
-    let summary_people = if page_meta.skin.manifest.frame.thread_participants && !fragment {
+    // fragment has a summary only after the floors of a long thread.
+    let summary_people = if page_meta.skin.manifest.frame.thread_participants
+        && (!fragment || thread.reply_count >= FOOT_SUMMARY_REPLIES)
+    {
         match content::posters::participants(&state.db, id as i64, viewer_uid.unwrap_or(0)).await {
             Ok(found) => Some(SummaryPeople::of(found)),
             Err(error) => return database_error(state, error),
@@ -3799,8 +3897,26 @@ async fn fill_thread_cards(
 
 #[cfg(test)]
 mod tests {
-    use super::{asset_version, page_window, versioned_assets};
+    use super::{asset_version, mark_matches, page_window, versioned_assets};
     use crate::static_files::StaticFiles;
+
+    /// The search page marks the searched words in titles as the search matches them: case-insensitively, every
+    /// match, the rest escaped.
+    #[test]
+    fn search_marks_every_match_and_escapes_the_rest() {
+        assert_eq!(
+            mark_matches("Rust & rust <tips>", "RUST"),
+            "<mark>Rust</mark> &amp; <mark>rust</mark> &lt;tips&gt;"
+        );
+        assert_eq!(
+            mark_matches("命令行工具", "工具"),
+            "命令行<mark>工具</mark>"
+        );
+        assert_eq!(mark_matches("aaa", "aa"), "<mark>aa</mark>a");
+        assert_eq!(mark_matches("no match", "zzz"), "no match");
+        assert_eq!(mark_matches("short", "a longer needle"), "short");
+        assert_eq!(mark_matches("<b>", ""), "&lt;b&gt;");
+    }
 
     /// A skin's behavior module changed alone still changes the version, so returning visitors fetch it again.
     #[test]

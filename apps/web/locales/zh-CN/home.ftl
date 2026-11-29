@@ -17,6 +17,12 @@ home-likes-short = { $label_html } { $value_html }
 home-search-scope = 搜索范围
 home-search-threads = 主题
 home-search-members = 用户
+home-search-label = 搜索主题
+home-search-submit = 搜索
+home-search-found = { $count ->
+   *[other] 找到 { $count } 个主题
+}
+home-search-found-capped = 找到超过 { $count } 个主题
 home-forum-strip = 版块
 home-all = 全部
 home-moderators = 版主

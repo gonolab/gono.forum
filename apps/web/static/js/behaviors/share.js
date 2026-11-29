@@ -1,5 +1,6 @@
 // The share behavior module (docs/skins.md, "Behavior modules"): on thread pages, a Share button after the Reply
-// button of the thread-reply block (or among the thread head's tools where the page has no such block). It hands the
+// button of the thread-reply block (or among the thread's tools, div.thread-tools, where the page has no such block:
+// in the thread head, or after the floors under frame.thread_actions_foot). It hands the
 // thread's address and title to the system's share sheet where the browser has one, and otherwise copies the address
 // and says so in a status line beside the button; where copying is refused too, the line shows the address to copy by
 // hand. The address is the page's canonical one, without the reader's query or position. Without JavaScript there is
@@ -40,7 +41,7 @@
   function start() {
     if (!enabled() || document.querySelector('.share[data-enhanced="share"]')) return;
     const reply = document.querySelector('.block-reply');
-    const tools = document.querySelector('.thread-stats__tools');
+    const tools = document.querySelector('.thread-tools');
     const host = reply || tools;
     if (!host || !document.getElementById('thread-title')) return;
     const box = document.createElement('div');

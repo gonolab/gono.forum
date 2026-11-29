@@ -259,8 +259,9 @@
   line-height: 1.4;
 }
 
-/* Member search field. */
-.member-search-input {
+/* Member and thread search fields. */
+.member-search-input,
+.thread-search-input {
   padding: 7px 10px;
   border: 1px solid var(--input-border);
   border-radius: var(--r-input);
@@ -270,11 +271,13 @@
   font-size: 14px;
   line-height: 1.75;
 }
-.member-search-input::placeholder {
+.member-search-input::placeholder,
+.thread-search-input::placeholder {
   color: var(--input-placeholder);
 }
 @media (max-width: 420px) {
-  .member-search-input {
+  .member-search-input,
+  .thread-search-input {
     font-size: 16px;
   }
 }

@@ -12,6 +12,6 @@
 {%- else if let Some(count) = downvote.count %}
 <button class="icon-button interaction-disabled downvote-control" id="downvote-{{ downvote.pid }}" type="button" aria-label="{{ p.t.topic_downvote_count(count) }}" title="{{ p.t.topic_downvote_private() }}"{% if downvote.oob %} hx-swap-oob="true"{% endif %} disabled>
   {%- include "partials/downvote_icon.html" %}
-  <span class="actions-bar__count" data-downvote-count>{{ count }}</span>
+  <span class="actions-bar__count"{% if *count == 0 %} data-zero{% endif %} data-downvote-count>{{ count }}</span>
 </button>
 {%- endif %}

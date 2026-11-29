@@ -116,7 +116,10 @@
     // The static page list stays for readers of the markup; the scrubber replaces it on screen.
     const list = section.querySelector('.block-outline__pages');
     if (list) list.hidden = true;
-    section.append(box);
+    // Before the block's reply shortcut (docs/skins.md, "Optional elements"), which stays under the scrubber.
+    const reply = section.querySelector(':scope > .block-outline__reply');
+    if (reply) reply.before(box);
+    else section.append(box);
     section.dataset.enhanced = 'timeline';
 
     // Where on the handle it was taken, so it moves with the pointer instead of jumping to put its top there; a press

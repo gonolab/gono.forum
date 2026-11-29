@@ -195,6 +195,18 @@ pub struct Frame {
     /// page"). Left out while it is the default, `false`.
     #[serde(default, skip_serializing_if = "Frame::is_no")]
     pub thread_participants: bool,
+    /// The thread's tools (reply, follow, move and share) sit after the floors, before the thread foot, instead of in
+    /// the thread head (docs/skins.md, "Frame"). Left out while it is the default, `false`.
+    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    pub thread_actions_foot: bool,
+    /// The like control draws a heart instead of a raised thumb. Left out while it is the default, `false`.
+    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    pub like_heart: bool,
+    /// The side column ends with a foot: a "More" menu that holds the footer's links, which the footer then leaves
+    /// out, and the theme switch, which the header then leaves out (docs/skins.md, "Side navigation"). Only with side
+    /// navigation outside the rail header. Left out while it is the default, `false`.
+    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    pub side_foot: bool,
 }
 
 impl Frame {
@@ -236,6 +248,9 @@ impl Default for Frame {
             thread_side_nav: true,
             phone_header: PhoneHeader::Brand,
             thread_participants: false,
+            thread_actions_foot: false,
+            like_heart: false,
+            side_foot: false,
         }
     }
 }
@@ -480,6 +495,14 @@ impl Manifest {
         {
             error(Problem::ManifestValue {
                 field: "frame.thread_side_nav".into(),
+            });
+        }
+        // The side column's foot needs a side column with room for words: not the top navigation, nor the rail.
+        if self.frame.side_foot
+            && (self.frame.nav != Nav::Side || self.frame.header == Header::Rail)
+        {
+            error(Problem::ManifestValue {
+                field: "frame.side_foot".into(),
             });
         }
         if let Some(height) = &self.frame.masthead_height {
@@ -746,6 +769,39 @@ avatar_shape = "circle"
                 matches!(
                     &problems(&format!("{base}[frame]\n{frame}"))[..],
                     [Problem::ManifestValue { field }] if field == "frame.thread_side_nav"
+                ),
+                "{frame}"
+            );
+        }
+        // The thread's tools at its foot, the heart and the side column's foot are stored only when on; the foot needs
+        // a side column outside the rail header.
+        let footed = Manifest::from_toml(&format!(
+            "{base}[frame]\nnav = \"side\"\nheader_boards = false\nthread_actions_foot = true\nlike_heart = true\nside_foot = true\n{side_nav}"
+        ))
+        .unwrap();
+        assert_eq!(footed.check(Trust::External), []);
+        let stored = footed.to_json();
+        for field in [
+            r#""thread_actions_foot":true"#,
+            r#""like_heart":true"#,
+            r#""side_foot":true"#,
+        ] {
+            assert!(stored.contains(field), "{stored}");
+        }
+        let plain = Manifest::from_toml(base).unwrap().to_json();
+        for field in ["thread_actions_foot", "like_heart", "side_foot"] {
+            assert!(!plain.contains(field), "{plain}");
+        }
+        for frame in [
+            "side_foot = true\n".to_owned(),
+            format!(
+                "nav = \"side\"\nheader_boards = false\nheader = \"rail\"\nside_foot = true\n{side_nav}"
+            ),
+        ] {
+            assert!(
+                matches!(
+                    &problems(&format!("{base}[frame]\n{frame}"))[..],
+                    [Problem::ManifestValue { field }] if field == "frame.side_foot"
                 ),
                 "{frame}"
             );

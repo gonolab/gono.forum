@@ -140,6 +140,11 @@ impl PageData {
         self.fid
     }
 
+    /// The thread of a thread page.
+    pub(super) fn tid(&self) -> Option<u64> {
+        self.tid
+    }
+
     /// The kind of page.
     pub(super) fn kind(&self) -> Kind {
         self.kind

@@ -1172,6 +1172,112 @@ html[data-side-folded][data-js="true"]:has(.mobile-nav[open]) {
   overflow: hidden;
 }
 
+/* The side column's foot (frame.side_foot, <html data-side-foot>): a "More" menu with the footer's links, opening
+   upwards, and the theme switch. While the column shows (from 1100px up) the footer leaves its list and the header its
+   switch to it; below, the column folds away and both keep theirs. */
+.side-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--line);
+}
+
+.side-more {
+  position: relative;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.side-more__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.side-more__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.side-more__toggle:hover,
+.side-more[open] > .side-more__toggle {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.side-more__icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.side-more__list {
+  position: absolute;
+  inset-block-end: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 12;
+  display: grid;
+  min-inline-size: 180px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+  list-style: none;
+}
+
+.side-more__list a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.side-more__list a:hover,
+.side-more__list a:focus-visible {
+  background: var(--panel-hover);
+}
+
+.side-foot__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* The column takes the window's height under the header, so the foot sits at its bottom, as Discourse's sidebar
+   footer; a column taller than the window scrolls with the foot kept in view. */
+@media (min-width: 1100px) {
+  html[data-side-foot] .masthead__tools > .theme-switch,
+  html[data-side-foot] .colophon__nav {
+    display: none;
+  }
+
+  html[data-side-foot] .side-nav {
+    display: flex;
+    flex-direction: column;
+    block-size: calc(100dvh - var(--sticky-top));
+    padding-block-end: 0;
+  }
+
+  html[data-side-foot] .side-foot {
+    position: sticky;
+    inset-block-end: 0;
+    margin-block-start: auto;
+    padding-block-end: 12px;
+    background: var(--bg);
+  }
+}
+
 /* From 1099px down the side navigation folds into the header drawer, as the header navigation does from 900px: the
    drawer toggle shows here already, and router/nav_fit.rs leaves it room in the tiers below 1100. The drawer rules
    repeat those of the 900px breakpoint with no extra specificity (:where), so the narrower breakpoints below still

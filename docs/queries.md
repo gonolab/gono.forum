@@ -308,7 +308,8 @@ every visitor. `members.recent`, `moderators`, `site.stats` and `site.links` rea
 - **Thread cards**: `content::cards::topic_cards` reads the threads that links standing alone in the page's bodies
   point to (at most 20, deduplicated in floor order) by primary key with their first posts, under the reader's
   permissions; no query when the page has no such link.
-- **Participants** (only under a skin with `frame.thread_participants`, and not for the reply fragment):
+- **Participants** (only under a skin with `frame.thread_participants`, and for the reply fragment only in a thread
+  with ten replies or more, whose summary comes again after the floors inside it, docs/skins.md, "Optional elements"):
   `content::posters::participants` reads the thread summary's likes and people in one statement anchored on the
   thread row by primary key: the likes as `SUM(reactions)` over the thread's floors that count, a range of the post
   primary key `(tid, position)`, and the people from the thread's rows of `gonof_forum_thread_poster` (primary key

@@ -110,12 +110,21 @@ async fn search_escapes_user_input_and_matches_titles_without_body_search() {
     // "detail" is in every fixture body but in no title.
     let (_, _, body) = support::fetch(&app, "/search?q=detail", false).await;
     assert!(body.contains("No threads match."));
+    // The page's own box holds the words to search again, and says how many threads matched.
+    assert!(body.contains(
+        "<form class=\"thread-search-form\" method=\"get\" action=\"/search\" role=\"search\">"
+    ));
+    assert!(body.contains("id=\"thread-search-q\" name=\"q\" value=\"detail\""));
+    assert!(!body.contains("thread-search-count"));
     let title = content::fixtures()[0].title.clone();
     let query = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("q", &title)
         .finish();
     let (_, _, body) = support::fetch(&app, &format!("/search?{query}"), false).await;
     assert!(body.contains("class=\"row-title\""));
+    // The words are marked in the titles that match, and the page says how many matched.
+    assert!(body.contains("<mark>"), "{body}");
+    assert!(body.contains("<p class=\"thread-search-count\">"), "{body}");
     let (_, _, body) = support::fetch(&app, "/search?q=not-present-anywhere", false).await;
     assert!(body.contains("No threads match."));
     services.cleanup().await.unwrap();

@@ -8,13 +8,13 @@
   <button class="icon-button reaction-action" type="submit" aria-pressed="{{ reaction.active }}" aria-label="{% if reaction.active %}{{ p.t.topic_unlike() }}{% else %}{{ p.t.topic_like() }}{% endif %}{% if reaction.available %} {{ reaction.count }}{% endif %}" title="{% if reaction.active %}{{ p.t.topic_unlike() }}{% else %}{{ p.t.topic_like() }}{% endif %}">
     {%- include "partials/reaction_icon.html" %}
     {%- if reaction.available %}
-    <span class="actions-bar__count" data-reaction-count>{{ reaction.count }}</span>
+    <span class="actions-bar__count"{% if reaction.count == 0 %} data-zero{% endif %} data-reaction-count>{{ reaction.count }}</span>
     {%- endif %}
   </button>
 </form>
 {%- else if reaction.available %}
 <button class="icon-button reaction-action interaction-disabled" id="reaction-{{ reaction.pid }}" type="button" aria-label="{{ p.t.topic_like_count(reaction.count) }}{% if reaction.own %}{{ p.t.topic_like_own_note() }}{% endif %}" title="{% if reaction.own %}{{ p.t.topic_like_own() }}{% else %}{{ p.t.topic_like_locked() }}{% endif %}"{% if reaction.oob %} hx-swap-oob="true"{% endif %} disabled>
   {%- include "partials/reaction_icon.html" %}
-  <span class="actions-bar__count" data-reaction-count>{{ reaction.count }}</span>
+  <span class="actions-bar__count"{% if reaction.count == 0 %} data-zero{% endif %} data-reaction-count>{{ reaction.count }}</span>
 </button>
 {%- endif %}

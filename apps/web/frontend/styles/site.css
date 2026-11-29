@@ -175,6 +175,34 @@ main#main {
   flex: 0 1 320px;
   min-width: 0;
 }
+/* The thread search page's own box and what it found, as the member search's box. */
+.thread-search-bar {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 14px;
+}
+.thread-search-form {
+  display: flex;
+  flex: auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.thread-search-form .thread-search-input {
+  flex: 0 1 320px;
+  min-width: 0;
+}
+.thread-search-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+/* The searched words in the titles of the search page (home/index.html). */
+.row-title mark {
+  border-radius: var(--r-xs);
+  background: var(--mark-soft);
+  color: var(--mark-soft-text);
+}
 /* Check-in stats and this month's calendar on the credits page. */
 .signin-title {
   margin: 0 0 12px;

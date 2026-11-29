@@ -20,7 +20,7 @@
           {%- if thread.pinned %}
           <span class="tag tag--pinned">{{ p.t.common_pinned() }}</span>
           {%- endif %}
-          <span class="tag{% if !thread.badge_class().is_empty() %} {{ thread.badge_class() }}{% endif %}">{{ thread.category_label() }}</span>
+          <span class="tag {% if thread.badge_class().is_empty() %}tag--plain{% else %}{{ thread.badge_class() }}{% endif %}">{{ thread.category_label() }}</span>
           {%- if thread.members_only %}
           <span class="tag">{{ p.t.topic_members_only() }}</span>
           {%- endif %}
@@ -31,15 +31,11 @@
           {#- Optional count of the members who posted in the thread, hidden unless a skin shows it; it stands in for nothing (docs/skins.md, "Optional elements"). #}
           <span class="thread-stats__posters" id="topic-poster-count" data-optional>{{ p.t.topic_poster_count(thread.posters) }}</span>
           <span class="thread-stats__views">{{ p.t.topic_view_count(thread.views) }}</span>
-          <div class="thread-stats__tools">
-            {#- Optional shortcut to the reply box, hidden unless a skin shows it; it adds a link and stands in for nothing (docs/skins.md, "Optional elements"). #}
-            <a class="button button--small thread-head__reply" href="#reply-editor" data-optional>{{ p.t.topic_reply() }}</a>
-            {%- let control = follow %}
-            {% include "social/control.html" %}
-            {%- if opening_controls.can_edit_manage %}
-            <a class="button button--small button--secondary" href="{{ crate::site::base() }}/manage/threads/{{ thread.id }}/organization">{{ p.t.topic_move() }}</a>
-            {%- endif %}
+          {%- if !p.thread_actions_foot() %}
+          <div class="thread-stats__tools thread-tools">
+            {%- include "topic/tools.html" %}
           </div>
+          {%- endif %}
         </div>
       </header>
 
@@ -92,29 +88,16 @@
             {%- if can_quote_opening %}
             <a class="floor__action floor__action--quote" href="{{ crate::site::href(opening_quote_href) }}" hx-boost="false">{% include "partials/quote_icon.html" %}<span class="floor__action-label">{{ p.t.topic_quote() }}</span></a>
             {%- endif %}
+            {#- Optional, hidden unless a skin shows it (docs/skins.md, "Optional elements"): a reply to the thread from its opening post, the reply box as the head's shortcut opens it. #}
+            <a class="floor__action floor__action--reply" href="#reply-editor" data-optional>{% include "partials/reply_icon.html" %}<span class="floor__action-label">{{ p.t.topic_reply() }}</span></a>
             {%- let controls = opening_controls %}
             {% include "partials/content_controls.html" %}
           </div>
           {% include "partials/tip_summary.html" %}
         </div>
       </div>
-      {#- Optional thread summary after the opening post, hidden unless a skin shows it (docs/skins.md, "Optional elements"): who began the thread and when, its last reply, and the reply and view counts as number and word. It repeats the head's counts, which a stylesheet that shows it may hide; a reply posted with HTMX updates its reply count out of band. #}
-      <div class="thread-summary" data-optional>
-        <div class="thread-summary__item thread-summary__created"><span class="thread-summary__label">{{ p.t.topic_summary_created() }}</span><span class="thread-summary__who">{% let avatar = opening_avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{% if thread.author_deleted %}{{ p.t.common_deleted_user() }}{% else %}{{ thread.author }}{% endif %}</span></span><time class="thread-summary__time" datetime="{{ crate::clock::iso(thread.created as i64) }}">{{ thread.created_time }}</time></div>
-        {%- if let Some(last) = summary_last %}
-        <div class="thread-summary__item thread-summary__last"><span class="thread-summary__label">{{ p.t.topic_summary_last_reply() }}</span><span class="thread-summary__who">{% let avatar = last.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ last.name }}</span></span><time class="thread-summary__time" datetime="{{ last.at }}">{{ last.time }}</time></div>
-        {%- endif %}
-        <div class="thread-summary__item thread-summary__replies" id="thread-summary-replies"><span class="stat">{{ p.t.topic_summary_replies(p.stat_value(thread.reply_count), p.stat_label(p.t.topic_summary_replies_label(thread.reply_count)))|safe }}</span></div>
-        <div class="thread-summary__item thread-summary__views"><span class="stat">{{ p.t.topic_summary_views(p.stat_value(thread.views), p.stat_label(p.t.topic_summary_views_label(thread.views)))|safe }}</span></div>
-        {#- Under a skin with frame.thread_participants: the likes of the thread's floors, how many members posted and the most active of them, most first. #}
-        {%- if let Some(people) = summary_people %}
-        <div class="thread-summary__item thread-summary__likes"><span class="stat">{{ p.t.topic_summary_likes(p.stat_value(people.likes), p.stat_label(p.t.topic_summary_likes_label(people.likes)))|safe }}</span></div>
-        <div class="thread-summary__item thread-summary__posters" id="thread-summary-posters"><span class="stat">{{ p.t.topic_summary_posters(p.stat_value(thread.posters), p.stat_label(p.t.topic_summary_posters_label(thread.posters)))|safe }}</span></div>
-        {%- if !people.people.is_empty() %}
-        <ul class="thread-summary__item thread-summary__people" aria-label="{{ p.t.topic_summary_people() }}">{% for (avatar, name) in people.people %}<li><a href="{{ crate::site::href(avatar.profile_href) }}" title="{{ name }}" translate="no">{% include "partials/avatar.html" %}<span class="sr-only">{{ name }}</span></a></li>{% endfor %}</ul>
-        {%- endif %}
-        {%- endif %}
-      </div>
+      {%- let summary_foot = false %}
+      {%- include "topic/summary.html" %}
     </article>
 
     {# Re-rendered alone after an HTMX reply; the reply form swaps #topic-replies (outerHTML). data-read-through is the floor this page counts as read up to, for site.js after a swap (docs/skins.md, "Unread"); data-last-position the thread's highest floor, for the timeline and progress modules after a swap (docs/skins.md, "Behavior modules"). #}
@@ -306,6 +289,11 @@
           {%- include "partials/pagination.html" %}
         </div>
       </div>
+      {%- if self.foot_summary() %}
+      {#- Optional, hidden unless a skin shows it (docs/skins.md, "Optional elements"): the summary again after the floors of a thread with ten replies or more. It is part of the fragment a posted reply brings back, so its counts follow without ids of its own. #}
+      {%- let summary_foot = true %}
+      {%- include "topic/summary.html" %}
+      {%- endif %}
 
       {#- Tells posting.rs the reply comes from the thread page, which may get this block (reply_fragment) back. #}
       <section class="reply-box" id="reply-editor" aria-labelledby="reply-editor-title" hx-headers='{"X-Composer-Context": "thread"}'>
@@ -344,6 +332,12 @@
       {%- endif %}
     </section>
     {%- endblock %}
+    {%- if p.thread_actions_foot() %}
+    {#- The thread's tools after the floors (frame.thread_actions_foot, docs/skins.md, "Frame"), as Discourse puts them at a topic's end. #}
+    <div class="thread-actions thread-tools" role="group" aria-label="{{ p.t.topic_tools() }}">
+      {%- include "topic/tools.html" %}
+    </div>
+    {%- endif %}
     {#- The thread foot's blocks (docs/skins.md, "Places and blocks"), after the floors and the reply box; empty by default. #}
     {%- if !p.places.foot.is_empty() %}
     <div class="thread-foot">{% for html in p.places.foot %}{{ html|safe }}{% endfor %}</div>

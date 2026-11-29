@@ -9,7 +9,7 @@
     {%- include "partials/favorite_icon.html" %}
     <span class="actions-bar__label">{% if favorite.active %}{{ p.t.topic_unfavorite() }}{% else %}{{ p.t.topic_favorite() }}{% endif %}</span>
     {%- if let Some(count) = favorite.count %}
-    <span class="actions-bar__count" data-favorite-count>{{ count }}</span>
+    <span class="actions-bar__count"{% if *count == 0 %} data-zero{% endif %} data-favorite-count>{{ count }}</span>
     {%- endif %}
   </button>
 </form>
@@ -18,7 +18,7 @@
   {%- include "partials/favorite_icon.html" %}
   <span class="actions-bar__label">{% if favorite.active %}{{ p.t.topic_favorited() }}{% else %}{{ p.t.topic_favorite() }}{% endif %}</span>
   {%- if let Some(count) = favorite.count %}
-  <span class="actions-bar__count" data-favorite-count>{{ count }}</span>
+  <span class="actions-bar__count"{% if *count == 0 %} data-zero{% endif %} data-favorite-count>{{ count }}</span>
   {%- endif %}
 </button>
 {%- endif %}

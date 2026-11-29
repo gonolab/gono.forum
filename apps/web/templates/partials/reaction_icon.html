@@ -1,1 +1,6 @@
+{#- The like control's icon: a raised thumb, or a heart under a skin with frame.like_heart (docs/skins.md, "Frame"). -#}
+{%- if p.like_heart() -%}
+<svg class="interaction-icon actions-bar__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" data-like-icon="heart"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+{%- else -%}
 <svg class="interaction-icon actions-bar__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="10" width="3.5" height="9.5" rx="1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></rect><path d="M7 10.5 10.6 4c1.3 0 2.2 1 2.2 2.2V9.5h5a2 2 0 0 1 2 2.3l-1.1 5.9a2 2 0 0 1-2 1.8H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+{%- endif -%}
