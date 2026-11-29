@@ -1090,3 +1090,132 @@ async fn a_members_head_opens_the_band() {
     assert_eq!(page.body.matches("<h1").count(), 1);
     site.services.cleanup().await.unwrap();
 }
+
+/// Who replied to a post, for the repliers module (docs/skins.md, "Behavior modules"): visitors too, posts they may
+/// read, each member counted once, at most three named with a link to their reply, a member's blocks applied.
+#[tokio::test]
+async fn repliers_names_the_members_who_replied_to_a_post() {
+    let site = Site::new(true).await;
+    // A live post of the fixture that live replies answer.
+    let pid = site
+        .scalar(
+            "SELECT p.pid FROM gonof_forum_post p WHERE p.invisible=0 AND p.deleted_at=0 AND p.root_invisible=0 AND EXISTS (SELECT 1 FROM gonof_forum_post r JOIN gonof_common_member m ON m.uid=r.authorid WHERE r.reply_to_pid=p.pid AND r.invisible=0 AND r.deleted_at=0 AND r.root_invisible=0 AND m.account_state='active') ORDER BY p.pid LIMIT 1",
+        )
+        .await;
+    let total = site
+        .scalar(&format!(
+            "SELECT COUNT(DISTINCT authorid) FROM gonof_forum_post WHERE reply_to_pid={pid} AND authorid IS NOT NULL AND invisible=0 AND deleted_at=0 AND erased_at=0 AND root_invisible=0"
+        ))
+        .await;
+    let path = format!("/api/repliers?pids={pid}");
+    let visitor = site.get(&path, None).await;
+    assert_eq!(visitor.status, StatusCode::OK);
+    assert_eq!(
+        visitor.header(axum::http::header::CACHE_CONTROL),
+        "private, no-store"
+    );
+    let answer = visitor.json();
+    let entry = &answer["repliers"][pid.to_string()];
+    assert_eq!(entry["total"], total, "{answer}");
+    let names = entry["names"].as_array().unwrap();
+    assert!(!names.is_empty() && names.len() <= 3, "{answer}");
+    for name in names {
+        let href = name["href"].as_str().unwrap();
+        let reply: i64 = href.trim_start_matches("/posts/").parse().unwrap();
+        assert_eq!(
+            site.scalar(&format!(
+                "SELECT reply_to_pid FROM gonof_forum_post WHERE pid={reply}"
+            ))
+            .await,
+            pid
+        );
+    }
+    // A member who blocked the first named replier does not get that name.
+    let first = names[0]["name"].as_str().unwrap().to_owned();
+    let first_uid = site
+        .scalar(&format!(
+            "SELECT uid FROM gonof_common_member WHERE username='{first}'"
+        ))
+        .await;
+    let viewer = site
+        .scalar("SELECT uid FROM gonof_common_member WHERE username='tester-3'")
+        .await;
+    site.execute(&format!(
+        "INSERT INTO gonof_home_member_block (uid, blocked_uid, dateline) VALUES ({viewer}, {first_uid}, 1)"
+    ))
+    .await;
+    let member = site.get(&path, Some(&site.member)).await.json();
+    let names = member["repliers"][pid.to_string()]["names"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|name| name["name"].as_str().unwrap().to_owned())
+        .collect::<Vec<_>>();
+    assert!(!names.contains(&first), "{member}");
+    assert_eq!(member["repliers"][pid.to_string()]["total"], total);
+    // A post the visitor may not read is left out.
+    site.execute(&format!(
+        "UPDATE gonof_forum_post SET invisible=-1 WHERE pid={pid}"
+    ))
+    .await;
+    assert_eq!(site.get(&path, None).await.json(), json!({"repliers": {}}));
+    for bad in [
+        "/api/repliers?pids=x".to_owned(),
+        "/api/repliers?pids=0".to_owned(),
+    ] {
+        assert_eq!(
+            site.get(&bad, None).await.status,
+            StatusCode::BAD_REQUEST,
+            "{bad}"
+        );
+    }
+    site.services.cleanup().await.unwrap();
+}
+
+/// Search suggestions (docs/skins.md, "Behavior modules"): the first threads of thread search and the first members
+/// of member search for the words, nothing for words too short, and the address of the full search.
+#[tokio::test]
+async fn suggestions_list_the_first_threads_and_members() {
+    let site = Site::new(true).await;
+    let answer = site.get("/api/suggest?q=Rust", None).await;
+    assert_eq!(answer.status, StatusCode::OK);
+    let answer = answer.json();
+    let threads = answer["threads"].as_array().unwrap();
+    assert!(!threads.is_empty() && threads.len() <= 5, "{answer}");
+    for thread in threads {
+        assert!(
+            thread["title"]
+                .as_str()
+                .unwrap()
+                .to_lowercase()
+                .contains("rust"),
+            "{thread}"
+        );
+        assert!(thread["href"].as_str().unwrap().starts_with("/thread-"));
+    }
+    assert_eq!(answer["all"], "/search?q=Rust");
+    // The first one is on the search page too.
+    let search = site.get("/search?q=Rust", None).await;
+    assert!(search.body.contains(threads[0]["title"].as_str().unwrap()));
+    let members = site.get("/api/suggest?q=tester", None).await.json();
+    let names: Vec<&str> = members["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|member| member["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["tester-1", "tester-2", "tester-3"], "{members}");
+    assert!(
+        members["members"][0]["href"]
+            .as_str()
+            .unwrap()
+            .starts_with("/space/")
+    );
+    assert_eq!(
+        site.get("/api/suggest?q=R", None).await.json(),
+        json!({"threads": [], "members": [], "all": ""})
+    );
+    let long = format!("/api/suggest?q={}", "a".repeat(301));
+    assert_eq!(site.get(&long, None).await.status, StatusCode::BAD_REQUEST);
+    site.services.cleanup().await.unwrap();
+}

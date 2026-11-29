@@ -866,6 +866,98 @@ pub async fn likers(
     Ok(found)
 }
 
+/// Who replied to a post, as the repliers behavior module shows them (docs/skins.md, "Behavior modules").
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Repliers {
+    /// The members with a live reply to the post (`reply_to_pid`), each counted once.
+    pub total: i64,
+    /// The latest live replies by an active account, newest first, one per member: `(reply pid, uid, username)`.
+    pub replies: Vec<(i64, i64, String)>,
+}
+
+/// The posts that answer each post of `pids` that `readable` may read, a live post of a thread the visitor may read
+/// (as for `likers`). Live replies only: not hidden, withdrawn or erased, not under a hidden floor. Three statements:
+/// the readable posts by primary key with their thread by primary key; each one's number of members who replied, on
+/// the `reply_to_pid` index; and its latest `per_post` replies by an active account as one part of a `UNION ALL`
+/// each, joined to the member rows by primary key. Posts nobody answered are left out.
+pub async fn repliers(
+    db: &Database,
+    readable: crate::content::Readable<'_>,
+    pids: &[i64],
+    per_post: i64,
+) -> anyhow::Result<HashMap<i64, Repliers>> {
+    const LIVE: &str = "r.invisible=0 AND r.deleted_at=0 AND r.erased_at=0 AND r.root_invisible=0";
+    let mut found = HashMap::new();
+    if pids.is_empty() {
+        return Ok(found);
+    }
+    let sql = format!(
+        "SELECT p.pid FROM gonof_forum_post p JOIN gonof_forum_thread t ON t.tid=p.tid WHERE p.pid IN ({}) AND p.invisible=0 AND p.deleted_at=0 AND p.erased_at=0 AND p.root_invisible=0 AND {}",
+        vec!["?"; pids.len()].join(","),
+        crate::content::thread_visible_sql(readable)
+    );
+    let mut query = crate::db::query_scalar::<i64>(&sql);
+    for pid in pids {
+        query = query.bind(*pid);
+    }
+    let mut shown = query.fetch_all(db.executor()).await?;
+    if shown.is_empty() {
+        return Ok(found);
+    }
+    shown.sort_unstable();
+    let sql = format!(
+        "SELECT r.reply_to_pid AS pid,COUNT(DISTINCT r.authorid) AS repliers FROM gonof_forum_post r WHERE r.reply_to_pid IN ({}) AND r.authorid IS NOT NULL AND {LIVE} GROUP BY r.reply_to_pid",
+        vec!["?"; shown.len()].join(",")
+    );
+    let mut query = crate::db::query(&sql);
+    for pid in &shown {
+        query = query.bind(*pid);
+    }
+    for row in query.fetch_all(db.executor()).await? {
+        found.insert(
+            row.try_get::<i64, _>("pid")?,
+            Repliers {
+                total: row.try_get("repliers")?,
+                replies: Vec::new(),
+            },
+        );
+    }
+    let answered: Vec<i64> = shown
+        .into_iter()
+        .filter(|pid| found.contains_key(pid))
+        .collect();
+    if answered.is_empty() {
+        return Ok(found);
+    }
+    let part = format!(
+        "SELECT x.target,x.pid,x.authorid,x.username FROM (SELECT r.reply_to_pid AS target,r.pid,r.authorid,m.username FROM gonof_forum_post r JOIN gonof_common_member m ON m.uid=r.authorid WHERE r.reply_to_pid=? AND {LIVE} AND m.account_state='active' ORDER BY r.pid DESC LIMIT ?) x"
+    );
+    let sql = vec![part.as_str(); answered.len()].join(" UNION ALL ");
+    let mut query = crate::db::query(&sql);
+    for pid in &answered {
+        query = query.bind(*pid).bind(per_post);
+    }
+    let mut rows = Vec::new();
+    for row in query.fetch_all(db.executor()).await? {
+        rows.push((
+            row.try_get::<i64, _>("target")?,
+            row.try_get::<i64, _>("pid")?,
+            row.try_get::<i64, _>("authorid")?,
+            crate::db::text(&row, "username")?,
+        ));
+    }
+    // Newest first within each post, one reply per member.
+    rows.sort_by_key(|row| (row.0, std::cmp::Reverse(row.1)));
+    for (target, pid, uid, name) in rows {
+        if let Some(repliers) = found.get_mut(&target)
+            && !repliers.replies.iter().any(|(_, seen, _)| *seen == uid)
+        {
+            repliers.replies.push((pid, uid, name));
+        }
+    }
+    Ok(found)
+}
+
 pub struct FavoriteItem {
     pub tid: i64,
     pub title: String,

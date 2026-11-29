@@ -39,6 +39,7 @@ mod restorations;
 mod site;
 mod skins;
 mod social;
+mod suggest;
 mod syndication;
 mod updates;
 
@@ -376,6 +377,7 @@ fn build_full(
         .mount(auth::routes(upload_limit), assets)
         .merge(api::routes())
         .merge(posting::routes())
+        .merge(suggest::routes())
         .merge(activities::routes())
         .merge(media_routes::routes(upload_limit))
         .merge(editing::routes())

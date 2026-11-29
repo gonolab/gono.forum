@@ -504,6 +504,18 @@ erased, not under a hidden floor); a second statement takes each kept post's eig
 primary key. The handler reads the member's blocks (`content::blocked_authors`) and names at most three likers per
 post whose space the member may see; the counts come from `reactions`. Thread pages run none of these statements.
 
+The `repliers` module asks `/api/repliers` the same way, for visitors too (`interaction::repliers`): the readable live
+posts as for `likers`; then each one's number of members with a live reply, one `COUNT(DISTINCT authorid)` grouped by
+`reply_to_pid` on its index (`gonof_forum_post__reply_to_pid`, `reply_to_pid, tid, fid`), reading the replies' rows
+for their state; then each answered post's eight latest live replies by an active account as one part of a `UNION
+ALL`, on the same index sorted by `pid`, joined to the member rows by primary key. The handler reads a member's blocks
+and names at most three members per post, one reply each.
+
+The `search-suggest` module's `/api/suggest` reads what page 1 of `/search` reads for the same words (the capped count
+and the page of threads, from the anonymous list cache for visitors; "Page totals and the page cap"), of which it keeps five, and what
+page 1 of `/search/users` reads (`content::members::search`, a range of the unique username index), of which it keeps
+five; words shorter than two characters read nothing.
+
 On MySQL the session table uses the MEMORY engine: a database restart empties it, and last-online times from up to
 15 minutes before the restart are lost.
 

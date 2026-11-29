@@ -203,6 +203,7 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route("/api/mentions", get(mentions))
         .route("/api/presence", get(presence))
         .route("/api/likers", get(likers))
+        .route("/api/repliers", get(repliers))
         .route("/posts/{pid}", get(post_permalink))
         .layer(DefaultBodyLimit::max(256 * 1024))
 }
@@ -1238,6 +1239,73 @@ async fn likers(Page(state): Page, Query(query): Query<LikersQuery>) -> Response
         );
     }
     let mut response = serde_json::json!({ "likers": answer })
+        .to_string()
+        .into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json; charset=utf-8"),
+    );
+    response
+}
+
+/// The repliers named per post; the rest are counted.
+const REPLIERS_NAMED: i64 = 3;
+
+/// Who replied to the given posts, for the repliers behavior module (docs/skins.md, "Behavior modules"):
+/// `{"repliers": {"<pid>": {"total": n, "names": [{"name", "href"}, …]}}}` for each post the visitor may read that
+/// has live replies (`interaction::repliers`). At most [`REPLIERS_NAMED`] members are named, each linking to their
+/// latest reply, leaving out those a signed-in member has blocked; `total` counts every member with a live reply. The
+/// replies are on the thread's pages for everyone who may read it, so visitors ask too. The same limits as
+/// `/api/likers`: at most 50 distinct ids, else 400.
+async fn repliers(Page(state): Page, Query(query): Query<LikersQuery>) -> Response {
+    let mut pids = Vec::new();
+    for part in query.pids.split(',').filter(|part| !part.is_empty()) {
+        match part.parse::<i64>() {
+            Ok(pid) if pid > 0 => pids.push(pid),
+            _ => return StatusCode::BAD_REQUEST.into_response(),
+        }
+    }
+    pids.sort_unstable();
+    pids.dedup();
+    if pids.len() > LIKERS_MAX {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let blocked = match state.viewer.session.as_ref() {
+        Some(session) if !pids.is_empty() => {
+            match content::blocked_authors(&state.db, session.member.uid).await {
+                Ok(blocked) => blocked,
+                Err(error) => return database_error(&state, error),
+            }
+        }
+        _ => Vec::new(),
+    };
+    // A few more than are named, so the ones left out still leave names to show.
+    let per_post = REPLIERS_NAMED + 5;
+    let found =
+        match crate::interaction::repliers(&state.db, state.readable(), &pids, per_post).await {
+            Ok(found) => found,
+            Err(error) => return database_error(&state, error),
+        };
+    let mut answer = serde_json::Map::new();
+    for (pid, repliers) in found {
+        let names: Vec<serde_json::Value> = repliers
+            .replies
+            .into_iter()
+            .filter(|(_, uid, _)| !blocked.contains(uid))
+            .take(usize::try_from(REPLIERS_NAMED).unwrap_or(0))
+            .map(|(reply, _, name)| {
+                serde_json::json!({
+                    "name": name,
+                    "href": crate::site::href(format!("/posts/{reply}")),
+                })
+            })
+            .collect();
+        answer.insert(
+            pid.to_string(),
+            serde_json::json!({ "total": repliers.total, "names": names }),
+        );
+    }
+    let mut response = serde_json::json!({ "repliers": answer })
         .to_string()
         .into_response();
     response.headers_mut().insert(

@@ -248,6 +248,9 @@ pub const BEHAVIORS: &[&str] = &[
     "hero-dismiss",
     "share",
     "likers",
+    "repliers",
+    "search-suggest",
+    "notification-menu",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

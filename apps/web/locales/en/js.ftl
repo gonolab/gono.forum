@@ -206,3 +206,22 @@ js-likers-count =
         [one] 1 member liked this
        *[other] { $total } members liked this
     }
+# The repliers behavior module's line over a post's actions: $names is the list of up to three latest repliers, each a
+# link to their reply, joined as the language joins a list, its last item js-repliers-others for the members beyond
+# the names.
+js-repliers = { $names } replied to this
+js-repliers-others =
+    { $others ->
+        [one] 1 other
+       *[other] { $others } others
+    }
+# The search-suggest behavior module's menu under the header's search field: its name for screen readers, the headings
+# of its two groups, and its last entry, which runs the full search for the words typed ($q).
+js-suggest-label = Search suggestions
+js-suggest-threads = Threads
+js-suggest-members = Members
+js-suggest-all = Search for “{ $q }”
+# The notification-menu behavior module: the bell's name where the header's link gives none, and the link at the foot
+# of its panel to the notifications page.
+js-notifications = Notifications
+js-notifications-all = All notifications

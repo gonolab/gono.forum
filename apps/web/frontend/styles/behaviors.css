@@ -2,7 +2,7 @@
    page. Nothing here matches the markup the server writes, so a page without a module, or without JavaScript, looks as
    it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock,
    side-nav-toggle, rail-expand, online-status, infinite-scroll, list-menus, inline-replies, post-tools-menu,
-   hero-dismiss, share, likers. */
+   hero-dismiss, share, likers, repliers, search-suggest, notification-menu. */
 
 /* ------------------------------------------------------------------ */
 /* timeline                                                            */
@@ -647,14 +647,17 @@ html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
 /* likers                                                              */
 /* ------------------------------------------------------------------ */
 
-/* The line over a post's actions that names its latest likers: inline text, so the spaces of the sentence stay. */
-.floor__likers {
+/* The line over a post's actions that names its latest likers: inline text, so the spaces of the sentence stay. The
+   repliers module's line (below) is drawn the same way. */
+.floor__likers,
+.floor__repliers {
   margin-block: 8px 0;
   color: var(--text-muted);
   font-size: 13px;
 }
 
-.floor__likers-icon {
+.floor__likers-icon,
+.floor__repliers-icon {
   display: inline-block;
   inline-size: 15px;
   block-size: 15px;
@@ -662,7 +665,190 @@ html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
   vertical-align: -3px;
 }
 
-.floor__likers > a {
+.floor__likers > a,
+.floor__repliers > a {
   color: inherit;
   font-weight: 500;
+}
+
+/* ------------------------------------------------------------------ */
+/* repliers                                                            */
+/* ------------------------------------------------------------------ */
+
+/* The repliers' line comes first, the likers' under it with less room between them. */
+.floor__repliers + .floor__likers {
+  margin-block-start: 4px;
+}
+
+/* ------------------------------------------------------------------ */
+/* search-suggest                                                      */
+/* ------------------------------------------------------------------ */
+
+/* The menu hangs under the header's search field, at least as wide as a short title needs. */
+.search-suggest__form {
+  position: relative;
+}
+
+.search-suggest {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  inline-size: max(100%, min(360px, calc(100vw - 24px)));
+  max-block-size: min(70vh, 480px);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+  list-style: none;
+  text-align: start;
+}
+
+.search-suggest[hidden] {
+  display: none;
+}
+
+.search-suggest__group {
+  padding-block: 8px 4px;
+  padding-inline: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.search-suggest__option {
+  padding-block: 6px;
+  padding-inline: 10px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.search-suggest__option:hover,
+.search-suggest__option[aria-selected="true"] {
+  background: var(--panel-hover);
+}
+
+.search-suggest__option--all {
+  margin-block-start: 4px;
+  border-block-start: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--link);
+}
+
+/* ------------------------------------------------------------------ */
+/* notification-menu                                                   */
+/* ------------------------------------------------------------------ */
+
+/* The bell among the header's tools, the unread count as a badge on it, and the panel under it. On phones the drawer
+   lists the notifications page, and the bell gives up its room. */
+.masthead__tools:has(> .notification-menu__toggle) {
+  position: relative;
+}
+
+.notification-menu__toggle {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 34px;
+  block-size: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.notification-menu__toggle:hover,
+.notification-menu__toggle[aria-expanded="true"] {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.notification-menu__toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.notification-menu__toggle > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.notification-menu__count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: -2px;
+  min-inline-size: 16px;
+  padding-inline: 4px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--danger-fill);
+  color: var(--on-danger-fill);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.notification-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 20;
+  display: grid;
+  box-sizing: border-box;
+  inline-size: min(400px, calc(100vw - 24px));
+  max-block-size: min(70vh, 560px);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+  text-align: start;
+}
+
+.notification-menu[hidden] {
+  display: none;
+}
+
+.notification-menu__body {
+  min-block-size: 80px;
+  overflow-y: auto;
+}
+
+.notification-menu__body > .pane {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The panel shows the first page; the page itself has the others. */
+.notification-menu__body .pager {
+  display: none;
+}
+
+.notification-menu__all {
+  padding-block: 10px;
+  padding-inline: 14px;
+  border-block-start: 1px solid var(--line);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .notification-menu__toggle,
+  .notification-menu {
+    display: none;
+  }
 }
