@@ -2,7 +2,8 @@
    page. Nothing here matches the markup the server writes, so a page without a module, or without JavaScript, looks as
    it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock,
    side-nav-toggle, rail-expand, online-status, infinite-scroll, list-menus, inline-replies, post-tools-menu,
-   hero-dismiss, share, likers, repliers, search-suggest, notification-menu. */
+   hero-dismiss, share, likers, repliers, search-suggest, notification-menu, side-sections, header-title,
+   quote-selection, shortcuts, new-threads, floor-position. */
 
 /* ------------------------------------------------------------------ */
 /* timeline                                                            */
@@ -850,5 +851,325 @@ html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
   .notification-menu__toggle,
   .notification-menu {
     display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* side-sections                                                       */
+/* ------------------------------------------------------------------ */
+
+/* The heading of a side section is its toggle: the chevron before the name, turned while the section is folded. A
+   folded section keeps its heading; its tree and the link to the forum directory are hidden (the script and the
+   server set the hidden attribute). */
+.side-section__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.side-section__toggle:hover {
+  color: var(--text);
+}
+
+.side-section__toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+.side-section__chevron {
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  transition: rotate 0.15s ease;
+}
+
+.block-nav[data-folded] .side-section__chevron {
+  rotate: -90deg;
+}
+
+[dir="rtl"] .block-nav[data-folded] .side-section__chevron {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-section__chevron {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* header-title                                                        */
+/* ------------------------------------------------------------------ */
+
+/* The thread's title in the header after the brand while the page's own title is out of sight: on one line, cut short
+   with an ellipsis, then the board badge. On phones the badge is left out and the title takes the brand's place. */
+.header-title {
+  display: none;
+}
+
+html[data-header-title] .header-title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px 10px;
+  min-inline-size: 0;
+  margin-inline: 12px;
+}
+
+.header-title__link {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-title__link:hover {
+  color: var(--link-hover);
+}
+
+.header-title__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+.header-title__board {
+  display: inline-flex;
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  html[data-header-title] .masthead__brand,
+  .header-title__board {
+    display: none;
+  }
+
+  html[data-header-title] .header-title {
+    margin-inline-start: 0;
+  }
+
+  .header-title__link {
+    font-size: 15px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* quote-selection                                                     */
+/* ------------------------------------------------------------------ */
+
+/* The Quote button by the end of a selection in a post: a small raised button over the text. */
+.quote-selection {
+  position: absolute;
+  z-index: 20;
+  min-block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.quote-selection:hover {
+  background: var(--panel-hover);
+}
+
+.quote-selection:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* shortcuts                                                           */
+/* ------------------------------------------------------------------ */
+
+/* The thread or floor that j and k selected: a bar in the accent along its start edge, clear of the sticky header
+   when it comes into view. */
+[data-shortcut-selected] {
+  box-shadow: inset 3px 0 0 var(--accent);
+  scroll-margin-block: calc(var(--sticky-top) + 12px) 12px;
+}
+
+[dir="rtl"] [data-shortcut-selected] {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+.shortcuts-help {
+  box-sizing: border-box;
+  inline-size: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+  color: var(--text);
+}
+
+.shortcuts-help::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.shortcuts-help__title {
+  margin-block: 0 12px;
+  color: var(--text-strong);
+  font-size: 17px;
+}
+
+.shortcuts-help__list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.shortcuts-help__list dt {
+  white-space: nowrap;
+}
+
+.shortcuts-help__list dd {
+  margin: 0;
+}
+
+.shortcuts-help__list kbd {
+  display: inline-block;
+  min-inline-size: 22px;
+  padding-block: 1px;
+  padding-inline: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xs);
+  background: var(--panel-hover);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.shortcuts-help__close {
+  margin-block-start: 16px;
+}
+
+/* ------------------------------------------------------------------ */
+/* new-threads                                                         */
+/* ------------------------------------------------------------------ */
+
+/* Over the list while newer threads wait: one full-width button in the accent's soft tint. */
+.new-threads:empty {
+  display: none;
+}
+
+.new-threads__button {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 40px;
+  margin-block: 8px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.new-threads__button:hover {
+  text-decoration: underline;
+}
+
+.new-threads__button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* floor-position                                                      */
+/* ------------------------------------------------------------------ */
+
+/* Narrow screens only: the floor being read in a pill at the bottom of the window, over the reply dock where there is
+   one; opened, the aside's timeline in a sheet along the bottom. */
+.floor-position,
+.floor-position__sheet {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .floor-position {
+    position: fixed;
+    inset-inline-start: 50%;
+    inset-block-end: calc(16px + var(--safe-bottom));
+    z-index: 26;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 36px;
+    padding-block: 6px;
+    padding-inline: 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    box-shadow: var(--shadow-medium);
+    color: var(--text-strong);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    translate: -50% 0;
+    cursor: pointer;
+  }
+
+  [dir="rtl"] .floor-position {
+    translate: 50% 0;
+  }
+
+  html[data-composer-dock] .floor-position {
+    inset-block-end: calc(72px + var(--safe-bottom));
+  }
+
+  .floor-position:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* The sheet the outline block moves into while it is open, along the bottom of the window over the page. */
+  .floor-position__sheet {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 25;
+    display: block;
+    box-sizing: border-box;
+    max-block-size: 60dvh;
+    padding-block: 16px calc(72px + var(--safe-bottom));
+    padding-inline: max(20px, var(--safe-left), var(--safe-right));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-block-start: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: var(--shadow-medium);
+  }
+
+  html[data-composer-dock] .floor-position__sheet {
+    padding-block-end: calc(128px + var(--safe-bottom));
   }
 }

@@ -524,6 +524,12 @@ and the page of threads, from the anonymous list cache for visitors; "Page total
 page 1 of `/search/users` reads (`content::members::search`, a range of the unique username index), of which it keeps
 five; words shorter than two characters read nothing.
 
+The `new-threads` module fetches the first page of the list being read once a minute while the page is in view, as an
+HTMX request: it reads what that page reads, from the anonymous list cache for visitors and from the database for
+members, so a member with the list open adds one list read a minute. `header-title`, `side-sections`,
+`quote-selection`, `shortcuts` and `floor-position` read nothing; `side-sections` keeps its state in a cookie the
+request carries.
+
 On MySQL the session table uses the MEMORY engine: a database restart empties it, and last-online times from up to
 15 minutes before the restart are lost.
 

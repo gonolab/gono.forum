@@ -225,3 +225,26 @@ js-suggest-all = Search for “{ $q }”
 # of its panel to the notifications page.
 js-notifications = Notifications
 js-notifications-all = All notifications
+# quote-selection: the button by a selection in a post that quotes it in the reply box, and the label of the quote's
+# link to the post (the page shows its own word for the link).
+js-quote-selection = Quote
+# shortcuts: the dialog that ? opens, and what each key does.
+js-shortcuts-title = Keyboard shortcuts
+js-shortcuts-next = Next thread or post
+js-shortcuts-previous = Previous thread or post
+js-shortcuts-open = Open the selected thread
+js-shortcuts-reply = Reply to the thread
+js-shortcuts-search = Search
+js-shortcuts-home = Go to the home page
+js-shortcuts-boards = Go to all boards
+js-shortcuts-help = Show these shortcuts
+js-shortcuts-close = Close
+# new-threads: the button over a list when newer threads wait; it loads the list again.
+js-new-threads =
+    { $count ->
+        [one] 1 new or updated thread. Show it
+       *[other] { $count } new or updated threads. Show them
+    }
+# floor-position: the name of the button on narrow screens that shows the floor being read ("3 / 11", the button's
+# text, which the name starts with) and opens the timeline.
+js-floor-position = { $position } / { $total }, show the timeline

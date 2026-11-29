@@ -260,6 +260,12 @@ pub const BEHAVIORS: &[&str] = &[
     "repliers",
     "search-suggest",
     "notification-menu",
+    "side-sections",
+    "header-title",
+    "quote-selection",
+    "shortcuts",
+    "new-threads",
+    "floor-position",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

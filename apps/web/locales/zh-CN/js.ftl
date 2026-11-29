@@ -140,3 +140,18 @@ js-suggest-members = 会员
 js-suggest-all = 搜索“{ $q }”的全部结果
 js-notifications = 通知
 js-notifications-all = 查看全部通知
+js-quote-selection = 引用
+js-shortcuts-title = 键盘快捷键
+js-shortcuts-next = 下一个主题或帖子
+js-shortcuts-previous = 上一个主题或帖子
+js-shortcuts-open = 打开选中的主题
+js-shortcuts-reply = 回复这个主题
+js-shortcuts-search = 搜索
+js-shortcuts-home = 回到首页
+js-shortcuts-boards = 前往全部版块
+js-shortcuts-help = 显示这些快捷键
+js-shortcuts-close = 关闭
+js-new-threads = { $count ->
+   *[other] 有 { $count } 个新主题或新回复，点此查看
+}
+js-floor-position = { $position } / { $total }，打开时间线
