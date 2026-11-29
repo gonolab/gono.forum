@@ -212,6 +212,25 @@ pub(super) struct NavSiteData {
 pub(super) struct SiteIntroData {
     pub name: String,
     pub description: String,
+    /// Twelve hex digits of the SHA-256 of the name and description, which the hero-dismiss module keeps when the
+    /// reader closes this welcome (docs/skins.md, "Behavior modules"); other words give another key.
+    pub key: String,
+}
+
+impl SiteIntroData {
+    fn new(name: String, description: String) -> Self {
+        use sha2::Digest;
+        let digest = sha2::Sha256::digest(format!("{name}\n{description}").as_bytes());
+        let key = digest[..6]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        Self {
+            name,
+            description,
+            key,
+        }
+    }
 }
 
 /// What a block shows.
@@ -784,10 +803,25 @@ async fn read(
         }
         Kind::Core(Core::SiteIntro) => {
             let settings = &state.frame.settings;
-            Body::SiteIntro(SiteIntroData {
-                name: crate::site::site_name(settings),
-                description: settings.site.description.clone(),
-            })
+            let data = SiteIntroData::new(
+                crate::site::site_name(settings),
+                settings.site.description.clone(),
+            );
+            // The reader closed this welcome under a skin with the hero-dismiss module (docs/skins.md, "Behavior
+            // modules").
+            if state.viewer.hero_dismissed == data.key
+                && state
+                    .frame
+                    .skin
+                    .manifest
+                    .behaviors
+                    .enabled
+                    .iter()
+                    .any(|name| name == "hero-dismiss")
+            {
+                return Err(Skip::Kind(LayoutSkip::Empty));
+            }
+            Body::SiteIntro(data)
         }
         // Side navigation only (`Place::accepts`), which `side_nav` renders.
         Kind::Core(Core::NavSite) => return Err(Skip::Kind(LayoutSkip::Failed)),

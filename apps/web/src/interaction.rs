@@ -790,6 +790,82 @@ pub async fn reactions(
     Ok(result)
 }
 
+/// The members who liked a post, as the likers behavior module shows them (docs/skins.md, "Behavior modules").
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Likers {
+    /// The post's like count (`reactions`), every like included.
+    pub total: i64,
+    /// The latest likers with an active account, newest first: `(uid, username, space visibility)`. The caller
+    /// leaves out those the viewer may not see.
+    pub members: Vec<(i64, String, String)>,
+}
+
+/// The latest likers of each post of `pids` that `readable` may read: a live post (not hidden, withdrawn or erased,
+/// not under a hidden floor) of a thread the visitor may read, with likes. Two statements: the readable posts by
+/// primary key with their thread by primary key, then each post's latest `per_post` likers in one `UNION ALL`
+/// statement, each part a range of the reaction table's primary key (`pid`, `uid`) sorted by time, joined to the
+/// member rows by primary key. Posts with no likes are left out.
+pub async fn likers(
+    db: &Database,
+    readable: crate::content::Readable<'_>,
+    pids: &[i64],
+    per_post: i64,
+) -> anyhow::Result<HashMap<i64, Likers>> {
+    let mut found = HashMap::new();
+    if pids.is_empty() {
+        return Ok(found);
+    }
+    let sql = format!(
+        "SELECT p.pid,p.reactions FROM gonof_forum_post p JOIN gonof_forum_thread t ON t.tid=p.tid WHERE p.pid IN ({}) AND p.invisible=0 AND p.deleted_at=0 AND p.erased_at=0 AND p.root_invisible=0 AND p.reactions>0 AND {}",
+        vec!["?"; pids.len()].join(","),
+        crate::content::thread_visible_sql(readable)
+    );
+    let mut query = crate::db::query(&sql);
+    for pid in pids {
+        query = query.bind(*pid);
+    }
+    for row in query.fetch_all(db.executor()).await? {
+        found.insert(
+            row.try_get::<i64, _>("pid")?,
+            Likers {
+                total: row.try_get("reactions")?,
+                members: Vec::new(),
+            },
+        );
+    }
+    if found.is_empty() {
+        return Ok(found);
+    }
+    let mut shown: Vec<i64> = found.keys().copied().collect();
+    shown.sort_unstable();
+    let part = "SELECT x.pid,x.uid,x.dateline,x.username,x.space_visibility FROM (SELECT r.pid,r.uid,r.dateline,m.username,m.space_visibility FROM gonof_forum_post_reaction r JOIN gonof_common_member m ON m.uid=r.uid WHERE r.pid=? AND m.account_state='active' ORDER BY r.dateline DESC,r.uid DESC LIMIT ?) x";
+    let sql = vec![part; shown.len()].join(" UNION ALL ");
+    let mut query = crate::db::query(&sql);
+    for pid in &shown {
+        query = query.bind(*pid).bind(per_post);
+    }
+    let mut rows = Vec::new();
+    for row in query.fetch_all(db.executor()).await? {
+        rows.push((
+            row.try_get::<i64, _>("pid")?,
+            row.try_get::<i64, _>("dateline")?,
+            row.try_get::<i64, _>("uid")?,
+            crate::db::text(&row, "username")?,
+            crate::db::text(&row, "space_visibility")?,
+        ));
+    }
+    // Newest first within each post, whatever order the parts came back in.
+    rows.sort_by(|a, b| {
+        (a.0, std::cmp::Reverse((a.1, a.2))).cmp(&(b.0, std::cmp::Reverse((b.1, b.2))))
+    });
+    for (pid, _, uid, name, visibility) in rows {
+        if let Some(likers) = found.get_mut(&pid) {
+            likers.members.push((uid, name, visibility));
+        }
+    }
+    Ok(found)
+}
+
 pub struct FavoriteItem {
     pub tid: i64,
     pub title: String,

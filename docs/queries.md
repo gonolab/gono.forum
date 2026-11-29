@@ -496,6 +496,14 @@ asks `/api/presence` about up to 50 members at once ([skins.md](skins.md), "Beha
 session table through its member index (`gonof_session_member`) and joins the member rows by primary key, and only
 the members active within the online window whose space the visitor may see are named.
 
+The `likers` behavior module asks `/api/likers` about up to 50 posts at once, for signed-in members only
+(`interaction::likers`): one statement reads the posts by primary key, each joined to its thread by primary key under
+the thread readability of every list (`thread_visible_sql`), keeping live posts with likes (not hidden, withdrawn or
+erased, not under a hidden floor); a second statement takes each kept post's eight latest likers as one part of a
+`UNION ALL`, a range of the reaction table's primary key (`pid`, `uid`) sorted by time, joined to the member rows by
+primary key. The handler reads the member's blocks (`content::blocked_authors`) and names at most three likers per
+post whose space the member may see; the counts come from `reactions`. Thread pages run none of these statements.
+
 On MySQL the session table uses the MEMORY engine: a database restart empties it, and last-online times from up to
 15 minutes before the restart are lost.
 

@@ -572,6 +572,8 @@ struct PageMeta<'a> {
     /// The reader keeps the start rail wide (the rail-expand module's cookie), and the cookie's name for the module.
     rail_wide: bool,
     rail_cookie: String,
+    /// The cookie's name of the hero-dismiss module, for the module.
+    hero_cookie: String,
     /// The page's title without the site's name, which the header shows on phones under a skin with
     /// `frame.phone_header = "title"`.
     heading: String,
@@ -1036,6 +1038,7 @@ fn meta<'a>(
         list_sort: None,
         rail_wide: state.viewer.rail_wide,
         rail_cookie: state.viewer.plain_cookie(auth::RAIL_COOKIE),
+        hero_cookie: state.viewer.plain_cookie(auth::HERO_COOKIE),
         indexable: state.frame.settings.seo.indexing
             && state.viewer.session.is_none()
             && indexable_path(state, path),
@@ -1255,6 +1258,11 @@ impl PageMeta<'_> {
     /// `<html data-phone-header="title">`: the header shows the page's title on phones (docs/skins.md, "Frame").
     fn phone_title(&self) -> bool {
         self.skin.manifest.frame.phone_header == crate::skins::manifest::PhoneHeader::Title
+    }
+
+    /// The page loads the behavior module `name`.
+    fn loads(&self, name: &str) -> bool {
+        self.behaviors().iter().any(|loaded| loaded == name)
     }
 
     /// `<html data-behaviors>`: the loaded modules, space-separated.

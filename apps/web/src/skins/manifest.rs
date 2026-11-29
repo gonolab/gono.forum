@@ -245,6 +245,9 @@ pub const BEHAVIORS: &[&str] = &[
     "infinite-scroll",
     "list-menus",
     "inline-replies",
+    "hero-dismiss",
+    "share",
+    "likers",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

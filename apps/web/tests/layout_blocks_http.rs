@@ -261,9 +261,19 @@ async fn the_site_intro_block_shows_the_site_name_and_description() {
         english.brand_site_description()
     );
     let name = data["site"]["name"].as_str().unwrap();
+    // The words' key for the hero-dismiss module comes after the block's own attributes (docs/skins.md, "Core
+    // blocks").
+    let open = "<div class=\"site-intro block block--site-intro block--head\" data-block=\"intro\" data-hero-key=\"";
+    let at = home
+        .body
+        .find(open)
+        .unwrap_or_else(|| panic!("{}", home.body))
+        + open.len();
+    let key = &home.body[at..at + 12];
+    assert!(key.bytes().all(|b| b.is_ascii_hexdigit()), "{key}");
     assert!(
-        home.body.contains(&format!(
-            "<div class=\"site-intro block block--site-intro block--head\" data-block=\"intro\">\n  <p class=\"site-intro__name\" translate=\"no\">{name}</p>\n  <p class=\"site-intro__desc\">{}</p>\n</div>",
+        home.body[at + 12..].starts_with(&format!(
+            "\">\n  <p class=\"site-intro__name\" translate=\"no\">{name}</p>\n  <p class=\"site-intro__desc\">{}</p>\n</div>",
             english.brand_site_description()
         )),
         "{}",

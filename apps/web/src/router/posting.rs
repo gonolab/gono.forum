@@ -202,6 +202,7 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route("/api/preview", post(preview))
         .route("/api/mentions", get(mentions))
         .route("/api/presence", get(presence))
+        .route("/api/likers", get(likers))
         .route("/posts/{pid}", get(post_permalink))
         .layer(DefaultBodyLimit::max(256 * 1024))
 }
@@ -1163,6 +1164,87 @@ async fn presence(
         }
         Err(err) => database_error(&state, err.into()),
     }
+}
+
+#[derive(Default, Deserialize)]
+struct LikersQuery {
+    /// Post ids, comma-separated.
+    #[serde(default)]
+    pids: String,
+}
+
+/// The most posts one likers request may ask about: a page of floors has fewer.
+const LIKERS_MAX: usize = 50;
+/// The likers named per post; the rest are counted.
+const LIKERS_NAMED: i64 = 3;
+
+/// Who liked the given posts, for the likers behavior module (docs/skins.md, "Behavior modules"), for signed-in members
+/// only (401 otherwise): `{"likers": {"<pid>": {"total": n, "names": [{"name", "href"}, …]}}}` for each post with
+/// likes the member may read (`interaction::likers`). Of each post's latest likers, at most [`LIKERS_NAMED`] are named:
+/// those with an active account whose space the member may see and whom the member has not blocked; `total` counts
+/// every like. At most [`LIKERS_MAX`] distinct ids, else 400. Like every page, the answer is private and not stored.
+async fn likers(Page(state): Page, Query(query): Query<LikersQuery>) -> Response {
+    let Some(viewer_uid) = state.viewer.session.as_ref().map(|s| s.member.uid) else {
+        return StatusCode::UNAUTHORIZED.into_response();
+    };
+    let mut pids = Vec::new();
+    for part in query.pids.split(',').filter(|part| !part.is_empty()) {
+        match part.parse::<i64>() {
+            Ok(pid) if pid > 0 => pids.push(pid),
+            _ => return StatusCode::BAD_REQUEST.into_response(),
+        }
+    }
+    pids.sort_unstable();
+    pids.dedup();
+    if pids.len() > LIKERS_MAX {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let blocked = if pids.is_empty() {
+        Vec::new()
+    } else {
+        match content::blocked_authors(&state.db, viewer_uid).await {
+            Ok(blocked) => blocked,
+            Err(error) => return database_error(&state, error),
+        }
+    };
+    // A few more than are named, so the ones left out still leave names to show.
+    let per_post = LIKERS_NAMED + 5;
+    let found = match crate::interaction::likers(&state.db, state.readable(), &pids, per_post).await
+    {
+        Ok(found) => found,
+        Err(error) => return database_error(&state, error),
+    };
+    let mut answer = serde_json::Map::new();
+    for (pid, likers) in found {
+        let names: Vec<serde_json::Value> = likers
+            .members
+            .into_iter()
+            .filter(|(uid, _, visibility)| {
+                !blocked.contains(uid)
+                    && identity::SpaceVisibility::parse(visibility)
+                        .is_ok_and(|space| space.can_view(*uid, Some(viewer_uid)))
+            })
+            .take(usize::try_from(LIKERS_NAMED).unwrap_or(0))
+            .map(|(uid, name, _)| {
+                serde_json::json!({
+                    "name": name,
+                    "href": crate::site::href(format!("/space/{uid}")),
+                })
+            })
+            .collect();
+        answer.insert(
+            pid.to_string(),
+            serde_json::json!({ "total": likers.total, "names": names }),
+        );
+    }
+    let mut response = serde_json::json!({ "likers": answer })
+        .to_string()
+        .into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json; charset=utf-8"),
+    );
+    response
 }
 
 #[derive(Default, Deserialize)]

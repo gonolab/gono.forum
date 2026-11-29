@@ -68,12 +68,20 @@ pub(super) struct Viewer {
     pub(super) skin_preview: String,
     /// The reader widened the start rail (the rail-expand module's cookie, [`RAIL_COOKIE`] = `wide`).
     pub(super) rail_wide: bool,
+    /// The key of the welcome the reader closed (the hero-dismiss module's cookie, [`HERO_COOKIE`]); empty without
+    /// one, and for a value that is not a key.
+    pub(super) hero_dismissed: String,
 }
 
 /// The cookie of the rail-expand behavior module (docs/skins.md, "Behavior modules"): `wide` while the reader keeps
 /// the start rail wide, so the page frame writes `<html data-rail-expanded>` itself. Set and cleared by the module
 /// in the browser; a preference of this browser, not of the account.
 pub(super) const RAIL_COOKIE: &str = "gonof_rail";
+
+/// The cookie of the hero-dismiss behavior module (docs/skins.md, "Behavior modules"): the key of the welcome the
+/// reader closed (`SiteIntroData::key`, twelve hex digits), so the page frame leaves that welcome out; a welcome with
+/// other words has another key and shows again. Set by the module in the browser; a preference of this browser.
+pub(super) const HERO_COOKIE: &str = "gonof_hero";
 
 #[derive(Clone)]
 struct IdentityChanged;
@@ -554,6 +562,9 @@ pub(super) async fn context(
     };
     let rail_wide =
         auxiliary_cookie(request.headers(), &plain_cookie(RAIL_COOKIE)).as_deref() == Some("wide");
+    let hero_dismissed = auxiliary_cookie(request.headers(), &plain_cookie(HERO_COOKIE))
+        .filter(|key| key.len() == 12 && key.bytes().all(|b| b.is_ascii_hexdigit()))
+        .unwrap_or_default();
     let viewer = Viewer {
         sensitive: crate::urls::sensitive_page(path),
         csp_nonce,
@@ -576,6 +587,7 @@ pub(super) async fn context(
         origin,
         skin_preview,
         rail_wide,
+        hero_dismissed,
     };
     request.extensions_mut().insert(viewer.clone());
     // The admin area always requires login first: a visitor opening any /manage URL goes to the login page and

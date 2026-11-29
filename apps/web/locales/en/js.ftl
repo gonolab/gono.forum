@@ -182,3 +182,24 @@ js-replies-hide = Hide replies
 js-replies-show = Show replies
 # The list-menus behavior module's menus in a list's toolbar: the name of a menu, then the item chosen in it.
 js-list-menu = { $menu }: { $current }
+# The hero-dismiss behavior module's button on the welcome band, which closes the welcome for this browser.
+js-hero-dismiss = Close the welcome
+# The share behavior module's button on a thread page, and its status line where the browser has no share sheet:
+# the address was copied, or (copying refused) the address to copy by hand.
+js-share = Share
+js-share-copied = Link copied
+js-share-copy-by-hand = Copy this link: { $url }
+# The likers behavior module's line over a post's actions. $names is the list of up to three latest likers, each a
+# link, joined as the language joins a list ("Ann, Bo, and 4 others"), its last item js-likers-others for the likes
+# beyond the names; where none can be named, js-likers-count alone, with $total all the likes.
+js-likers = { $names } liked this
+js-likers-others =
+    { $others ->
+        [one] 1 other
+       *[other] { $others } others
+    }
+js-likers-count =
+    { $total ->
+        [one] 1 member liked this
+       *[other] { $total } members liked this
+    }

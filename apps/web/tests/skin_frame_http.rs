@@ -860,3 +860,170 @@ async fn the_phone_header_shows_the_pages_title() {
     assert!(!home.body.contains("masthead__compose") && !home.body.contains("data-phone-header"));
     site.services.cleanup().await.unwrap();
 }
+
+/// The hero-dismiss module keeps the closed welcome's key in a cookie, and the server leaves that welcome out
+/// (docs/skins.md, "Behavior modules"): a welcome with other words shows again, and a skin without the module ignores
+/// the cookie.
+#[tokio::test]
+async fn a_closed_welcome_stays_closed_until_its_words_change() {
+    let site = Site::new(true).await;
+    let welcome =
+        "[layout]\n\"page.head.home\" = [{ id = \"welcome\", source = \"site-intro\" }]\n";
+    use_skin(
+        &site,
+        "welcome",
+        &format!(
+            "[frame]\npage_head = \"banner\"\n{welcome}[behaviors]\nenabled = [\"hero-dismiss\"]\n"
+        ),
+    )
+    .await;
+    let home = site.get("/", None).await;
+    let open = "<meta name=\"gonof-hero-cookie\" content=\"";
+    let at = home.body.find(open).expect("the cookie's name") + open.len();
+    let name = home.body[at..at + home.body[at..].find('"').unwrap()].to_owned();
+    assert!(name.starts_with("gonof_hero"), "{name}");
+    let open = "data-hero-key=\"";
+    let at = home.body.find(open).expect("the welcome's key") + open.len();
+    let key = home.body[at..at + home.body[at..].find('"').unwrap()].to_owned();
+    assert_eq!(key.len(), 12);
+    assert!(key.bytes().all(|b| b.is_ascii_hexdigit()));
+    let closed = site
+        .get_with("/", None, &[("cookie", &format!("{name}={key}"))])
+        .await;
+    assert_eq!(closed.status, StatusCode::OK);
+    assert!(
+        !closed.body.contains("data-block=\"welcome\""),
+        "{}",
+        closed.body
+    );
+    assert!(!closed.body.contains("page-hero"));
+    // Other words, another key: the welcome is back.
+    test_support::set_setting(site.db(), "settings.site.description", "New words")
+        .await
+        .unwrap();
+    site.services.global.refresh_all().await.unwrap();
+    let changed = site
+        .get_with("/", None, &[("cookie", &format!("{name}={key}"))])
+        .await;
+    assert!(changed.body.contains("data-block=\"welcome\""));
+    assert!(!changed.body.contains(&format!("data-hero-key=\"{key}\"")));
+    // A skin without the module shows the welcome whatever the cookie says.
+    use_skin(
+        &site,
+        "welcome-plain",
+        &format!("[frame]\npage_head = \"banner\"\n{welcome}"),
+    )
+    .await;
+    let open = "data-hero-key=\"";
+    let plain = site.get("/", None).await;
+    let at = plain.body.find(open).unwrap() + open.len();
+    let key = plain.body[at..at + plain.body[at..].find('"').unwrap()].to_owned();
+    let kept = site
+        .get_with("/", None, &[("cookie", &format!("{name}={key}"))])
+        .await;
+    assert!(kept.body.contains("data-block=\"welcome\""));
+    assert!(!kept.body.contains("gonof-hero-cookie"));
+    site.services.cleanup().await.unwrap();
+}
+
+/// Who liked a post, for the likers module (docs/skins.md, "Behavior modules"): members only, posts they may read,
+/// likers whose space they may see and whom they have not blocked, at most three named; the total counts every like.
+#[tokio::test]
+async fn likers_names_the_members_who_liked_a_post() {
+    let site = Site::new(true).await;
+    let viewer = site
+        .scalar("SELECT uid FROM gonof_common_member WHERE username='tester-3'")
+        .await;
+    let likers: Vec<i64> = gono_forum_web::db::query_scalar(
+        "SELECT uid FROM gonof_common_member WHERE username NOT LIKE 'tester-%' AND account_state='active' AND space_visibility='public' ORDER BY uid LIMIT 4",
+    )
+    .fetch_all(site.db().executor())
+    .await
+    .unwrap();
+    assert_eq!(likers.len(), 4);
+    let (public, private, blocked, extra) = (likers[0], likers[1], likers[2], likers[3]);
+    site.execute(&format!(
+        "UPDATE gonof_common_member SET space_visibility='private' WHERE uid={private}"
+    ))
+    .await;
+    site.execute(&format!(
+        "INSERT INTO gonof_home_member_block (uid, blocked_uid, dateline) VALUES ({viewer}, {blocked}, 1)"
+    ))
+    .await;
+    let pid = site
+        .scalar("SELECT pid FROM gonof_forum_post WHERE tid=103 AND first=1")
+        .await;
+    // Only these likes, the newest last.
+    site.execute(&format!(
+        "DELETE FROM gonof_forum_post_reaction WHERE pid={pid}"
+    ))
+    .await;
+    for (at, uid) in [public, private, blocked, extra].into_iter().enumerate() {
+        site.execute(&format!(
+            "INSERT INTO gonof_forum_post_reaction (pid, uid, dateline) VALUES ({pid}, {uid}, {})",
+            1_000 + at
+        ))
+        .await;
+    }
+    site.execute(&format!(
+        "UPDATE gonof_forum_post SET reactions=7 WHERE pid={pid}"
+    ))
+    .await;
+    let total = site
+        .scalar(&format!(
+            "SELECT reactions FROM gonof_forum_post WHERE pid={pid}"
+        ))
+        .await;
+    let path = format!("/api/likers?pids={pid}");
+    assert_eq!(site.get(&path, None).await.status, StatusCode::UNAUTHORIZED);
+    let answer = site.get(&path, Some(&site.member)).await;
+    assert_eq!(answer.status, StatusCode::OK);
+    assert_eq!(
+        answer.header(axum::http::header::CACHE_CONTROL),
+        "private, no-store"
+    );
+    // The newest first; the private space and the blocked member are left out of the names.
+    assert_eq!(
+        answer.json(),
+        json!({"likers": {pid.to_string(): {"total": total, "names": [
+            {"name": db_name(&site, extra).await, "href": format!("/space/{extra}")},
+            {"name": db_name(&site, public).await, "href": format!("/space/{public}")},
+        ]}}})
+    );
+    // A post the member may not read, or without likes, is left out.
+    site.execute(&format!(
+        "UPDATE gonof_forum_post SET invisible=-1 WHERE pid={pid}"
+    ))
+    .await;
+    assert_eq!(
+        site.get(&path, Some(&site.member)).await.json(),
+        json!({"likers": {}})
+    );
+    for bad in [
+        "/api/likers?pids=1,x".to_owned(),
+        "/api/likers?pids=0".to_owned(),
+        format!(
+            "/api/likers?pids={}",
+            (1..=51)
+                .map(|pid| pid.to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    ] {
+        assert_eq!(
+            site.get(&bad, Some(&site.member)).await.status,
+            StatusCode::BAD_REQUEST,
+            "{bad}"
+        );
+    }
+    site.services.cleanup().await.unwrap();
+}
+
+async fn db_name(site: &Site, uid: i64) -> String {
+    gono_forum_web::db::query_scalar::<String>(&format!(
+        "SELECT username FROM gonof_common_member WHERE uid={uid}"
+    ))
+    .fetch_one(site.db().executor())
+    .await
+    .unwrap()
+}

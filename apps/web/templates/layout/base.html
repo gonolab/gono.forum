@@ -12,6 +12,10 @@
   {#- The cookie the rail-expand module keeps the reader's choice in, which the server reads (docs/skins.md, "Behavior modules"). #}
   <meta name="gonof-rail-cookie" content="{{ p.rail_cookie }}">
   {%- endif %}
+  {%- if p.loads("hero-dismiss") %}
+  {#- The cookie the hero-dismiss module keeps the closed welcome's key in, which the server reads (docs/skins.md, "Behavior modules"). #}
+  <meta name="gonof-hero-cookie" content="{{ p.hero_cookie }}">
+  {%- endif %}
   <title>{{ p.title }}</title>
   {% if !p.description.is_empty() %}<meta name="description" content="{{ p.description }}">{% endif %}
   <meta name="robots" content="{% if p.indexable %}index, follow{% else %}noindex, nofollow{% endif %}">

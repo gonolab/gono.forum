@@ -1,7 +1,8 @@
 /* Behavior modules (docs/skins.md, "Behavior modules"): what the built-in scripts of static/js/behaviors/ add to a
    page. Nothing here matches the markup the server writes, so a page without a module, or without JavaScript, looks as
    it did. Blocks: timeline, outline-progress, reading-progress, the hidden header (autohide-header), composer-dock,
-   side-nav-toggle, rail-expand, online-status, infinite-scroll, list-menus, inline-replies. */
+   side-nav-toggle, rail-expand, online-status, infinite-scroll, list-menus, inline-replies, post-tools-menu,
+   hero-dismiss, share, likers. */
 
 /* ------------------------------------------------------------------ */
 /* timeline                                                            */
@@ -555,4 +556,108 @@ html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
   inline-size: auto;
   margin-block-start: 4px;
   box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* hero-dismiss                                                        */
+/* ------------------------------------------------------------------ */
+
+/* The close button at the end of the welcome (the site-intro block), at its top. */
+.site-intro[data-enhanced="hero-dismiss"] {
+  position: relative;
+  padding-inline-end: 44px;
+}
+
+.hero-dismiss {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.hero-dismiss:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.hero-dismiss:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.hero-dismiss > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+/* ------------------------------------------------------------------ */
+/* share                                                               */
+/* ------------------------------------------------------------------ */
+
+/* The Share button after the Reply button (or among the thread head's tools), and its status line. */
+.share {
+  display: grid;
+  gap: 6px;
+}
+
+.block-reply > .share {
+  margin-block-start: 8px;
+}
+
+.thread-stats__tools > .share {
+  display: inline-grid;
+}
+
+.share__button {
+  gap: 6px;
+}
+
+.share__button > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.share__status {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.share__status:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* likers                                                              */
+/* ------------------------------------------------------------------ */
+
+/* The line over a post's actions that names its latest likers: inline text, so the spaces of the sentence stay. */
+.floor__likers {
+  margin-block: 8px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.floor__likers-icon {
+  display: inline-block;
+  inline-size: 15px;
+  block-size: 15px;
+  margin-inline-end: 6px;
+  vertical-align: -3px;
+}
+
+.floor__likers > a {
+  color: inherit;
+  font-weight: 500;
 }
