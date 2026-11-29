@@ -576,6 +576,10 @@ struct PageMeta<'a> {
     rail_cookie: String,
     /// The cookie's name of the hero-dismiss module, for the module.
     hero_cookie: String,
+    /// The side navigation's blocks the reader folded (the side-sections module's cookie), and the cookie's name for
+    /// the module.
+    side_folded: Vec<String>,
+    side_cookie: String,
     /// The page's title without the site's name, which the header shows on phones under a skin with
     /// `frame.phone_header = "title"`.
     heading: String,
@@ -1044,6 +1048,8 @@ fn meta<'a>(
         rail_wide: state.viewer.rail_wide,
         rail_cookie: state.viewer.plain_cookie(auth::RAIL_COOKIE),
         hero_cookie: state.viewer.plain_cookie(auth::HERO_COOKIE),
+        side_folded: state.viewer.side_folded.clone(),
+        side_cookie: state.viewer.plain_cookie(auth::SIDE_COOKIE),
         indexable: state.frame.settings.seo.indexing
             && state.viewer.session.is_none()
             && indexable_path(state, path),
@@ -1211,6 +1217,12 @@ impl PageMeta<'_> {
 
     /// `<html data-side-folded>`: a page with side navigation that leaves its column out, so the drawer takes its
     /// place at every width.
+    /// The thread summary names the likes and the most active members (`frame.thread_participants`), so a posted
+    /// reply's fragment updates its member count too.
+    fn thread_participants(&self) -> bool {
+        self.skin.manifest.frame.thread_participants
+    }
+
     fn side_folded(&self) -> bool {
         self.side
             && !self.skin.manifest.frame.thread_side_nav
@@ -1296,6 +1308,12 @@ impl PageMeta<'_> {
     /// The page loads the behavior module `name`.
     fn loads(&self, name: &str) -> bool {
         self.behaviors().iter().any(|loaded| loaded == name)
+    }
+
+    /// The side navigation's block `id` opens folded: the reader folded it under the side-sections module, whose
+    /// cookie keeps the choice.
+    fn section_folded(&self, id: &str) -> bool {
+        self.loads("side-sections") && self.side_folded.iter().any(|folded| folded == id)
     }
 
     /// `<html data-behaviors>`: the loaded modules, space-separated.
@@ -2700,6 +2718,25 @@ impl SummaryLast {
     }
 }
 
+/// The optional thread summary's likes and its most active members, each with their avatar and name.
+struct SummaryPeople {
+    likes: i64,
+    people: Vec<(AvatarView, String)>,
+}
+
+impl SummaryPeople {
+    fn of(found: content::posters::Participants) -> Self {
+        Self {
+            likes: found.likes,
+            people: found
+                .people
+                .into_iter()
+                .map(|poster| (list_avatar(Some(poster.uid), &poster.name), poster.name))
+                .collect(),
+        }
+    }
+}
+
 #[derive(Template)]
 #[template(path = "topic/detail.html", blocks = ["reply_fragment"])]
 struct TopicTemplate<'a> {
@@ -2715,6 +2752,8 @@ struct TopicTemplate<'a> {
     opening_avatar: AvatarView,
     /// The last reply in the optional thread summary (docs/skins.md, "Optional elements"); `None` without replies.
     summary_last: Option<SummaryLast>,
+    /// The likes and the most active members in the summary, under a skin with `frame.thread_participants`.
+    summary_people: Option<SummaryPeople>,
     opening_level: Option<crate::growth::Level>,
     opening_badge: Option<crate::directory::Badge>,
     opening_honors: Vec<crate::honors::HonorBadge>,
@@ -3453,6 +3492,16 @@ async fn topic_response(
         Ok(placed) => placed,
         Err(error) => return database_error(state, error),
     };
+    // The thread summary's likes and people, under a skin that shows them (`frame.thread_participants`); the reply
+    // fragment has no summary.
+    let summary_people = if page_meta.skin.manifest.frame.thread_participants && !fragment {
+        match content::posters::participants(&state.db, id as i64, viewer_uid.unwrap_or(0)).await {
+            Ok(found) => Some(SummaryPeople::of(found)),
+            Err(error) => return database_error(state, error),
+        }
+    } else {
+        None
+    };
     let template = TopicTemplate {
         opening_downvote: interaction::downvote_control(
             state,
@@ -3480,6 +3529,7 @@ async fn topic_response(
             &thread.author,
         ),
         summary_last: SummaryLast::of(thread),
+        summary_people,
         opening_level: author_level(state, thread.authorid, thread.author_deleted, growth),
         opening_badge: author_badge(thread.authorid, thread.author_deleted, &badges),
         opening_honors: author_honors(thread.authorid, thread.author_deleted, &honors),

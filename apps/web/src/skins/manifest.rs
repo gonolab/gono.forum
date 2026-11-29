@@ -190,6 +190,11 @@ pub struct Frame {
     /// The header on phones. Left out while it is the default.
     #[serde(default, skip_serializing_if = "PhoneHeader::is_brand")]
     pub phone_header: PhoneHeader,
+    /// The thread summary also names the thread's likes, how many members posted in it and the most active of them
+    /// (docs/skins.md, "Optional elements"), which costs thread pages one more statement (docs/queries.md, "Thread
+    /// page"). Left out while it is the default, `false`.
+    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    pub thread_participants: bool,
 }
 
 impl Frame {
@@ -210,6 +215,9 @@ impl Frame {
     fn is_yes(value: &bool) -> bool {
         *value
     }
+    fn is_no(value: &bool) -> bool {
+        !*value
+    }
     fn member() -> AvatarShape {
         AvatarShape::Member
     }
@@ -227,6 +235,7 @@ impl Default for Frame {
             header: Header::Standard,
             thread_side_nav: true,
             phone_header: PhoneHeader::Brand,
+            thread_participants: false,
         }
     }
 }

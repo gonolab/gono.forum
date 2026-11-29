@@ -17,6 +17,7 @@ block-title-links = Links
 block-title-outline = In this thread
 block-title-notice = Notice
 block-title-navigation = Navigation
+block-title-related = Related threads
 
 # Problems of a layout that is saved or imported; $path names the field, such as places.home.aside[2].view.
 layout-error-unknown = { $path } is not something this version of Gono Forum knows.
@@ -111,6 +112,8 @@ layout-place-head-home = Home page head
 layout-place-head-board = Board page head
 layout-place-head-thread = Thread page head
 layout-place-head-note = At the top of the main column.
+layout-place-thread-foot = Thread page foot
+layout-place-thread-foot-note = After a thread's floors and its reply box, at the end of the main column; "this page" means the thread's board, and threads blocks here leave the thread itself out.
 layout-place-footer = Footer
 layout-place-footer-note = Beside the policy links and the line "Built on Gono Forum", which always stay.
 layout-place-side-nav = Side navigation

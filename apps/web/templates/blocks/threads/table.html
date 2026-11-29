@@ -1,0 +1,21 @@
+{#- threads as a table (docs/skins.md, "Views"), as wide as the column, so only at a thread's foot: the thread list's columns under their heads, each row's title over its board, then its replies, views and last activity. #}
+<section class="panel block-table{% if block.keep %} panel--keep{% endif %}{{ block.hooks() }}"{{ block.attribute()|safe }}>
+  <h2 class="panel__title">{{ block.title }}</h2>
+  {%- if data.items.is_empty() %}
+  <p class="panel__note">{{ p.t.block_empty() }}</p>
+  {%- else %}
+  <table class="block-table__table">
+    <thead><tr><th class="block-table__topic" scope="col">{{ p.t.home_column_topic() }}</th><th class="block-table__replies" scope="col">{{ p.t.home_column_replies() }}</th><th class="block-table__views" scope="col">{{ p.t.home_column_views() }}</th><th class="block-table__time" scope="col">{{ p.t.home_column_activity() }}</th></tr></thead>
+    <tbody>
+      {%- for thread in data.items %}
+      <tr{% if let Some(board) = thread.board %} data-board="{{ board.fid }}"{% endif %}>
+        <th class="block-table__topic" scope="row"><a class="block-table__title" href="{{ crate::site::prefixed(thread.href) }}">{{ thread.title }}</a>{% if let Some(board) = thread.board %} <a class="board-chip" href="{{ crate::site::prefixed(board.href) }}">{{ board.name }}</a>{% endif %}</th>
+        <td class="block-table__replies"><span class="stat">{{ p.stat_compact(thread.replies)|safe }}</span></td>
+        <td class="block-table__views"><span class="stat">{{ p.stat_compact(thread.views)|safe }}</span></td>
+        <td class="block-table__time"><time datetime="{{ thread.last_activity.at }}" title="{{ thread.last_activity.title }}">{{ thread.last_activity.text }}</time></td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  {%- endif %}
+</section>

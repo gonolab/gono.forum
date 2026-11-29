@@ -18,6 +18,15 @@ topic-summary-views-label = { $count ->
    *[other] 浏览
 }
 topic-summary-views = { $value_html } { $label_html }
+topic-summary-likes-label = { $count ->
+   *[other] 赞
+}
+topic-summary-likes = { $value_html } { $label_html }
+topic-summary-posters-label = { $count ->
+   *[other] 参与者
+}
+topic-summary-posters = { $value_html } { $label_html }
+topic-summary-people = 发言最多的成员
 topic-author = 作者
 topic-quote = 引用
 topic-opening-permalink = 首帖永久链接

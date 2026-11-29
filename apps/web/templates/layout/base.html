@@ -12,6 +12,10 @@
   {#- The cookie the rail-expand module keeps the reader's choice in, which the server reads (docs/skins.md, "Behavior modules"). #}
   <meta name="gonof-rail-cookie" content="{{ p.rail_cookie }}">
   {%- endif %}
+  {%- if p.loads("side-sections") %}
+  {#- The cookie the side-sections module keeps the folded side sections in, which the server reads (docs/skins.md, "Behavior modules"). #}
+  <meta name="gonof-side-cookie" content="{{ p.side_cookie }}">
+  {%- endif %}
   {%- if p.loads("hero-dismiss") %}
   {#- The cookie the hero-dismiss module keeps the closed welcome's key in, which the server reads (docs/skins.md, "Behavior modules"). #}
   <meta name="gonof-hero-cookie" content="{{ p.hero_cookie }}">

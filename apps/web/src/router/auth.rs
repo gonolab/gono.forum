@@ -71,12 +71,23 @@ pub(super) struct Viewer {
     /// The key of the welcome the reader closed (the hero-dismiss module's cookie, [`HERO_COOKIE`]); empty without
     /// one, and for a value that is not a key.
     pub(super) hero_dismissed: String,
+    /// The ids of the side navigation's blocks the reader folded (the side-sections module's cookie,
+    /// [`SIDE_COOKIE`]): block ids, at most [`SIDE_FOLDED_MAX`], others dropped.
+    pub(super) side_folded: Vec<String>,
 }
 
 /// The cookie of the rail-expand behavior module (docs/skins.md, "Behavior modules"): `wide` while the reader keeps
 /// the start rail wide, so the page frame writes `<html data-rail-expanded>` itself. Set and cleared by the module
 /// in the browser; a preference of this browser, not of the account.
 pub(super) const RAIL_COOKIE: &str = "gonof_rail";
+
+/// The cookie of the side-sections behavior module (docs/skins.md, "Behavior modules"): the ids of the side
+/// navigation's blocks the reader folded, joined by dots, so the page frame writes them folded itself. Set and
+/// cleared by the module in the browser; a preference of this browser, not of the account.
+pub(super) const SIDE_COOKIE: &str = "gonof_side";
+
+/// The most folded blocks [`SIDE_COOKIE`] is read for: the side navigation holds at most four blocks.
+pub(super) const SIDE_FOLDED_MAX: usize = 4;
 
 /// The cookie of the hero-dismiss behavior module (docs/skins.md, "Behavior modules"): the key of the welcome the
 /// reader closed (`SiteIntroData::key`, twelve hex digits), so the page frame leaves that welcome out; a welcome with
@@ -565,6 +576,16 @@ pub(super) async fn context(
     let hero_dismissed = auxiliary_cookie(request.headers(), &plain_cookie(HERO_COOKIE))
         .filter(|key| key.len() == 12 && key.bytes().all(|b| b.is_ascii_hexdigit()))
         .unwrap_or_default();
+    let side_folded = auxiliary_cookie(request.headers(), &plain_cookie(SIDE_COOKIE))
+        .map(|value| {
+            value
+                .split('.')
+                .filter(|id| crate::layout::valid_id(id))
+                .take(SIDE_FOLDED_MAX)
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default();
     let viewer = Viewer {
         sensitive: crate::urls::sensitive_page(path),
         csp_nonce,
@@ -588,6 +609,7 @@ pub(super) async fn context(
         skin_preview,
         rail_wide,
         hero_dismissed,
+        side_folded,
     };
     request.extensions_mut().insert(viewer.clone());
     // The admin area always requires login first: a visitor opening any /manage URL goes to the login page and

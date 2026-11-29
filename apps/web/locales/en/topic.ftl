@@ -55,6 +55,23 @@ topic-summary-views-label =
     }
 # The summary's view count, built like topic-summary-replies; approximate (docs/queries.md, "Views").
 topic-summary-views = { $value_html } { $label_html }
+# The summary's like count, built like topic-summary-replies, under skins that show it: the likes of all the thread's
+# posts.
+topic-summary-likes-label =
+    { $count ->
+        [one] like
+       *[other] likes
+    }
+topic-summary-likes = { $value_html } { $label_html }
+# The summary's count of the members who posted in the thread, built like topic-summary-replies.
+topic-summary-posters-label =
+    { $count ->
+        [one] member
+       *[other] members
+    }
+topic-summary-posters = { $value_html } { $label_html }
+# The name, for screen readers, of the avatars of the members who posted most in the thread.
+topic-summary-people = Most active members
 # The badge next to the thread author's name on the opening post.
 topic-author = Author
 topic-quote = Quote

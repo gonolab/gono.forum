@@ -287,6 +287,10 @@ fn place_label(place: Place) -> (&'static str, &'static str) {
         Place::HeadHome => (t.layout_place_head_home(), t.layout_place_head_note()),
         Place::HeadBoard => (t.layout_place_head_board(), t.layout_place_head_note()),
         Place::HeadThread => (t.layout_place_head_thread(), t.layout_place_head_note()),
+        Place::ThreadFoot => (
+            t.layout_place_thread_foot(),
+            t.layout_place_thread_foot_note(),
+        ),
         Place::Footer => (t.layout_place_footer(), t.layout_place_footer_note()),
         Place::SideNav => (t.layout_place_side_nav(), t.layout_place_side_nav_note()),
     }

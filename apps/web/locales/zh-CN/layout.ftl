@@ -15,6 +15,7 @@ block-title-links = 友情链接
 block-title-outline = 本帖导览
 block-title-notice = 公告
 block-title-navigation = 导航
+block-title-related = 相关主题
 
 layout-error-unknown = { $path } 不是当前版本认识的内容
 layout-error-invalid = { $path } 的值不允许
@@ -96,6 +97,8 @@ layout-place-head-home = 首页页头
 layout-place-head-board = 版块页页头
 layout-place-head-thread = 话题页页头
 layout-place-head-note = 主栏顶部。
+layout-place-thread-foot = 话题页末尾
+layout-place-thread-foot-note = 话题楼层和回复框之后，主栏末尾；“本页”指话题所在的版块，这里的话题区块不列出这个话题本身。
 layout-place-footer = 页脚
 layout-place-footer-note = 在政策链接和 “Built on Gono Forum” 旁边，这两项始终保留。
 layout-place-side-nav = 侧边导航

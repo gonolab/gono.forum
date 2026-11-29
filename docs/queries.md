@@ -308,6 +308,14 @@ every visitor. `members.recent`, `moderators`, `site.stats` and `site.links` rea
 - **Thread cards**: `content::cards::topic_cards` reads the threads that links standing alone in the page's bodies
   point to (at most 20, deduplicated in floor order) by primary key with their first posts, under the reader's
   permissions; no query when the page has no such link.
+- **Participants** (only under a skin with `frame.thread_participants`, and not for the reply fragment):
+  `content::posters::participants` reads the thread summary's likes and people in one statement anchored on the
+  thread row by primary key: the likes as `SUM(reactions)` over the thread's floors that count, a range of the post
+  primary key `(tid, position)`, and the people from the thread's rows of `gonof_forum_thread_poster` (primary key
+  `(tid, uid)`), each joined to its member by primary key and checked against the reader's blocks by primary key,
+  sorted by their posts and cut to five in a derived table.
+- **Thread foot**: a `threads` block in `thread.foot` reads as it would in the aside ("Data sources"), and the page's
+  own thread is dropped from its rows in code.
 
 For anonymous visitors with Redis enabled, floors and rendered bodies come from Redis, keyed by the site-wide content
 version and the thread's `cache_revision` (see "Cache versions"); members always read the database. The rendered

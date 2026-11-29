@@ -252,6 +252,64 @@
   color: var(--text-muted);
 }
 
+/* threads as a table, at a thread's foot: the title over its board, then the counts and the last activity, each in a
+   column of its own under its head. */
+.block-table__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.block-table__table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 8px;
+  border-block-end: 1px solid var(--line-soft);
+  text-align: end;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.block-table__table thead th {
+  padding-block: 6px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.block-table__table .block-table__topic {
+  inline-size: 100%;
+  text-align: start;
+  white-space: normal;
+}
+
+.block-table__title {
+  display: block;
+  color: var(--text-strong);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.block-table__title:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+.block-table__topic > .board-chip {
+  margin-block-start: 4px;
+}
+
+.block-table__table td {
+  color: var(--text-muted);
+}
+
+/* A thread's foot: its blocks after the floors and the reply box. */
+.thread-foot {
+  display: grid;
+  gap: var(--gap);
+  margin-block-start: var(--gap);
+}
+
 /* site.stats in one line. */
 .block-stats--compact {
   margin: 0;
@@ -371,6 +429,11 @@
 }
 
 @media (max-width: 760px) {
+  /* The table of threads keeps the title, replies and activity on a phone. */
+  .block-table__views {
+    display: none;
+  }
+
   .page-hero__inner {
     padding-block: 18px;
   }

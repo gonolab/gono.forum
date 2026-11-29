@@ -24,18 +24,21 @@ pub enum Place {
     HeadHome,
     HeadBoard,
     HeadThread,
+    /// After a thread's floors and its reply box, at the end of the main column.
+    ThreadFoot,
     Footer,
     SideNav,
 }
 
 impl Place {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::HomeAside,
         Self::BoardAside,
         Self::ThreadAside,
         Self::HeadHome,
         Self::HeadBoard,
         Self::HeadThread,
+        Self::ThreadFoot,
         Self::Footer,
         Self::SideNav,
     ];
@@ -48,6 +51,7 @@ impl Place {
             Self::HeadHome => "page.head.home",
             Self::HeadBoard => "page.head.board",
             Self::HeadThread => "page.head.thread",
+            Self::ThreadFoot => "thread.foot",
             Self::Footer => "footer",
             Self::SideNav => "side.nav",
         }
@@ -62,7 +66,7 @@ impl Place {
         match self {
             Self::HomeAside | Self::BoardAside => 8,
             Self::ThreadAside => 6,
-            Self::HeadHome | Self::HeadBoard | Self::HeadThread => 2,
+            Self::HeadHome | Self::HeadBoard | Self::HeadThread | Self::ThreadFoot => 2,
             Self::Footer | Self::SideNav => 4,
         }
     }
@@ -80,6 +84,9 @@ impl Place {
             (place, Kind::Source(Source::Boards)) if view == "rows" => {
                 matches!(place, Self::HeadHome | Self::HeadBoard)
             }
+            // The table of threads is as wide as the column too: the foot of a thread page.
+            (place, Kind::Source(Source::Threads)) if view == "table" => place == Self::ThreadFoot,
+            (Self::ThreadFoot, Kind::Source(Source::Threads) | Kind::Core(Core::Markdown)) => true,
             (place, Kind::Source(_)) if place.aside() => true,
             (Self::ThreadAside, Kind::Core(Core::ThreadReply)) => true,
             (place, Kind::Core(core)) if place.aside() => !matches!(
@@ -117,24 +124,25 @@ pub enum Page {
 impl Page {
     pub const ALL: [Self; 3] = [Self::Home, Self::Board, Self::Thread];
 
-    pub fn places(self) -> [Place; 4] {
+    pub fn places(self) -> &'static [Place] {
         match self {
-            Self::Home => [
+            Self::Home => &[
                 Place::SideNav,
                 Place::HeadHome,
                 Place::HomeAside,
                 Place::Footer,
             ],
-            Self::Board => [
+            Self::Board => &[
                 Place::SideNav,
                 Place::HeadBoard,
                 Place::BoardAside,
                 Place::Footer,
             ],
-            Self::Thread => [
+            Self::Thread => &[
                 Place::SideNav,
                 Place::HeadThread,
                 Place::ThreadAside,
+                Place::ThreadFoot,
                 Place::Footer,
             ],
         }
@@ -258,7 +266,7 @@ impl Kind {
 }
 
 /// The translation keys a block title may name (`block-title-*` in `locales/<language>/layout.ftl`).
-pub const TITLE_KEYS: [&str; 17] = [
+pub const TITLE_KEYS: [&str; 18] = [
     "block-title-hot",
     "block-title-latest",
     "block-title-active",
@@ -276,6 +284,7 @@ pub const TITLE_KEYS: [&str; 17] = [
     "block-title-outline",
     "block-title-notice",
     "block-title-navigation",
+    "block-title-related",
 ];
 
 /// The text of a title key in `t`.
@@ -297,6 +306,7 @@ pub fn title_text(key: &str, t: crate::i18n::Lang) -> &'static str {
         "block-title-links" => t.block_title_links(),
         "block-title-outline" => t.block_title_outline(),
         "block-title-notice" => t.block_title_notice(),
+        "block-title-related" => t.block_title_related(),
         _ => t.block_title_navigation(),
     }
 }
@@ -472,7 +482,7 @@ impl LayoutError {
     }
 }
 
-fn valid_id(id: &str) -> bool {
+pub(crate) fn valid_id(id: &str) -> bool {
     let bytes = id.as_bytes();
     (1..=32).contains(&bytes.len())
         && bytes[0].is_ascii_lowercase()
@@ -887,6 +897,7 @@ pub fn core_default() -> &'static Places {
             "page.head.home": [],
             "page.head.board": [core("board-head", Core::BoardHead, false)],
             "page.head.thread": [],
+            "thread.foot": [],
             "footer": [],
             "side.nav": [],
         });
@@ -1002,6 +1013,23 @@ mod tests {
                 "places.footer[0].source",
                 Problem::NotHere,
             ),
+            // The table of threads takes the width of the column: a thread's foot only, which takes threads and
+            // Markdown.
+            (
+                json!({"thread.aside": [{"id": "x", "source": "threads", "view": "table", "title": {"key": "block-title-related"}}]}),
+                "places.thread.aside[0].source",
+                Problem::NotHere,
+            ),
+            (
+                json!({"thread.foot": [{"id": "x", "source": "member-card"}]}),
+                "places.thread.foot[0].source",
+                Problem::NotHere,
+            ),
+            (
+                json!({"thread.foot": [{"id": "x", "source": "boards", "view": "grid", "title": {"key": "block-title-boards"}}]}),
+                "places.thread.foot[0].source",
+                Problem::NotHere,
+            ),
             (
                 json!({"page.head.home": [{"id": "x", "source": "site-intro", "title": {"key": "block-title-notice"}}]}),
                 "places.page.head.home[0].title",
@@ -1080,6 +1108,10 @@ mod tests {
             "page.head.board": [{"id": "intro-board", "source": "site-intro", "view": "head"}],
             "side.nav": [{"id": "site", "source": "nav-site"}],
             "thread.aside": [{"id": "reply", "source": "thread-reply", "view": "button"}],
+            "thread.foot": [
+                {"id": "related", "source": "threads", "view": "table", "params": {"limit": 6}, "title": {"key": "block-title-related"}},
+                {"id": "foot-note", "source": "markdown", "body": {"en": "See also"}},
+            ],
         });
         let parsed = places(value).unwrap();
         assert_eq!(Places::parse(&parsed.json()).unwrap(), parsed);

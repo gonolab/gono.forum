@@ -302,6 +302,7 @@ view!(
 );
 view!(ThreadsList, "blocks/threads/list.html", ThreadsData);
 view!(ThreadsCards, "blocks/threads/cards.html", ThreadsData);
+view!(ThreadsTable, "blocks/threads/table.html", ThreadsData);
 view!(BoardsTree, "blocks/boards/tree.html", BoardsData);
 view!(BoardsGrid, "blocks/boards/grid.html", BoardsData);
 view!(BoardsDirectory, "blocks/boards/directory.html", BoardsData);
@@ -353,6 +354,7 @@ pub(super) fn render(p: &PageMeta<'_>, block: &BlockView) -> askama::Result<Stri
         (Body::SiteIntro(data), _) => SiteIntroView { p, block, data }.render(),
         (Body::Threads(data), "list") => ThreadsList { p, block, data }.render(),
         (Body::Threads(data), "cards") => ThreadsCards { p, block, data }.render(),
+        (Body::Threads(data), "table") => ThreadsTable { p, block, data }.render(),
         (Body::Threads(data), _) => ThreadsMiniList { p, block, data }.render(),
         (Body::Boards(data), "grid") => BoardsGrid { p, block, data }.render(),
         (Body::Boards(data), "directory") => BoardsDirectory { p, block, data }.render(),
@@ -375,6 +377,8 @@ pub(super) fn render(p: &PageMeta<'_>, block: &BlockView) -> askama::Result<Stri
 pub(super) struct Placed {
     pub aside: Vec<String>,
     pub head: Vec<String>,
+    /// A thread page's foot, after its floors and reply box.
+    pub foot: Vec<String>,
     pub footer: Vec<String>,
     /// The page head shows the board-head block, so the page writes no heading of its own.
     pub board_head: bool,
@@ -389,6 +393,7 @@ impl Placed {
         match place {
             Place::HomeAside | Place::BoardAside | Place::ThreadAside => &mut self.aside,
             Place::HeadHome | Place::HeadBoard | Place::HeadThread => &mut self.head,
+            Place::ThreadFoot => &mut self.foot,
             Place::Footer | Place::SideNav => &mut self.footer,
         }
     }
@@ -644,7 +649,8 @@ pub(super) async fn place(
     let sources = page
         .kind
         .places()
-        .into_iter()
+        .iter()
+        .copied()
         .filter(|place| *place != Place::SideNav)
         .flat_map(|place| blocks_of(state, place))
         .any(|block| matches!(block.kind, Kind::Source(_) | Kind::Core(Core::NavBoards)))
@@ -663,7 +669,7 @@ pub(super) async fn place(
         placed.directory = directory(state, &filters).await?;
     }
     let mut shown = 0;
-    for place in page.kind.places() {
+    for &place in page.kind.places() {
         // The side navigation belongs to the frame ([`side_nav`]).
         if place == Place::SideNav {
             continue;
@@ -675,7 +681,7 @@ pub(super) async fn place(
             } else if shown >= MAX_BLOCKS_PER_PAGE {
                 Err(Skip::Kind(LayoutSkip::Budget))
             } else {
-                read(state, &filters, &mut page, block).await
+                read(state, &filters, &mut page, place, block).await
             };
             let outcome = outcome.and_then(|(view, envelope)| {
                 render(p, &view).map(|html| (html, envelope)).map_err(|error| {
@@ -717,6 +723,7 @@ async fn read(
     state: &AppState,
     filters: &Filters,
     page: &mut Page<'_>,
+    place: Place,
     block: &Block,
 ) -> Result<(BlockView, Option<Value>), Skip> {
     let t = crate::i18n::current();
@@ -839,7 +846,7 @@ async fn read(
             }) else {
                 return Err(Skip::Kind(LayoutSkip::Empty));
             };
-            let output = data_sources::fetch(
+            let mut output = data_sources::fetch(
                 state,
                 filters,
                 PageContext {
@@ -850,6 +857,12 @@ async fn read(
             )
             .await
             .map_err(|error| fetch_skip(block, error))?;
+            // A thread's foot suggests other threads: the page's own is left out.
+            if place == Place::ThreadFoot
+                && let (Some(thread), Records::Threads(items)) = (page.thread, &mut output.records)
+            {
+                items.retain(|item| u64::try_from(item.tid).ok() != Some(thread.id));
+            }
             // The rows view shows nothing rather than an empty panel (a board without child boards).
             if block.view == "rows"
                 && matches!(&output.records, Records::Boards(items) if items.is_empty())

@@ -23,6 +23,55 @@ pub const WINDOW: i64 = 30;
 /// How many recent posters a thread keeps, besides its author: a row shows at most five avatars, the author first.
 pub const KEPT: usize = 4;
 
+/// How many of a thread's members the thread summary shows ([`participants`]).
+pub const SUMMARY_PEOPLE: i64 = 5;
+
+/// The likes and the most active members of a thread, for the thread summary under a skin with
+/// `frame.thread_participants` (docs/skins.md, "Optional elements").
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Participants {
+    /// The likes of the thread's floors that count (neither hidden, withdrawn nor erased, nor under a hidden floor),
+    /// the opening post's included.
+    pub likes: i64,
+    /// The members with the most posts in the thread that count (`gonof_forum_thread_poster`), most first and ties
+    /// by uid, at most [`SUMMARY_PEOPLE`]; deleted accounts and members the reader blocked are left out.
+    pub people: Vec<Poster>,
+}
+
+/// The thread summary's likes and people in one statement (docs/queries.md, "Thread page"): the thread row by its
+/// primary key; the likes as the sum of `reactions` over the thread's floors on the post primary key `(tid,
+/// position)`; and the people from the thread's rows of `gonof_forum_thread_poster` (its primary key `(tid, uid)`),
+/// each joined to the member by primary key, without those the reader (`reader`, 0 for a visitor) blocked, sorted by
+/// their posts and cut to [`SUMMARY_PEOPLE`] in a derived table that the thread row joins, so a thread without people
+/// still answers its likes.
+pub async fn participants(database: &Database, tid: i64, reader: i64) -> Result<Participants> {
+    let sql = format!(
+        "SELECT x.uid,x.username,(SELECT COALESCE(CAST(SUM(p.reactions) AS SIGNED),0) FROM gonof_forum_post p WHERE p.tid=t.tid AND {}) AS likes \
+         FROM gonof_forum_thread t LEFT JOIN (SELECT c.uid,m.username,c.posts FROM gonof_forum_thread_poster c \
+         JOIN gonof_common_member m ON m.uid=c.uid WHERE c.tid=? AND c.posts>0 AND m.account_state<>'deleted' \
+         AND NOT EXISTS (SELECT 1 FROM gonof_home_member_block b WHERE b.uid=? AND b.blocked_uid=c.uid) \
+         ORDER BY c.posts DESC,c.uid LIMIT {SUMMARY_PEOPLE}) x ON 1=1 WHERE t.tid=? ORDER BY x.posts DESC,x.uid",
+        super::post_visible("p")
+    );
+    let rows = db::query(&sql)
+        .bind(tid)
+        .bind(reader)
+        .bind(tid)
+        .fetch_all(database.executor())
+        .await?;
+    let mut found = Participants::default();
+    for row in rows {
+        found.likes = row.try_get::<i64, _>("likes")?.max(0);
+        if let Some(uid) = row.try_get::<Option<i64>, _>("uid")? {
+            found.people.push(Poster {
+                uid,
+                name: row.try_get("username")?,
+            });
+        }
+    }
+    Ok(found)
+}
+
 /// A member who wrote one of a thread's latest floors.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Poster {
