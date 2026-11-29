@@ -117,6 +117,31 @@ choose them at `/manage/skins`.
 | `harbor` | A white ground with flat surfaces. Topic lists are flat rows with each row's board as a label in the board's color at the end of the row and a reply count column; pinned and locked rows show the pin and lock icons instead of the pinned tag, unread rows a bold title and count instead of the dot. The home page opens under a welcome band with the site's name and description, centered in the hero colors; board pages and thread pages open under a title band in the board's color (the banner, and `article.thread`); the forum directory marks each board with its glyph, or a dot in its color. Posts sit beside a 64px round avatar. | Side navigation with the boards and the new-thread button, without the header's boards; round avatars; the page head as a banner; the thread list as the home page. `side.nav`: the board tree; `page.head.home`: `site-intro`; `home.aside` and `board.aside`: empty; `thread.aside`: the member card and the timeline. The modules `timeline`, `progress`, `autohide-header` and `docked-composer`. | `main` (slate, default); `contrast` strengthens secondary text, lines and field borders; `colored` draws the header in the main color. |
 | `ledger` | Flat white pages ruled into columns: no cards, thin rules between items, small square corners and filled guest buttons. Topic lists are columns: the pin and lock icons (instead of the pinned tag) and the title, with its page links at the end of that line, over the board badge (a square in the board's color, `row-end`; on a board's own page only rows of another board keep it) and the labels (categories as a colored dot and a name), then the posters (`row-posters`, the author and up to four recent posters as small round avatars, the latest ringed; on phones the author's avatar alone), the replies as a bold count, views and activity, under the optional column heads (`rows-head`) and without the counts' icons, busy counts (`data-heat`) in amber, orange and red; unread titles are a step heavier, with the number of new replies as a small count where it is known (beside the labels, on phones on a line of its own under them). The sort tabs are plain words with the current one in the accent; on phones the rows show the bare reply count and the board strip is left out (the drawer lists the boards). Board heads and the board directory carry the board's color. Posts are flat, with a 48px round avatar, the author's name in muted bold, the time on the end side and the actions on the end side, Quote and the bookmark as icons only; the thread head shows the title over the board badge (`thread-head__board`, in place of the breadcrumb) and the tags, with its Reply shortcut at the end of that line; the thread summary (`thread-summary`) follows the opening post in place of the head's counts, on phones without its start, which the byline above gives. | Side navigation without the header's boards, round avatars, the page head in the column, the thread list as the home page, the compact header ("Compact header"). `side.nav`: the board tree (its optional link to all threads, a small "Forums" heading and its link to the forum directory shown; each board with its glyph, or a square, in its color; without the tree's new-thread button, since members start threads from the list toolbar) and the header's navigation entries (which show only when the site has a navigation document, see "Core blocks"); `home.aside` and `board.aside`: empty, so the list columns take the whole main column; `thread.aside`: the timeline alone, its heading for screen readers only. Five modules: `timeline`, `progress`, `autohide-header`, `docked-composer` and `side-nav-toggle`. | `blue` (default); `teal` and `indigo` change only the accent; `contrast` darkens text, rules and borders. |
 
+#### What Atrium leaves out of Harmony
+
+`atrium` takes after Harmony, NodeBB's default theme, as far as Gono Forum has the parts for it. What it still leaves
+out, so the work can start again from here:
+
+- **Features Gono Forum has no counterpart for**:
+  - votes on every post, up and down, with the score between the arrows (Atrium's lists count the opening post's
+    likes instead), and sorting a thread's posts by oldest, newest or most votes;
+  - emoji reactions under a post;
+  - the number of members watching a thread, and a feed of one thread (feeds are per site and per board);
+  - a cover image over a member's profile;
+  - pages of popular threads, of all members and of tags;
+  - a thumbnail of the thread's first image at the end of a list row;
+  - lines between posts for what happened to the thread (pinned, moved, locked, and by whom).
+- **Close, but not the same**:
+  - Harmony's button under a post with replies names their number, with the repliers' avatars and the time of the
+    last; Atrium's "Show replies" has none of them, not even the number, since a post's count of replies only ever
+    goes up (hidden and withdrawn replies stay in it).
+  - Harmony shows a thread's posts in time order; under Atrium a thread opens in the site's default view, which is
+    nested unless the site chose the flat one.
+  - Harmony's thread aside is about 170px wide; Atrium's keeps the layout's width.
+  - A member's space keeps its navigation on the end side: at the start edge the order of its tabs for the keyboard
+    would differ from the order on screen.
+- **Left out on purpose**: the widgets on a NodeBB site's home page belong to that site, not to the theme.
+
 ## Sources
 
 | Source | Where | Read | When it fails its checks |
