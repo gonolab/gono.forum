@@ -780,6 +780,54 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await expect(page.locator('.timeline__date')).toHaveText(expected);
     });
 
+    // Ledger's code-copy and image-viewer modules, on a post given a code block and an image the way the renderer
+    // writes them.
+    test('ledger: a code block copies its code and an image opens over the page', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: instance.origin });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-104`);
+      await page.evaluate(() => {
+        const prose = document.querySelector('#topic-replies .floor .prose');
+        prose.insertAdjacentHTML('beforeend', '<pre><code>const answer = 42;\n</code></pre><p><img src="/static/img/app-512.png" alt="An icon" width="160"></p>');
+        document.dispatchEvent(new CustomEvent('gonof:swap', { detail: { target: prose } }));
+      });
+      const pre = page.locator('#topic-replies .floor .prose pre').first();
+      const copy = pre.locator('button.code-copy');
+      await pre.hover();
+      await expect(copy).toBeVisible();
+      await copy.click();
+      await expect(copy).toHaveAttribute('data-copied', '');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('const answer = 42;\n');
+      const image = page.locator('#topic-replies .floor .prose img[alt="An icon"]');
+      await expect(image).toHaveAttribute('data-enhanced', 'image-viewer');
+      await image.click();
+      const viewer = page.locator('dialog.image-viewer');
+      await expect(viewer).toBeVisible();
+      await expect(viewer).toHaveAccessibleName('An icon');
+      await expect(viewer.locator('.image-viewer__caption')).toHaveText('An icon');
+      await page.keyboard.press('Escape');
+      await expect(viewer).toBeHidden();
+      await expect(image).toBeFocused();
+    });
+
+    test('ledger: the newest replies mark the last visit', async ({ page }) => {
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      const times = await page.locator('[data-scroll-list] > li[data-thread-id]:not(.rows__item--pinned) time.row-meta__time').evaluateAll((items) => items.map((time) => Date.parse(time.dateTime)));
+      const gap = times.findIndex((time, index) => index > 0 && time < times[index - 1]);
+      expect(gap).toBeGreaterThan(0);
+      const mark = (times[gap - 1] + times[gap]) / 2;
+      await page.evaluate((previous) => localStorage.setItem('gonof:visit', JSON.stringify({ last: Date.now(), previous })), mark);
+      await page.reload();
+      const line = page.locator('[data-scroll-list] > li.last-visit');
+      await expect(line).toHaveCount(1);
+      const next = await line.evaluate((item) => Date.parse(item.nextElementSibling.querySelector('time.row-meta__time').dateTime));
+      expect(next).toBeLessThanOrEqual(mark);
+      const before = await line.evaluate((item) => Date.parse(item.previousElementSibling.querySelector('time.row-meta__time').dateTime));
+      expect(before).toBeGreaterThan(mark);
+    });
+
     test('ledger: a phone shows the floor being read and opens the timeline', async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await preview(page, instance, 'ledger');

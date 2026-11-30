@@ -10,7 +10,7 @@ use serde_json::json;
 use site::Site;
 
 /// Ledger's behavior modules, in the order of its manifest.
-const MODULES: [&str; 21] = [
+const MODULES: [&str; 24] = [
     "timeline",
     "progress",
     "header-title",
@@ -32,6 +32,9 @@ const MODULES: [&str; 21] = [
     "short-dates",
     "post-menu",
     "head-menus",
+    "code-copy",
+    "image-viewer",
+    "last-visit",
 ];
 
 /// Makes Ledger the site's skin, with `palette` or its default one.
@@ -772,5 +775,83 @@ async fn ledger_marks_pinned_titles_leads_back_and_lists_a_members_own_places() 
         admin.contains("<li data-optional><a class=\"block-site__link\" href=\"/manage\""),
         "{admin}"
     );
+    site.services.cleanup().await.unwrap();
+}
+
+#[tokio::test]
+async fn quotes_name_their_post_and_lists_and_threads_say_where_to_read_on() {
+    let site = Site::new(true).await;
+    // A thread with three floors or more: its third floor quotes its second and a post of another thread.
+    let tid = site
+        .scalar("SELECT tid FROM gonof_forum_thread WHERE replies>=3 AND displayorder>=0 ORDER BY tid LIMIT 1")
+        .await;
+    let quoted = site
+        .scalar(&format!(
+            "SELECT pid FROM gonof_forum_post WHERE tid={tid} AND position=2"
+        ))
+        .await;
+    let author = site
+        .text(&format!(
+            "SELECT m.username FROM gonof_forum_post p JOIN gonof_common_member m ON m.uid=p.authorid WHERE p.pid={quoted}"
+        ))
+        .await;
+    let elsewhere = site
+        .scalar(&format!(
+            "SELECT pid FROM gonof_forum_post WHERE tid<>{tid} ORDER BY pid LIMIT 1"
+        ))
+        .await;
+    site.execute(&format!(
+        "UPDATE gonof_forum_post SET message='[x](post:{quoted})\n> said here\n\n[y](post:{elsewhere})\n> said there', edited_at=1 WHERE tid={tid} AND position=3"
+    ))
+    .await;
+    site.changed();
+    let thread = site
+        .get(&format!("/thread-{tid}?view=flat"), Some(&site.member))
+        .await;
+    assert_eq!(thread.status, StatusCode::OK);
+    assert!(
+        thread.body.contains(&format!(
+            "<p class=\"post-quote__head\"><a href=\"/posts/{quoted}\" rel=\"nofollow ugc noreferrer\">{author} · #2</a></p>\n<blockquote>"
+        )),
+        "{}",
+        part(&thread.body, "id=\"floor-3\"", "actions-bar")
+    );
+    assert!(thread.body.contains(&format!(
+        "<p class=\"post-quote__head\"><a href=\"/posts/{elsewhere}\" rel=\"nofollow ugc noreferrer\">Quoted post</a></p>\n<blockquote>"
+    )));
+    // The same for visitors, through the render cache.
+    let visitor = site.get(&format!("/thread-{tid}?view=flat"), None).await;
+    assert!(visitor.body.contains(&format!("{author} · #2</a></p>")));
+    // The edited floor's pencil, and the thread's end.
+    let floor = part(&thread.body, "id=\"floor-3\"", "class=\"prose\"");
+    assert!(
+        floor.contains("<span class=\"floor__edited\" title=\"Edited\"><svg class=\"floor__edited-icon\" data-optional"),
+        "{floor}"
+    );
+    assert!(
+        floor.contains("<span class=\"floor__edited-label\">Edited</span>"),
+        "{floor}"
+    );
+    assert!(thread.body.contains("<p class=\"thread-more\" data-optional>Want to read more? Browse other threads in <a href=\"/"));
+
+    // A list's end on its last page only, not on search.
+    let pages = site
+        .scalar("SELECT COUNT(*) FROM gonof_forum_thread WHERE displayorder>=0")
+        .await;
+    let home = site.get("/", None).await;
+    // A board without child boards and with one short page of threads.
+    let slug = site
+        .text(
+            "SELECT f.slug FROM gonof_forum_forum f WHERE NOT EXISTS (SELECT 1 FROM gonof_forum_forum c WHERE c.parent_fid=f.fid) \
+             AND f.status=1 AND (SELECT COUNT(*) FROM gonof_forum_thread t WHERE t.fid=f.fid AND t.displayorder>=0) BETWEEN 1 AND 10 ORDER BY f.fid LIMIT 1",
+        )
+        .await;
+    let last = site.get(&format!("/{slug}"), None).await;
+    assert!(last.body.contains("<p class=\"list-end\" data-optional>There are no more threads. Browse <a href=\"/forums\">All forums</a>"));
+    if pages > 20 {
+        assert!(!home.body.contains("class=\"list-end\""));
+    }
+    let search = site.get("/search?q=a", None).await;
+    assert!(!search.body.contains("class=\"list-end\""));
     site.services.cleanup().await.unwrap();
 }

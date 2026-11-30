@@ -85,4 +85,7 @@ enabled = [
   "short-dates",
   "post-menu",
   "head-menus",
+  "code-copy",
+  "image-viewer",
+  "last-visit",
 ]

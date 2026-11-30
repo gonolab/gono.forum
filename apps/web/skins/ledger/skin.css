@@ -1922,6 +1922,96 @@ html[data-composer-dock="open"] [data-composer-box] {
   background: var(--panel-alt);
 }
 
+/* A quote of a post is one box, as Discourse's: the head names the quoted post (p.post-quote__head, docs/skins.md,
+   "Optional elements") over the quoted words, both on the quote's ground behind one rule. */
+.prose .post-quote__head {
+  margin: 0;
+  padding-block: 8px 0;
+  padding-inline: 12px;
+  border-inline-start: 2px solid var(--quote-border);
+  background: var(--panel-alt);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.prose .post-quote__head > a {
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.prose .post-quote__head > a:hover {
+  color: var(--link-hover);
+}
+
+.prose .post-quote__head + blockquote {
+  padding-block-start: 4px;
+}
+
+/* A mention is a grey pill with the name in the text color, as Discourse draws it. */
+.prose a[href*="/space/"] {
+  padding-block: 1px;
+  padding-inline: 4px;
+  border-radius: var(--r-xs);
+  background: var(--panel-alt);
+  color: var(--text);
+  font-size: 0.93em;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.prose a[href*="/space/"]:hover {
+  background: var(--panel-hover);
+}
+
+/* Tables are ruled across only, the head over a heavier rule, without a ground. */
+.prose table:not([class]) :is(th, td) {
+  border-inline: 0;
+}
+
+.prose table:not([class]) th {
+  border-block-start: 0;
+  border-block-end: 2px solid var(--line-strong);
+  background: none;
+}
+
+/* "Edited" is a pencil beside the time, its word kept for screen readers and as the title (the optional
+   floor__edited-icon). */
+.floor__edited-icon {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  vertical-align: -2px;
+}
+
+.floor__edited {
+  color: var(--text-muted);
+}
+
+.floor__edited-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A list's end and a thread's end say where to read on, as Discourse ends them (the optional list-end and
+   thread-more). */
+.list-end,
+.thread-more {
+  display: block;
+  margin-block: 18px 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.thread-more {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line);
+}
+
 /* Breakpoints (docs/styles.md, "Breakpoints"). The lists have no aside, so their main column keeps all four columns
    until the page becomes one column at 760px; narrower lists lose the views column first. A layout that gives the
    lists an aside again narrows them, and they lose it from 900px down (:where keeps these rules below the phone
