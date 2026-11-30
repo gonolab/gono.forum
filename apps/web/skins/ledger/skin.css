@@ -796,9 +796,15 @@
 }
 
 /* The optional column heads (docs/skins.md, "Optional elements") over the rows' columns: the topic, then replies,
-   views and activity above their numbers; the poster column has no head. */
+   views and activity above their numbers; the poster column has no head. Phone rows are no longer columns, so they
+   have no heads: the core keeps them hidden there. */
+@media (min-width: 641px) {
+  .rows-head {
+    display: grid;
+  }
+}
+
 .rows-head {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) 140px 64px 64px 104px;
   grid-template-areas: "topic . replies views activity";
   align-items: center;
@@ -950,8 +956,10 @@
   display: block;
 }
 
-.row-poster--latest > .avatar {
-  box-shadow: 0 0 0 1px var(--panel), 0 0 0 2px var(--accent);
+@media (min-width: 641px) {
+  .row-poster--latest > .avatar {
+    box-shadow: 0 0 0 1px var(--panel), 0 0 0 2px var(--accent);
+  }
 }
 
 .rows--topics .row-meta__replies,
@@ -1461,39 +1469,32 @@ html[data-composer-dock="open"] [data-composer-box] {
 }
 
 /* The preview stands beside the field, as Discourse's composer shows it; the docked-composer module turns it on when
-   the box opens (its option `preview = "wide"`, skin.toml). At 900px and down it goes back under the field and stays
-   off until the reader turns it on. */
-[data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 12px;
-}
-
-[data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) > * {
-  grid-column: 1;
-}
-
-/* The preview fills the rows of the toolbar and the field without making them taller. */
+   the box opens (its option `preview = "wide"`, skin.toml). At 900px and down it stays under the field, as the core
+   has it, and off until the reader turns it on. */
 [data-composer-box] .composer-shell > .write-preview:not([hidden]) {
-  grid-column: 2;
-  grid-row: 1 / span 4;
   box-sizing: border-box;
-  block-size: 0;
-  min-block-size: 100%;
-  margin: 0;
   overflow: auto;
   border-radius: var(--r-xs);
 }
 
-@media (max-width: 900px) {
+@media (min-width: 901px) {
   [data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 12px;
   }
 
+  [data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) > * {
+    grid-column: 1;
+  }
+
+  /* The preview fills the rows of the toolbar and the field without making them taller. */
   [data-composer-box] .composer-shell > .write-preview:not([hidden]) {
-    block-size: auto;
-    min-block-size: 0;
-    margin-block-start: 8px;
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    block-size: 0;
+    min-block-size: 100%;
+    margin: 0;
   }
 }
 
@@ -1524,13 +1525,8 @@ html[data-composer-dock="open"] [data-composer-box] {
    its items to the body's grid, so the reply tag (p.floor__context), which follows the head in the markup, stands
    between the name and the time on the first line; the rest of the body spans the columns. Where the floor stands
    is the timeline's to say, so the floor number and the view switch are left out, and so are the level and the
-   author tag; the verification and honor badges stay. */
-.floor > .row-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  column-gap: 0;
-}
-
+   author tag; the verification and honor badges stay. On phones the body gives its items to the floor's grid, as the
+   core's phone floor does (see the breakpoints). */
 .floor > .row-body > * {
   grid-column: 1 / -1;
 }
@@ -1539,27 +1535,35 @@ html[data-composer-dock="open"] [data-composer-box] {
   display: contents;
 }
 
-.floor__head > .floor__byline {
-  grid-column: 1;
-  grid-row: 1;
-  padding-inline-end: 10px;
-}
+@media (min-width: 641px) {
+  .floor > .row-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    column-gap: 0;
+  }
 
-.floor__head > .floor__edited {
-  grid-column: 2;
-  grid-row: 1;
-  padding-inline-end: 12px;
-}
+  .floor__head > .floor__byline {
+    grid-column: 1;
+    grid-row: 1;
+    padding-inline-end: 10px;
+  }
 
-.floor > .row-body > .floor__context {
-  grid-column: 3;
-  grid-row: 1;
-  padding-inline-end: 12px;
-}
+  .floor__head > .floor__edited {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline-end: 12px;
+  }
 
-.floor__head > .floor__time {
-  grid-column: 4;
-  grid-row: 1;
+  .floor > .row-body > .floor__context {
+    grid-column: 3;
+    grid-row: 1;
+    padding-inline-end: 12px;
+  }
+
+  .floor__head > .floor__time {
+    grid-column: 4;
+    grid-row: 1;
+  }
 }
 
 .floor__tools,
@@ -1998,11 +2002,6 @@ html[data-composer-dock="open"] [data-composer-box] {
     grid-column: 2 / 7;
   }
 
-  /* Phone rows are no longer columns, so they have no heads. */
-  .rows-head {
-    display: none;
-  }
-
   /* The count of new replies does not fit beside the board badge, the labels and the time on a phone: it takes a
      line of its own under them, and the thumbnails move below it. Rows without the count keep their two lines. */
   .rows--topics .rows__item.is-unread[data-unread] .row-unread {
@@ -2028,10 +2027,6 @@ html[data-composer-dock="open"] [data-composer-box] {
   .rows--topics .row-poster--author {
     inline-size: 40px;
     block-size: 40px;
-  }
-
-  .rows--topics .row-poster--latest > .avatar {
-    box-shadow: none;
   }
 
   .rows--topics .row-poster:not(.row-poster--author) {
@@ -2061,15 +2056,15 @@ html[data-composer-dock="open"] [data-composer-box] {
   }
 
   /* On phones a floor is Discourse's mobile post: the avatar beside the name and the time, and the post across the
-     floor's whole width under them. The body lends its items to the floor's grid, the head's to its first row. */
+     floor's whole width under them. The body lends its items to the floor's grid (the core's phone floor), the head's
+     to its first row. */
   .floor {
     grid-template-columns: 40px minmax(0, 1fr) auto auto;
-    column-gap: 10px;
-    row-gap: 10px;
   }
 
   .floor--sub {
     grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    row-gap: 10px;
   }
 
   .floor:not(.floor--sub) > .row-avatar {
@@ -2077,31 +2072,16 @@ html[data-composer-dock="open"] [data-composer-box] {
     block-size: 40px;
   }
 
-  .floor > .row-avatar {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .floor > .row-body {
-    display: contents;
-  }
-
-  .floor > .row-body > * {
-    grid-column: 1 / -1;
-  }
-
   .floor__head > .floor__byline {
     grid-column: 2;
     grid-row: 1;
     align-self: center;
-    padding-inline-end: 0;
   }
 
   .floor__head > .floor__edited {
     grid-column: 3;
     grid-row: 1;
     align-self: center;
-    padding-inline-end: 0;
   }
 
   .floor__head > .floor__time {
@@ -2112,9 +2092,7 @@ html[data-composer-dock="open"] [data-composer-box] {
 
   /* The reply tag takes a line of its own under the name on a phone. */
   .floor > .row-body > .floor__context {
-    grid-column: 1 / -1;
     grid-row: 2;
-    padding-inline-end: 0;
   }
 
   /* The actions keep one line: Reply shows its icon alone, its name kept for screen readers. */

@@ -367,9 +367,12 @@
   border-radius: var(--r-sm);
 }
 
-.rows--topics > .rows__item:hover,
-.rows--topics > .rows__item--pinned:hover {
-  background: var(--panel-alt);
+/* A row lights up under the pointer while it is a row of columns. */
+@media (min-width: 761px) {
+  .rows--topics > .rows__item:hover,
+  .rows--topics > .rows__item--pinned:hover {
+    background: var(--panel-alt);
+  }
 }
 
 .rows--topics .row-avatar {
@@ -488,8 +491,13 @@
 /* The board of every row as a label filled with the board's color. It stands in for .row-meta__board. */
 .rows--topics .row-end {
   display: flex;
-  align-self: flex-start;
-  margin-block-start: 2px;
+}
+
+@media (min-width: 761px) {
+  .rows--topics .row-end {
+    align-self: flex-start;
+    margin-block-start: 2px;
+  }
 }
 
 /* On a board page the label would repeat the page's board: only the rows that name a board of their own (child
@@ -522,12 +530,17 @@
   content: none;
 }
 
-/* The reply count as a column at the top of the end side. */
+/* The reply count as a column at the top of the end side, 56px wide where the row has its columns. */
+@media (min-width: 761px) {
+  .rows--topics .row-meta__replies {
+    inline-size: 56px;
+  }
+}
+
 .rows--topics .row-meta__replies {
   position: absolute;
   inset-block-start: 14px;
   inset-inline-end: 12px;
-  inline-size: 56px;
   gap: 6px;
   color: var(--text-muted);
   font-size: 14px;
@@ -804,14 +817,16 @@ html:not([data-composer-dock="open"]) .reply-box {
   color: inherit;
 }
 
-.floor:not(.floor--sub) {
-  grid-template-columns: 64px minmax(0, 1fr);
-  column-gap: 20px;
-}
+@media (min-width: 641px) {
+  .floor:not(.floor--sub) {
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 20px;
+  }
 
-.floor:not(.floor--sub) > .row-avatar {
-  inline-size: 64px;
-  block-size: 64px;
+  .floor:not(.floor--sub) > .row-avatar {
+    inline-size: 64px;
+    block-size: 64px;
+  }
 }
 
 .floor:not(.floor--sub) > .row-avatar > .avatar--initials {
@@ -1184,11 +1199,6 @@ html:not([data-composer-dock="open"]) .reply-box {
     inset-block-start: 26px;
   }
 
-  .rows--topics > .rows__item:hover,
-  .rows--topics > .rows__item--pinned:hover {
-    background: none;
-  }
-
   .rows--topics .row-avatar {
     grid-row: 1 / span 3;
     grid-column: 1;
@@ -1210,9 +1220,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   .rows--topics .row-end {
     grid-row: 2;
     grid-column: 2;
-    align-self: center;
     justify-self: start;
-    margin-block: 0;
     margin-inline: 12px 0;
   }
 
@@ -1234,7 +1242,6 @@ html:not([data-composer-dock="open"]) .reply-box {
 
   .rows--topics .row-meta__replies {
     inset-inline-end: 0;
-    inline-size: auto;
     padding-block: 2px;
     padding-inline: 6px;
     border-radius: var(--r-sm);
@@ -1279,17 +1286,8 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 }
 
+/* Phones: the core's floor, its 32px avatar beside the head. */
 @media (max-width: 640px) {
-  .floor:not(.floor--sub) {
-    grid-template-columns: 32px minmax(0, 1fr);
-    column-gap: 10px;
-  }
-
-  .floor:not(.floor--sub) > .row-avatar {
-    inline-size: 32px;
-    block-size: 32px;
-  }
-
   .floor:not(.floor--sub) > .row-avatar > .avatar--initials {
     font-size: 13px;
   }
