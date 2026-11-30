@@ -377,7 +377,7 @@ body {
    counts as stat badges under the name: the optional elements of the board head (docs/skins.md, "Optional
    elements"). The head is a grid then, and the wrapper of icon and name gives up its box, so the icon can stand
    beside both lines. */
-.board-head__glyph[data-optional] {
+.board-head__glyph {
   display: grid;
   place-items: center;
   border-radius: var(--r-sm);
@@ -572,7 +572,7 @@ body {
 }
 
 /* A locked thread shows the optional lock icon at the start of its labels; nothing else in a row says so. */
-.rows--topics .row-icon--locked[data-optional] {
+.rows--topics .row-icon--locked {
   display: inline-flex;
 }
 
@@ -665,7 +665,7 @@ body {
    before the name. Only that poster shows, and only as a picture: the name beside it is the meta line's, so the
    posters' own words for screen readers are left out. A row whose last replier has no poster (a deleted account, a
    member the reader blocked) keeps the glyph. */
-.rows--topics > .rows__item > .row-posters[data-optional] {
+.rows--topics > .rows__item > .row-posters {
   position: absolute;
   inset-block-start: 28px;
   inset-inline-end: 206px;
@@ -726,7 +726,7 @@ body {
   padding-inline-start: 38px;
 }
 
-.rows--topics > .rows__item:has(.row-last-excerpt) > .row-posters[data-optional] {
+.rows--topics > .rows__item:has(.row-last-excerpt) > .row-posters {
   inset-block-start: 24px;
 }
 
@@ -1109,7 +1109,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   font-weight: 500;
 }
 
-.thread-head__board[data-optional] {
+.thread-head__board {
   display: inline-flex;
 }
 
@@ -1166,7 +1166,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   flex: none;
 }
 
-.floor__context-avatar[data-optional] {
+.floor__context-avatar {
   order: -1;
   display: inline-flex;
   flex: none;
@@ -1195,7 +1195,7 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 /* In the flat view, the link to a post's own replies (the optional floor__replies), which the inline-replies module
    opens under the post: a small outlined button with a caret. */
-.floor__replies[data-optional] {
+.floor__replies {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1210,7 +1210,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   font-weight: 600;
 }
 
-.floor__replies[data-optional]::after {
+.floor__replies::after {
   content: "";
   inline-size: 8px;
   block-size: 5px;
@@ -1222,7 +1222,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   scale: 1 -1;
 }
 
-.floor__replies[data-optional]:hover {
+.floor__replies:hover {
   background: var(--panel-hover);
   color: var(--text);
 }
@@ -1296,7 +1296,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   gap: 4px;
 }
 
-.floor__action-icon[data-optional] {
+.floor__action-icon {
   display: inline-block;
   color: var(--accent);
 }
@@ -1453,7 +1453,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 
   /* The last replier is a label again, with the glyph and without the avatar. */
-  .rows--topics > .rows__item > .row-posters[data-optional] {
+  .rows--topics > .rows__item > .row-posters {
     display: none;
   }
 
@@ -1500,7 +1500,7 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 @media (max-width: 760px) {
-  .thread-head__reply[data-optional] {
+  .thread-head__reply {
     display: inline-flex;
   }
 

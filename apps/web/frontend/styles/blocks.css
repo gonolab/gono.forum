@@ -351,6 +351,22 @@
   color: var(--text-muted);
 }
 
+/* The thread-reply block (docs/skins.md, "Core blocks") heads the thread page's aside without room of its own, and
+   an aside it heads sticks under the header as a whole, so a timeline after it does not stick by itself. */
+.panel--aside.block-reply {
+  padding-block: 0;
+}
+
+.layout:has(> .layout__aside > .block--thread-reply) > .layout__aside {
+  position: sticky;
+  inset-block-start: calc(var(--sticky-top) + 15px);
+  align-self: start;
+}
+
+.layout__aside > .block--thread-reply ~ .block--thread-outline {
+  position: static;
+}
+
 /* nav-boards and nav-links. */
 .block-nav__post {
   margin-block-end: 10px;
@@ -445,4 +461,128 @@
   .site-frame__main > .page-hero > .page-hero__inner {
     padding-inline: 14px;
   }
+}
+
+/* The side navigation (docs/skins.md, "Side navigation"): its blocks stand on the page ground without cards. The
+   board tree (the nav-boards block) reads as rows under its heading, each board with its glyph in the board's color,
+   or a dot where it has none (docs/skins.md, "Board colors and glyphs"). Where the nav-site block stands in the same
+   column, its new-thread entry and its forum directory entry stand in for the tree's own button and for its link to
+   the directory. */
+.side-nav > .panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.side-nav .block-nav__post {
+  display: flex;
+}
+
+.side-nav:has(.block-site__link--compose) .block-nav__post {
+  display: none;
+}
+
+.block-nav__title {
+  margin: 0;
+  margin-block-end: 6px;
+  padding-inline: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.side-nav .block-boards__tree,
+.side-nav .block-boards__children {
+  gap: 2px;
+}
+
+.side-nav .block-boards__tree a,
+.block-nav__all {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 34px;
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.side-nav .block-boards__tree a {
+  gap: 8px;
+}
+
+.side-nav .block-boards__children a,
+.block-nav__all {
+  min-block-size: 30px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.side-nav .block-boards__tree a:hover,
+.block-nav__all:hover {
+  background: var(--panel-hover);
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.side-nav .block-boards__tree a[aria-current],
+.block-nav__all[aria-current] {
+  background: var(--accent-soft);
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.side-nav .block-boards__tree a:focus-visible,
+.block-nav__all:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.side-nav .block-boards__glyph {
+  color: var(--board-color, var(--text-muted));
+}
+
+.side-nav .block-boards__name:not(:has(.block-boards__glyph))::before {
+  content: "";
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  background: var(--board-color, var(--text-subtle));
+  mask-image: radial-gradient(circle, currentColor 28%, transparent 32%);
+}
+
+.side-nav:has(.block-site__link[data-directory-link]) .block-nav__all {
+  display: none;
+}
+
+/* The header's navigation entries in the side column (the nav-links block): a quieter list after the boards. */
+.side-nav .block-nav__links a {
+  display: flex;
+  align-items: center;
+  min-block-size: 30px;
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.side-nav .block-nav__links a:hover {
+  background: var(--panel-hover);
+  color: var(--text-strong);
+}
+
+.side-nav .block-nav__links a[aria-current] {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.side-nav .block-nav__links a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }

@@ -341,7 +341,7 @@ html[data-history-revalidating] body {
   margin: 0;
   margin-inline-start: auto;
   border: 1px solid var(--input-border);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--input-bg);
 }
 
@@ -358,7 +358,7 @@ html[data-history-revalidating] body {
   padding-block: 0;
   padding-inline: 12px 0;
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   outline: none;
   background: none;
   color: var(--input-text);
@@ -388,7 +388,7 @@ html[data-history-revalidating] body {
   margin-inline-end: 1px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -436,7 +436,7 @@ html[data-history-revalidating] body {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -579,7 +579,7 @@ html[data-phone-header="title"] .masthead__inner > .masthead__find {
   padding-block: 0;
   padding-inline: 10px;
   border: 1px solid var(--secondary-border);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--secondary-bg);
   color: var(--secondary-text);
   font-size: 14px;

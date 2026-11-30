@@ -1,11 +1,11 @@
 {#- The nav-boards block (docs/skins.md, "Core blocks"): the board tree with the new-thread button, which carries the board it starts a thread in as data-board; the board of the page (or of its thread) is aria-current.
-    The link to all threads, the heading and the link to the forum directory are optional, hidden unless a skin shows them (docs/skins.md, "Optional elements"); the heading names the navigation either way.
+    A heading stands over the tree and a link to the forum directory after it; the link to all threads before them is optional, hidden unless a skin shows it (docs/skins.md, "Optional elements").
     data-folded, and the tree and the directory link hidden: the reader folded the section under the side-sections module (docs/skins.md, "Behavior modules"). #}
 <nav class="panel{% if block.keep %} panel--keep{% endif %} block-nav{{ block.hooks() }}"{{ block.attribute()|safe }} aria-labelledby="block-{{ block.id }}-title"{% if p.section_folded(block.id) %} data-folded{% endif %}>
   <a class="button block-nav__post" data-compose-entry href="{{ crate::site::href(p.post_href()) }}" hx-boost="false"{% if let Some(fid) = p.post_board_fid() %} data-board="{{ fid }}"{% endif %}>{{ p.t.frame_new_thread() }}</a>
   {%- include "partials/board_glyphs.html" %}
   <a class="block-nav__home" href="{{ crate::site::base() }}/" data-optional{% if p.is_home_list() %} aria-current="page"{% endif %}>{{ p.t.frame_all_threads() }}</a>
-  <h2 class="block-nav__title" id="block-{{ block.id }}-title" data-optional>{{ p.t.frame_menu_forums() }}</h2>
+  <h2 class="block-nav__title" id="block-{{ block.id }}-title">{{ p.t.frame_menu_forums() }}</h2>
   <ul class="block-boards__tree" id="block-{{ block.id }}-tree"{% if p.section_folded(block.id) %} hidden{% endif %}>
     {%- for board in data.items %}
     <li data-board="{{ board.fid }}"><a class="block-boards__name" href="{{ crate::site::prefixed(board.href) }}"{% if p.is_current_board(board.fid) %} aria-current="page"{% endif %}>{% if let Some(glyph) = board.glyph %}<svg class="block-boards__glyph" aria-hidden="true" focusable="false"><use href="#board-glyph-{{ glyph }}"></use></svg>{% endif %}{{ board.name }}</a>
@@ -19,5 +19,5 @@
     </li>
     {%- endfor %}
   </ul>
-  <a class="block-nav__all" href="{{ crate::site::href(p.directory.href) }}" data-optional{% if p.directory.active %} aria-current="page"{% endif %}{% if p.section_folded(block.id) %} hidden{% endif %}>{{ p.directory.label }}</a>
+  <a class="block-nav__all" href="{{ crate::site::href(p.directory.href) }}"{% if p.directory.active %} aria-current="page"{% endif %}{% if p.section_folded(block.id) %} hidden{% endif %}>{{ p.directory.label }}</a>
 </nav>

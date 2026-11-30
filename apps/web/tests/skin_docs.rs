@@ -147,8 +147,8 @@ fn optional_in_docs() -> Vec<Element> {
 fn every_optional_element_is_documented_and_every_documented_one_exists() {
     let written = optional_in_templates();
     let documented = optional_in_docs();
-    assert!(written.len() > 40, "{written:?}");
-    assert!(documented.len() > 40, "{documented:?}");
+    assert!(written.len() > 25, "{written:?}");
+    assert!(documented.len() > 25, "{documented:?}");
     let undocumented: Vec<String> = written
         .iter()
         .filter(|element| !documented.iter().any(|named| element.named_by(named)))

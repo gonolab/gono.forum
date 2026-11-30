@@ -270,6 +270,10 @@ fn link(href: &str, current: bool) -> String {
 #[tokio::test]
 async fn header_navigation_follows_the_family_and_breadcrumbs_match_structured_data() {
     let f = TestFixture::migrated().await.unwrap();
+    // The header carries the board navigation under the top navigation; the default skin has it in its side column.
+    gono_forum_web::test_support::use_top_navigation(&f.db)
+        .await
+        .unwrap();
     let (showcase, ai, hosting) = family(&f).await;
     let site = runtime::read(&f.db).await.unwrap().site.name;
     let tid = ContentWriter::new(f.db.clone(), WriteConfig::default())
@@ -492,6 +496,9 @@ async fn header_navigation_follows_the_family_and_breadcrumbs_match_structured_d
 #[tokio::test]
 async fn posting_page_guidance_and_cached_forum_list() {
     let f = TestFixture::migrated().await.unwrap();
+    gono_forum_web::test_support::use_top_navigation(&f.db)
+        .await
+        .unwrap();
     let (showcase, ai, hosting) = family(&f).await;
     execute(
         &f.db,

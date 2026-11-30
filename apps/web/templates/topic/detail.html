@@ -13,9 +13,9 @@
     <article class="thread" data-board="{{ thread.fid }}" aria-labelledby="thread-title">
       <header class="thread-head">
         <p class="thread-head__tags">
-          {#- Optional board badge: the thread's board, the breadcrumb's last item, as a link; hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
+          {#- The board badge: the thread's board, the breadcrumb's last item, as a link (docs/skins.md, "Thread pages"). #}
           {%- if let Some(board) = breadcrumb.last() %}
-          <span class="thread-head__board" data-optional><a class="board-chip" href="{{ crate::site::href(board.1) }}">{{ board.0 }}</a></span>
+          <span class="thread-head__board"><a class="board-chip" href="{{ crate::site::href(board.1) }}">{{ board.0 }}</a></span>
           {%- endif %}
           {%- if thread.pinned %}
           <span class="tag tag--pinned">{{ p.t.common_pinned() }}</span>
@@ -92,8 +92,8 @@
             {%- if can_quote_opening %}
             <a class="floor__action floor__action--quote" href="{{ crate::site::href(opening_quote_href) }}" hx-boost="false">{% include "partials/quote_icon.html" %}<span class="floor__action-label">{{ p.t.topic_quote() }}</span></a>
             {%- endif %}
-            {#- Optional, hidden unless a skin shows it (docs/skins.md, "Optional elements"): a reply to the thread from its opening post, the reply box as the head's shortcut opens it. #}
-            <a class="floor__action floor__action--reply" href="#reply-editor" data-optional>{% include "partials/reply_icon.html" %}<span class="floor__action-label">{{ p.t.topic_reply() }}</span></a>
+            {#- A reply to the thread from its opening post, as the floors have it: it leads to the reply box (docs/skins.md, "Thread pages"). #}
+            <a class="floor__action floor__action--reply" href="#reply-editor">{% include "partials/reply_icon.html" %}<span class="floor__action-label">{{ p.t.topic_reply() }}</span></a>
             {%- let controls = opening_controls %}
             {% include "partials/content_controls.html" %}
           </div>
@@ -162,8 +162,8 @@
                 <a href="{{ crate::site::href(row.parent_href) }}">{{ row.parent_label }}</a>
                 <a href="{{ crate::site::href(row.root_href) }}">{{ p.t.topic_root_floor(row.root_position) }}</a>
                 {%- if let Some(avatar) = row.parent_avatar %}
-                {#- Optional, hidden unless a skin shows them (docs/skins.md, "Optional elements"): the avatar of the author answered and the start of what they wrote. #}
-                <span class="floor__context-avatar" data-optional>{% include "partials/avatar.html" %}</span>
+                {#- The avatar of the author answered (docs/skins.md, "Thread pages") and, optional and hidden unless a skin shows it, the start of what they wrote (docs/skins.md, "Optional elements"). #}
+                <span class="floor__context-avatar">{% include "partials/avatar.html" %}</span>
                 <span class="floor__context-excerpt" data-optional>{{ row.post.parent_excerpt }}</span>
                 {%- endif %}
               </p>
@@ -197,8 +197,8 @@
                 {% include "partials/content_controls.html" %}
               </div>
               {%- if !row.replies_href.is_empty() %}
-              {#- Optional in the flat view, hidden unless a skin shows it (docs/skins.md, "Optional elements"): a link to this floor's replies in the nested view, which the inline-replies module opens here. #}
-              <a class="floor__replies" href="{{ crate::site::href(row.replies_href) }}" data-optional>{{ p.t.topic_show_replies() }}</a>
+              {#- In the flat view: a link to this floor's replies in the nested view, which the inline-replies module opens here (docs/skins.md, "Thread pages"). #}
+              <a class="floor__replies" href="{{ crate::site::href(row.replies_href) }}">{{ p.t.topic_show_replies() }}</a>
               {%- endif %}
               {%- if !row.children.is_empty() %}
               <ol class="sub-replies" aria-label="{{ p.t.topic_sub_replies(row.post.position) }}">
@@ -236,7 +236,7 @@
                       <svg class="meta-glyph meta-glyph--mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4v7a4 4 0 0 0 4 4h9"/><path d="m15 11 4 4-4 4"/></svg>
                       <a href="{{ crate::site::href(child.parent_href) }}">{{ child.parent_label }}</a>
                       {%- if let Some(avatar) = child.parent_avatar %}
-                      <span class="floor__context-avatar" data-optional>{% include "partials/avatar.html" %}</span>
+                      <span class="floor__context-avatar">{% include "partials/avatar.html" %}</span>
                       <span class="floor__context-excerpt" data-optional>{{ child.post.parent_excerpt }}</span>
                       {%- endif %}
                     </p>

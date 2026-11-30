@@ -17,7 +17,7 @@ common-hot-empty =
     }
 common-latest-threads = Latest threads
 common-pinned = Pinned
-# Screen reader text of the lock icon on a locked thread in a list; the icon is hidden unless a skin shows it.
+# Screen reader text of the lock icon on a locked thread in a list.
 common-locked = Locked
 # Between the items of an inline list of names.
 common-list-separator = {", "}

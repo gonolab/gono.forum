@@ -20,6 +20,20 @@ Atrium took three rounds, Harbor two, Ledger five. Together they added 14 frame 
 turns on 24 of them) and about 45 kinds of optional elements. Most of the work went into the first two commits of each
 round: a skin can only show what the core writes, so nearly every visual idea started as a core change.
 
+Afterwards, what two or more of the three had chosen alike became the core's own default ([skins.md](skins.md), "What
+the built-in skins share"): the `default` skin's frame, layout and modules, thirteen of the optional elements (now
+ordinary parts of list rows and thread pages), the flat surfaces, small corners and the colors they shared. Each
+skin's stylesheet and palettes lost what the core now writes (about 340 declarations and 276 palette values in all)
+and gained rules for what it does otherwise (about 180 declarations), such as hiding an element the other two show.
+
+Moving a declaration into the core is not always safe, because whatever the skin still writes beats every core rule
+([skins.md](skins.md), "Cascade layers"): a core rule for a state (`:hover`, `:focus-within`, `[aria-current]`,
+`.is-unread`) loses to a skin's base rule for the same property, and so does a core rule for a variant
+(`.button--small` under a skin's `.button`) or for a narrow screen. Harbor's search field lost its focus border that
+way until its own `:focus-within` rule came back, and Ledger relied on the core's unread dot for rows whose count is
+not known. A comparison of pages at rest shows neither; the browser checks (`npm run test:checks`) show the first,
+and only reading the skin's rules for a hook shows the second.
+
 ## Problems and what was done
 
 ### The checker refuses rules a skin needs
@@ -109,7 +123,8 @@ per visual idea.
 `data-optional` that the "Optional elements" section does not name, or one it names that no template writes, fails
 the test, with neither a database nor Redis. The section is one heading per element, so it reads as an index.
 
-**Next time.** Look for an existing element first: the "Optional elements" section names about 45. Where the new
+**Next time.** Look for an existing element first: the "Optional elements" section names about 30, and "List rows"
+and "Thread pages" what every skin already shows. Where the new
 element stands in for something the page already says, the skin must hide that, or screen readers read it twice.
 
 ### Behavior modules live in the core
@@ -242,8 +257,9 @@ narrows the browser checks to some looks, `--no-browser` leaves them out.
 Before:
 
 - [ ] Name the reference forum and theme, and keep its pages open beside the development site.
-- [ ] Read [skins.md](skins.md) from "Frame" to "Optional elements", and the "What … leaves out" lists of the other
-      skins: much of what the reference shows already has a hook.
+- [ ] Read [skins.md](skins.md) from "Frame" to "Optional elements", "What the built-in skins share" and the "What …
+      leaves out" lists of the other skins: much of what the reference shows already has a hook, and what the skins
+      share is already the default look, so a skin writes only what it does otherwise.
 - [ ] Copy the closest built-in skin's `skin.toml` as a start: frame options, `[layout]` places (the asides of the
       member lists and the member center included), modules and their options.
 - [ ] Add `skin-builtin-<id>-name` and `-description` to `locales/{en,zh-CN}/skin.ftl`, and build once so the new id is
@@ -256,6 +272,8 @@ Each round:
       (**Visitor link**).
 - [ ] For each difference, in this order: palette token or design variable (`--font-figures`), `skin.css`, an existing
       optional element, frame option or place, an existing module or one of its options; only then a core change.
+      Where the reference leaves out something the default look shows (a row's poster avatars, a post's action
+      icons), hide it in `skin.css`.
 - [ ] Core changes: the template, both locales, [skins.md](skins.md), `tests/skin_hooks_http.rs` (optional elements;
       `tests/skin_docs.rs` checks that each is documented) or `tests/skin_frame_http.rs` (frame options), and
       `RENDERED_BODIES` or the default layout recordings where they apply.

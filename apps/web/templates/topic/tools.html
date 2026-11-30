@@ -1,8 +1,8 @@
 {#- The thread's tools: the reply shortcut, following and moving it. In the thread head (div.thread-stats__tools), or
     after the floors (div.thread-actions) under a skin with frame.thread_actions_foot (docs/skins.md, "Frame"); the share
     module adds its button to either (div.thread-tools). #}
-{#- Optional shortcut to the reply box, hidden unless a skin shows it; it adds a link and stands in for nothing (docs/skins.md, "Optional elements"). #}
-<a class="button button--small thread-head__reply" href="#reply-editor" data-optional>{{ p.t.topic_reply() }}</a>
+{#- A shortcut to the reply box, which the core shows from 760px down, where the aside with its Reply button folds away (docs/skins.md, "Thread pages"). #}
+<a class="button button--small thread-head__reply" href="#reply-editor">{{ p.t.topic_reply() }}</a>
 {%- let control = follow %}
 {% include "social/control.html" %}
 {%- if opening_controls.can_edit_manage %}

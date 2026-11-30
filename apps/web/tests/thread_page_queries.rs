@@ -292,7 +292,8 @@ async fn counters_follow_marks_and_the_thread_page_reads_them_in_simple_queries(
         );
     }
     // A member who has not tipped yet is offered a tip once the thread page has also checked that the author has no
-    // account deletion or content erasure pending: one more statement, within the same budget.
+    // account deletion or content erasure pending: one more statement. The timeline block of the default skin's
+    // thread aside reads as the member, so it reads the member's block list: one more again.
     let session = http_auth::login(&identity, &db, 9103).await.session_token;
     statements(&app, &path, Some(&session)).await;
     let sql = statements(&app, &path, Some(&session)).await;
@@ -305,7 +306,7 @@ async fn counters_follow_marks_and_the_thread_page_reads_them_in_simple_queries(
         "{listed}"
     );
     assert!(
-        sql.len() <= 12,
+        sql.len() <= 13,
         "member who may tip: number of thread page queries\n{listed}"
     );
     services.cleanup().await.unwrap();

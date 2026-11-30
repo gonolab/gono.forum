@@ -620,4 +620,5 @@ range of `gonof_outbox_claim` on type, status and due time, and nothing sorts ou
 - `tests/thread_page_queries.rs` checks the counters against the detail rows and that, in the usual state, the thread
   page sends no `UNION`, subquery or `EXISTS`, no counting over likes, favorites, downvotes or tips, no activity or
   moderator table query for an ordinary thread, one reader-state statement for a member, and at most 12 statements
-  for a member (one who may still tip included) and 8 for an anonymous visitor.
+  for a member (13 for one who may still tip: the default skin's timeline block reads as the member, so it adds the
+  member's block list) and 8 for an anonymous visitor.

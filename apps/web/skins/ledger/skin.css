@@ -990,7 +990,7 @@ html:not([data-composer-dock="open"]) .reply-box,
     "excerpt excerpt excerpt excerpt excerpt posters replies views time";
 }
 
-.rows--topics .row-opening-excerpt[data-optional] {
+.rows--topics .row-opening-excerpt {
   display: -webkit-box;
   grid-area: excerpt;
   margin-block-start: 2px;
@@ -1678,7 +1678,7 @@ html[data-composer-dock="open"] [data-composer-box] {
   display: none;
 }
 
-.floor__context-avatar[data-optional] {
+.floor__context-avatar {
   display: inline-flex;
   order: 1;
   inline-size: 20px;

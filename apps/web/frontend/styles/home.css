@@ -115,6 +115,15 @@
 /* Forum head (also the search heading)                                */
 /* ------------------------------------------------------------------ */
 
+/* A board's head opens the column as part of the page, without a card. */
+.panel.board-head {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
 /* Tighter than the usual panel rhythm: the head reads as one block. */
 .panel.board-head > * + * {
   margin-block-start: 10px;
@@ -135,8 +144,8 @@
   object-fit: cover;
 }
 
-/* The optional glyph of a board without an uploaded icon and the optional counts (docs/skins.md, "Optional
-   elements"): site.css hides both until a skin shows them. */
+/* The glyph of a board without an uploaded icon, in the board's color (docs/skins.md, "Board colors and glyphs"),
+   and the optional counts (docs/skins.md, "Optional elements"), which site.css hides until a skin shows them. */
 .board-head__glyph {
   flex: none;
   color: var(--board-color, var(--accent));
@@ -253,20 +262,16 @@
 /* List pane                                                           */
 /* ------------------------------------------------------------------ */
 
-/* White main-column panel around tabs, the toolbar and the lists; rows and the toolbar bring their own inline padding. */
+/* The main column's group of tabs, the toolbar and the lists. It sits on the page ground without a card, so its
+   tabs, toolbar and rows start at the column's edge. */
 .pane {
   box-sizing: border-box;
   min-inline-size: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--panel);
-  box-shadow: var(--shadow-base);
 }
 
 /* Search scope and child board tabs line up with the toolbar below them. */
 .pane > .tabs {
-  padding-inline: 16px;
+  padding-inline: 0;
 }
 
 /* Cross-board pins and the topic list are two lists in one pane. */
@@ -282,18 +287,22 @@
 /* Board directory (home pages that open with it)                      */
 /* ------------------------------------------------------------------ */
 
-/* docs/skins.md, "Board directory home": one row per top-level board, the board (with its icon or glyph when it has
-   one) on the start side, its counts and its latest thread on the end side. The glyph and the latest thread's rule
-   take the board's color when it has one. */
+/* docs/skins.md, "Board directory home": one row per top-level board on the page ground, the board (with its icon,
+   or its glyph on a square in the board's color) on the start side, its counts and its latest thread on the end
+   side. The latest thread's rule takes the board's color when it has one. */
 .board-dir {
   margin-block-end: 16px;
   padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .board-dir__title {
   margin: 0;
   padding-block: 12px;
-  padding-inline: 16px;
+  padding-inline: 0;
   border-block-end: 1px solid var(--line);
   color: var(--text-strong);
   font-size: 15px;
@@ -312,7 +321,7 @@
   gap: 16px;
   align-items: center;
   padding-block: 14px;
-  padding-inline: 16px;
+  padding-inline: 0;
   border-block-end: 1px solid var(--line-soft);
 }
 
@@ -333,7 +342,9 @@
   place-items: center;
   inline-size: 36px;
   block-size: 36px;
-  color: var(--board-color, var(--accent));
+  color: var(--board-on-color, var(--text-muted));
+  border-radius: var(--r-sm);
+  background: var(--board-color, var(--panel-hover));
 }
 
 .board-dir__icon img {
@@ -355,7 +366,7 @@
 .board-dir__name {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -476,12 +487,13 @@
     display: none;
   }
 
-  .board-head__title {
-    font-size: 19px;
+  /* Beside side navigation the drawer lists the boards, so the strip is left out. */
+  html[data-nav="side"] .board-strip {
+    display: none;
   }
 
-  .pane > .tabs {
-    padding-inline: 12px;
+  .board-head__title {
+    font-size: 19px;
   }
 }
 
@@ -502,7 +514,6 @@
   .board-dir__item {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
-    padding-inline: 14px;
   }
 
   .board-dir__counts {

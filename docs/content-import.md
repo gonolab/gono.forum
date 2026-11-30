@@ -73,8 +73,8 @@ below are errors, so a misspelt name is caught.
 | `glyph` | optional | One of the 32 built-in glyph names (`chat`, `question`, `code`, …). |
 
 `color` and `glyph` are the board's color and icon (see [skins.md](skins.md), "Board colors and glyphs"), checked as
-the board form checks them; the default look does not show them, skins that use them do. The sample's boards have
-both.
+the board form checks them; the default look and the other built-in skins draw them in the board's badges, the board
+tree and the board head. The sample's boards have both.
 
 The list order is the display order. A parent board can hold threads of its own and also lists its children's. A site
 has at most 400 top-level boards, the same limit the admin area keeps when a board is created or a child board is

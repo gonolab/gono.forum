@@ -128,11 +128,11 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         "{side}"
     );
     assert!(
-        side.contains("<h2 class=\"block-nav__title\" id=\"block-side-boards-title\" data-optional>Forums</h2>"),
+        side.contains("<h2 class=\"block-nav__title\" id=\"block-side-boards-title\">Forums</h2>"),
         "{side}"
     );
     assert!(
-        side.contains("<a class=\"block-nav__all\" href=\"/forums\" data-optional>All forums</a>"),
+        side.contains("<a class=\"block-nav__all\" href=\"/forums\">All forums</a>"),
         "{side}"
     );
     assert_eq!(side.matches("href=\"/showcase\"").count(), 1, "{side}");
@@ -444,7 +444,7 @@ async fn ledger_opens_the_side_sections_the_reader_folded() {
         "{side}"
     );
     assert!(
-        side.contains("<a class=\"block-nav__all\" href=\"/forums\" data-optional hidden>"),
+        side.contains("<a class=\"block-nav__all\" href=\"/forums\" hidden>"),
         "{side}"
     );
     // The site's destinations have no heading to fold by.
@@ -513,7 +513,7 @@ async fn ledger_ends_threads_and_the_side_column_as_discourse_does() {
     );
     assert!(!foot_summary.contains(" id=\""), "{foot_summary}");
     assert!(plain.body.contains(
-        "<a class=\"floor__action floor__action--reply\" href=\"#reply-editor\" data-optional>"
+        "<a class=\"floor__action floor__action--reply\" href=\"#reply-editor\">"
     ));
     assert!(
         plain
@@ -735,7 +735,7 @@ async fn ledger_marks_pinned_titles_leads_back_and_lists_a_members_own_places() 
     assert_eq!(plain.status, StatusCode::OK);
     let head = part(&plain.body, "<header class=\"thread-head\">", "</header>");
     assert!(
-        head.contains("<span class=\"thread-head__icons\" data-optional><span class=\"row-icon row-icon--pinned\" data-optional>"),
+        head.contains("<span class=\"thread-head__icons\" data-optional><span class=\"row-icon row-icon--pinned\">"),
         "{head}"
     );
     assert!(

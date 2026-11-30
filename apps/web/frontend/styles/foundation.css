@@ -1,7 +1,7 @@
 :root {
   --r-xs: 4px;
-  --r-sm: 6px;
-  --r-input: 8px;
+  --r-sm: 4px;
+  --r-input: 4px;
   --r: 12px;
   --r-pill: 9999px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

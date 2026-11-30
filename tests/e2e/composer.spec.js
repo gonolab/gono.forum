@@ -62,7 +62,8 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       });
 
       test('closing an untouched tab keeps the draft another tab saved', async ({ page, context }) => {
-        const thread = `${instance.origin}/thread-104`;
+        // Opened at the reply box, which a skin with the docked-composer module (the default has it) then opens.
+        const thread = `${instance.origin}/thread-104#reply-editor`;
         const body = (tab) => tab.locator('#reply-editor textarea[name="body"]');
         await page.goto(thread);
         await ready(page);
@@ -203,7 +204,8 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       test('a reply that succeeds after an error goes back to the whole thread page', async ({ page }) => {
         const thread = `${instance.origin}/thread-105`;
         const title = page.locator('#thread-title');
-        await page.goto(thread);
+        // Opened at the reply box, which a skin with the docked-composer module (the default has it) then opens.
+        await page.goto(`${thread}#reply-editor`);
         await ready(page);
         const heading = await title.textContent();
         const body = page.locator('textarea[name="body"]');

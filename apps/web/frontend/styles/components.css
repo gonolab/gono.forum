@@ -341,7 +341,7 @@ select.control:dir(rtl) {
   padding-block: 0;
   padding-inline: 16px;
   border: 1px solid var(--primary-border);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--primary-bg);
   color: var(--primary-text);
   font: inherit;
@@ -464,7 +464,7 @@ select.control:dir(rtl) {
   padding-block: 2px;
   padding-inline: 6px;
   border: 0;
-  border-radius: var(--r-xs);
+  border-radius: var(--r-sm);
   background: none;
   color: var(--text-muted);
   font: inherit;
@@ -515,7 +515,11 @@ select.control:dir(rtl) {
 
 .panel--aside {
   padding-block: 14px;
-  padding-inline: 16px;
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .panel--aside .panel__title {
@@ -687,21 +691,25 @@ select.control:dir(rtl) {
   border-radius: var(--r-xs);
 }
 
-/* Log-in tabs: equal columns across the top of the panel. */
+/* Log-in tabs: the card's centered title, the current one strong and the other quieter, without the tabs' rule. */
 .tabs--auth {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 0;
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  box-shadow: none;
 }
 
 .tabs--auth .tabs__item {
-  justify-content: center;
-  min-block-size: 48px;
-  padding-inline: 8px;
-  font-size: 15px;
-  text-align: center;
-  white-space: normal;
+  min-block-size: 0;
+  padding-inline: 0;
+  font-size: 20px;
+  border: 0;
+  color: var(--text-subtle);
+  font-weight: 500;
+}
+
+.tabs--auth .tabs__item[aria-current] {
+  color: var(--text-strong);
 }
 
 /* Segmented switch (reply view and similar two- or three-way choices). */
@@ -710,7 +718,7 @@ select.control:dir(rtl) {
   flex-wrap: nowrap;
   gap: 2px;
   padding: 2px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--panel-alt);
   box-shadow: none;
 }
@@ -719,7 +727,7 @@ select.control:dir(rtl) {
   min-block-size: 28px;
   padding-inline: 12px;
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   font-size: 13px;
 }
 
@@ -730,7 +738,7 @@ select.control:dir(rtl) {
 
 .tabs--switch .tabs__item:focus-visible {
   outline-offset: 1px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
 }
 
 /* List toolbar: filters on the start side, a compose button or a count on the end side. */
@@ -739,8 +747,7 @@ select.control:dir(rtl) {
   align-items: stretch;
   gap: 12px;
   min-inline-size: 0;
-  padding-inline: 16px;
-  box-shadow: inset 0 -1px 0 var(--line);
+  padding-inline: 0;
 }
 
 .list-toolbar > .tabs {
@@ -777,6 +784,23 @@ select.control:dir(rtl) {
   flex: none;
   flex-wrap: nowrap;
   box-shadow: none;
+}
+
+/* The toolbar's sort and category tabs read as buttons, the current one filled, rather than as tabs over a rule. */
+.list-toolbar .tabs__item {
+  min-block-size: 34px;
+  border-block-end: 0;
+  border-radius: var(--r-sm);
+  color: var(--text);
+}
+
+.list-toolbar .tabs__item:hover {
+  background: var(--panel-alt);
+}
+
+.list-toolbar .tabs__item[aria-current] {
+  background: var(--panel-hover);
+  color: var(--text-strong);
 }
 
 .list-toolbar__filters > .tabs + .tabs::before {
@@ -907,7 +931,7 @@ select.control:dir(rtl) {
   display: contents;
 }
 
-/* Optional pin and lock icons (partials/pinned_icon.html, locked_icon.html), hidden unless a skin shows them. */
+/* The pin and lock icons of a pinned or locked thread (partials/pinned_icon.html, locked_icon.html). */
 .row-icon {
   display: inline-flex;
   align-self: center;
@@ -931,17 +955,39 @@ a.row-title:hover {
   font-weight: 600;
 }
 
+/* Topic rows (docs/skins.md, "List rows"): plain rows on the page ground, the title in the strong text color. */
+.rows--topics > .rows__item:hover,
+.rows--topics > .rows__item--pinned,
+.rows--topics > .rows__item--pinned:hover {
+  background: none;
+}
+
+.rows--topics .row-title {
+  color: var(--text-strong);
+  font-weight: 400;
+}
+
 /* Unread threads (docs/skins.md, "Unread"): site.js marks a topic row is-unread from what this browser read, and the
-   default look puts a dot before its title. The dot is drawn with a border, so forced colors keep it. */
-.rows--topics .rows__item.is-unread .row-title::before {
-  content: "";
-  display: inline-block;
-  inline-size: 0;
-  block-size: 0;
-  margin-inline-end: 6px;
-  border: 4px solid var(--accent);
-  border-radius: 50%;
-  vertical-align: 0.12em;
+   default look sets its title heavier. */
+.rows--topics .rows__item.is-unread .row-title {
+  font-weight: 600;
+}
+
+/* The row's avatar shows the author, so the name in the meta line is for screen readers; the board badge at the end
+   of the row (.row-end) names the board, so the meta line's own board is left out; the pin icon says "pinned", so the
+   tag is left out. A skin may show any of them again. */
+.rows--topics .row-meta__author {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rows--topics .row-meta__board,
+.rows--topics .row-labels > .tag--pinned {
+  display: none;
 }
 
 /* The words site.js writes after an unread title ("3 new replies", "Unread"): hidden on screen like sr-only and read
@@ -975,8 +1021,8 @@ a.row-title:hover {
   line-clamp: 2;
 }
 
-/* The optional excerpts of a topic row (docs/skins.md, "Optional elements"): the last reply's, and a pinned thread's
-   opening post's; plain text, two lines at most. site.css hides them until a skin shows them. */
+/* The excerpts of a topic row: a pinned thread's opening post's (docs/skins.md, "List rows"), and the last reply's,
+   which is optional and hidden until a skin shows it ("Optional elements"); plain text, two lines at most. */
 .row-last-excerpt,
 .row-opening-excerpt {
   display: -webkit-box;
@@ -989,6 +1035,10 @@ a.row-title:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+.row-opening-excerpt {
+  margin-block-start: 2px;
 }
 
 /* The optional latest thread of a board in the forum directory (docs/skins.md, "Optional elements"): its title and
@@ -1101,6 +1151,31 @@ a.row-title:hover {
   object-fit: cover;
 }
 
+/* The poster avatars of a topic row (docs/skins.md, "List rows"): the recent posters as small avatars before the
+   board badge, the latest last. The row's own avatar shows the author, so the author's copy here is left out. */
+.row-posters {
+  flex: none;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 2px;
+}
+
+.row-poster {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.row-poster > .avatar {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.row-poster--author {
+  display: none;
+}
+
 /* Trailing information: a board chip, a score, a time. */
 .row-end {
   flex: none;
@@ -1144,6 +1219,7 @@ a.row-title:hover {
   white-space: nowrap;
 }
 
+/* A board as a chip: a quiet grey label. */
 .board-chip {
   display: inline-flex;
   align-items: center;
@@ -1152,7 +1228,7 @@ a.row-title:hover {
   block-size: 22px;
   padding-inline: 8px;
   overflow: hidden;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--panel-alt);
   color: var(--text-muted);
   font-size: 12px;
@@ -1164,6 +1240,39 @@ a.row-title:hover {
 .board-chip:hover {
   background: var(--panel-hover);
   color: var(--text);
+}
+
+/* The board badge of a topic row and of the thread head (docs/skins.md, "List rows", "Thread pages"): filled with the
+   board's color, its glyph (a dot for a board without one) before its name (docs/skins.md, "Board colors and
+   glyphs"); grey where the board has no color. */
+:is(.rows--topics, .thread-head__board) .board-chip {
+  gap: 4px;
+  padding-inline: 6px 8px;
+  background: var(--board-color, var(--tag-news-text));
+  color: var(--board-on-color, var(--bg));
+  font-weight: 600;
+}
+
+:is(.rows--topics, .thread-head__board) .board-chip::before {
+  content: "";
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  background: currentColor;
+  mask-image: var(--board-glyph, radial-gradient(circle, currentColor 28%, transparent 32%));
+  mask-size: 100% 100%;
+}
+
+:is(.rows--topics, .thread-head__board) .board-chip:hover {
+  background: var(--board-color, var(--tag-news-text));
+  color: var(--board-on-color, var(--bg));
+  text-decoration: underline;
+}
+
+/* On a board's own page the badge would name the page's board on every row: only the rows that name a board of
+   their own (a child board's threads) keep it. */
+.site-main:has(.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-end {
+  display: none;
 }
 
 .meta-glyph {
@@ -1347,6 +1456,16 @@ a.row-title:hover {
 .layout--sticky > .layout__aside {
   position: sticky;
   inset-block-start: calc(var(--sticky-top) + 15px);
+}
+
+/* An aside without blocks (a layout that empties its place) gives its column to the main column (docs/skins.md,
+   "Places and blocks"). */
+.layout:has(> .layout__aside):not(:has(> .layout__aside > *)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout__aside:not(:has(> *)) {
+  display: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1785,11 +1904,6 @@ a.person__name:hover {
 }
 
 /* The log-in tabs form the top edge of the panel. */
-.panel--auth > .tabs--auth {
-  margin-block-start: -24px;
-  margin-inline: -24px;
-}
-
 .panel--auth > .tabs--auth + * {
   margin-block-start: 20px;
 }
@@ -1812,6 +1926,11 @@ a.person__name:hover {
   .layout {
     grid-template-columns: minmax(0, 1fr) 220px;
     gap: 16px;
+  }
+
+  /* The poster avatars need the room of a wide main column. */
+  .row-posters {
+    display: none;
   }
 
   .layout__aside,
@@ -1847,13 +1966,12 @@ a.person__name:hover {
     padding: 14px;
   }
 
-  .panel--auth {
-    padding: 16px;
+  .panel--aside {
+    padding-inline: 0;
   }
 
-  .panel--auth > .tabs--auth {
-    margin-block-start: -16px;
-    margin-inline: -16px;
+  .panel--auth {
+    padding: 16px;
   }
 
   .panel--auth > .tabs--auth + * {
@@ -1874,7 +1992,6 @@ a.person__name:hover {
 
   .list-toolbar {
     gap: 8px;
-    padding-inline: 12px;
   }
 }
 
@@ -1901,6 +2018,20 @@ a.person__name:hover {
   .row-avatar ~ .row-actions {
     padding-inline-start: calc(40px + 10px);
   }
+
+  /* Phones: a topic row leaves out its views, and its board badge goes under its text, in line with it. */
+  .rows--topics .row-meta__views {
+    display: none;
+  }
+
+  .rows--topics > .rows__item {
+    flex-wrap: wrap;
+  }
+
+  .rows--topics > .rows__item > .row-end {
+    flex: 0 0 calc(100% - 52px);
+    margin-inline-start: 52px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1921,12 +2052,16 @@ a.person__name:hover {
     font-size: 16px;
   }
 
+  .row-headline {
+    font-size: 14.5px;
+  }
+
   .board-chip {
     display: none;
   }
 
-  .row-headline {
-    font-size: 14.5px;
+  :is(.rows--topics, .thread-head__board) .board-chip {
+    display: inline-flex;
   }
 }
 
@@ -1960,7 +2095,7 @@ a.person__name:hover {
   border-radius: var(--r-sm);
   background: var(--panel);
   color: var(--text);
-  font-family: var(--font-figures);
+  font-family: inherit;
   font-size: 14px;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;

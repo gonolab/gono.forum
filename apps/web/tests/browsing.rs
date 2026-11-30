@@ -332,6 +332,10 @@ fn forum_nav(body: &str) -> String {
 #[tokio::test]
 async fn invalid_stored_navigation_falls_back_to_forum_links() {
     let (app, services) = app().await;
+    // The header carries the forum navigation under the top navigation; the default skin has it in its side column.
+    gono_forum_web::test_support::use_top_navigation(&services.db)
+        .await
+        .unwrap();
     let (_, _, before) = support::fetch(&app, "/", false).await;
     let default_nav = forum_nav(&before);
     for slug in ["daily", "showcase", "ai", "hosting", "releases", "meta"] {

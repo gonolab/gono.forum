@@ -209,7 +209,7 @@ fn assert_list_row_hooks(row: &str) {
         "<time class=\"row-meta__started\" datetime=\"",
         "<span class=\"row-meta__likes\" aria-label=\"",
         // The optional board badge, after the row body.
-        "<span class=\"row-end\" data-optional><a class=\"board-chip\" href=\"/",
+        "<span class=\"row-end\"><a class=\"board-chip\" href=\"/",
     ] {
         assert!(row.contains(hook), "{hook} in {row}");
     }
@@ -233,7 +233,7 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     // Its optional elements: the board's glyph before the heading, and its counts, split like the directory's.
     assert!(
         board.contains(
-            "<span class=\"board-head__glyph\" aria-hidden=\"true\" data-optional><svg viewBox=\"0 0 24 24\""
+            "<span class=\"board-head__glyph\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\""
         ),
         "{board}"
     );
@@ -307,12 +307,12 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     let posters = {
         let row = row(&home, FEATURED);
         let start = row
-            .find("<span class=\"row-posters\" data-optional>")
+            .find("<span class=\"row-posters\">")
             .expect("the posters");
         &row[start..start + row[start..].find("<span class=\"row-end\"").unwrap()]
     };
     assert!(
-        posters.starts_with("<span class=\"row-posters\" data-optional><span class=\"sr-only\">Posters</span><span class=\"row-poster row-poster--author\">"),
+        posters.starts_with("<span class=\"row-posters\"><span class=\"sr-only\">Posters</span><span class=\"row-poster row-poster--author\">"),
         "{posters}"
     );
     assert_eq!(
@@ -346,7 +346,7 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     assert!(pinned.contains("data-state=\"pinned\"") && !pinned.contains("data-kind"));
     assert!(row(&home, PINNED).contains("<span class=\"row-labels\">"));
     assert!(
-        row(&home, PINNED).contains("<span class=\"row-icon row-icon--pinned\" data-optional>")
+        row(&home, PINNED).contains("<span class=\"row-icon row-icon--pinned\">")
     );
     assert!(row(&home, PINNED).contains("<span class=\"sr-only\">Pinned</span>"));
 
@@ -360,7 +360,7 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     assert!(row(&home, LOCKED_POLL).contains("<span class=\"tag tag--poll\">"));
     assert!(
         row(&home, LOCKED_POLL)
-            .contains("<span class=\"row-icon row-icon--locked\" data-optional>")
+            .contains("<span class=\"row-icon row-icon--locked\">")
     );
     assert!(row(&home, LOCKED_POLL).contains("<span class=\"sr-only\">Locked</span>"));
 
@@ -426,7 +426,7 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     assert!(pin.contains(&format!(
         "<span class=\"row-meta__views\" aria-label=\"{views} views\"><span class=\"stat\"><span class=\"stat__value\">{views}</span> <span class=\"stat__label\">views</span></span></span>"
     )), "{pin}");
-    assert!(pin.contains("<span class=\"row-icon row-icon--pinned\" data-optional>"));
+    assert!(pin.contains("<span class=\"row-icon row-icon--pinned\">"));
 
     // Search results use the same rows.
     let search = page(&app, "/search?q=RSS", None).await;
@@ -461,7 +461,7 @@ async fn thread_profile_and_directory_hooks_are_present() {
     assert!(thread.contains("<span class=\"crumbs__sep\" aria-hidden=\"true\"></span>"));
     assert!(thread.contains("<time class=\"row-time\" datetime=\""));
     assert!(thread.contains(
-        "<a class=\"button button--small thread-head__reply\" href=\"#reply-editor\" data-optional>Reply</a>"
+        "<a class=\"button button--small thread-head__reply\" href=\"#reply-editor\">Reply</a>"
     ));
     assert!(thread.contains("id=\"reply-editor\""));
     assert!(thread.contains("<span class=\"thread-stats__views\">"));
@@ -507,11 +507,11 @@ async fn thread_profile_and_directory_hooks_are_present() {
     assert!(summary.contains("<div class=\"thread-summary__item thread-summary__views\"><span class=\"stat\"><span class=\"stat__value\">"), "{summary}");
     // The optional board badge opens the head's tags; a child board's thread names the child board.
     assert!(thread.contains(
-        "<p class=\"thread-head__tags\">\n          <span class=\"thread-head__board\" data-optional><a class=\"board-chip\" href=\"/showcase\">Showcase</a></span>"
+        "<p class=\"thread-head__tags\">\n          <span class=\"thread-head__board\"><a class=\"board-chip\" href=\"/showcase\">Showcase</a></span>"
     ), "{thread}");
     let poll = page(&app, &format!("/thread-{LOCKED_POLL}"), None).await;
     assert!(poll.contains(
-        "<span class=\"thread-head__board\" data-optional><a class=\"board-chip\" href=\"/ai\">AI</a></span>"
+        "<span class=\"thread-head__board\"><a class=\"board-chip\" href=\"/ai\">AI</a></span>"
     ), "{poll}");
     // The action icons are <use> references to symbols drawn once per page.
     assert_eq!(
@@ -526,7 +526,7 @@ async fn thread_profile_and_directory_hooks_are_present() {
         let at = thread.find(&class).unwrap_or_else(|| panic!("{class}"));
         let link = &thread[at..at + thread[at..].find("</a>").unwrap()];
         let icon = format!(
-            "<svg class=\"floor__action-icon\" data-optional aria-hidden=\"true\" focusable=\"false\"><use href=\"#action-icon-{action}\"></use></svg>"
+            "<svg class=\"floor__action-icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#action-icon-{action}\"></use></svg>"
         );
         assert!(link.contains(&icon), "{link}");
         assert!(
@@ -597,7 +597,7 @@ async fn thread_profile_and_directory_hooks_are_present() {
     let flat = page(&app, &format!("/thread-{FEATURED}?view=flat"), None).await;
     assert!(
         flat.contains(&format!(
-            "<a class=\"floor__replies\" href=\"/thread-{FEATURED}#floor-2\" data-optional>Show replies</a>"
+            "<a class=\"floor__replies\" href=\"/thread-{FEATURED}#floor-2\">Show replies</a>"
         )),
         "{flat}"
     );
@@ -605,7 +605,7 @@ async fn thread_profile_and_directory_hooks_are_present() {
     assert!(!nested.contains("floor__replies"), "{nested}");
     // A reply to another post carries that post's author's avatar and the start of what it says, optionally.
     let context = &nested[nested
-        .find("<span class=\"floor__context-avatar\" data-optional>")
+        .find("<span class=\"floor__context-avatar\">")
         .expect("the answered post's avatar")..];
     let excerpt = "<span class=\"floor__context-excerpt\" data-optional>";
     let at = context.find(excerpt).expect("the answered post's excerpt") + excerpt.len();

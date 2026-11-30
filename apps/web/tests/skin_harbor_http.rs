@@ -100,7 +100,7 @@ async fn harbor_spans_its_bands_and_gives_threads_the_page() {
     assert!(pinned > 0);
     assert!(
         home.body
-            .contains("<p class=\"row-opening-excerpt\" data-optional>")
+            .contains("<p class=\"row-opening-excerpt\">")
     );
     let excerpts = home.body.matches("row-opening-excerpt").count();
     assert!(

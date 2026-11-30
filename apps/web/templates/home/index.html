@@ -131,9 +131,9 @@
                 {%- endif %}
                 <time class="row-meta__time" datetime="{{ crate::clock::iso(row.thread.updated as i64) }}" title="{{ row.time_title }}">{{ row.time }}</time>
               </p>
-              {#- Optional start of a pinned thread's opening post, hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
+              {#- The start of a pinned thread's opening post (docs/skins.md, "List rows"). #}
               {%- if !row.opening_excerpt.is_empty() %}
-              <p class="row-opening-excerpt" data-optional>{{ row.opening_excerpt }}</p>
+              <p class="row-opening-excerpt">{{ row.opening_excerpt }}</p>
               {%- endif %}
               {#- Optional excerpt of the last reply, hidden unless a skin shows it (docs/skins.md, "Optional elements"). #}
               {%- if !row.last_excerpt.is_empty() %}
@@ -143,10 +143,10 @@
               <div class="row-thumbs">{% for thumb in row.thumbs %}<img class="row-thumb" src="{{ crate::site::href(thumb.url) }}" alt="" width="{{ thumb.width }}" height="{{ thumb.height }}" loading="lazy" decoding="async">{% endfor %}</div>
               {%- endif %}
             </div>
-            {#- Optional poster avatars, hidden unless a skin shows them: the author, then the recent posters with the latest last, each named for screen readers. They stand in for .row-avatar, .row-meta__author and .row-meta__last (docs/skins.md, "Optional elements"). #}
-            <span class="row-posters" data-optional><span class="sr-only">{{ p.t.home_posters() }}</span>{% for poster in row.posters %}<span class="row-poster{% if loop.first %} row-poster--author{% endif %}{% if poster.latest %} row-poster--latest{% endif %}">{% let avatar = poster.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ poster.name }}</span></span>{% endfor %}</span>
-            {#- Optional board badge, hidden unless a skin shows it; it stands in for .row-meta__board (docs/skins.md, "Optional elements"). #}
-            <span class="row-end" data-optional><a class="board-chip" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a></span>
+            {#- The poster avatars: the author, then the recent posters with the latest last, each named for screen readers (docs/skins.md, "List rows"). #}
+            <span class="row-posters"><span class="sr-only">{{ p.t.home_posters() }}</span>{% for poster in row.posters %}<span class="row-poster{% if loop.first %} row-poster--author{% endif %}{% if poster.latest %} row-poster--latest{% endif %}">{% let avatar = poster.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ poster.name }}</span></span>{% endfor %}</span>
+            {#- The board badge; it stands in for .row-meta__board, which the core hides in these lists (docs/skins.md, "List rows"). #}
+            <span class="row-end"><a class="board-chip" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a></span>
           </li>
           {%- else %}
           <li class="empty">{{ p.t.home_empty() }}</li>

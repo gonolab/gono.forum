@@ -104,7 +104,7 @@ differs.
 | `--accent`, `--accent-hover`, `--accent-soft`, `--accent-border` | Interactive emphasis, current items |
 | `--link`, `--link-hover` | Links in running text |
 | `--focus-ring` | Keyboard focus outline of links, buttons and other controls that are not form fields |
-| `--brand-bg`, `--brand-text`, `--brand-hover-bg` (from `--mark`, `--mark-deep`, `--mark-text`) | The text brand block in the header |
+| `--brand-bg`, `--brand-text`, `--brand-hover-bg` | The text brand in the header: by default plain text in `--text-strong` on no ground, `--panel-hover` under the pointer |
 | `--primary-bg`, `--primary-text`, `--primary-border`, `--primary-hover` | Main actions |
 | `--secondary-bg`, `--secondary-text`, `--secondary-border`, `--secondary-hover` | Secondary actions |
 | `--selected-bg`, `--selected-text`, `--selected-border` | Selected controls |
@@ -115,10 +115,10 @@ differs.
 | `--favorite-border`, `--favorite-text`, `--reaction-active` | Favorite and like buttons when pressed |
 | `--code-inline-*`, `--code-block-*`, `--quote-*` | Post bodies: code and quotes; previews use the same set |
 | `--tag-<kind>-bg`, `--tag-<kind>-text` | Thread tags (see "Tag colors") |
-| `--avatar-bg`, `--avatar-text`, `--avatar-green-*`, `--avatar-amber-*` | Initials tiles for members without an avatar |
+| `--avatar-bg`, `--avatar-text`, `--avatar-green-*`, `--avatar-amber-*` | Initials tiles for members without an avatar: capitals on strong grounds, by default the main action's colors and white on a green and an amber |
 | `--inverse`, `--inverse-text`, `--backdrop`, `--selection` | The skip link, the drawer backdrop, text selection |
 | `--hero-bg`, `--hero-text` | The page head as a banner, under skins that choose it ([skins.md](skins.md), "Page head banner"); by default `--panel-alt` and `--text-strong` |
-| `--shadow-base`, `--shadow-medium` | Panels and cards; menus, the drawer and other raised surfaces |
+| `--shadow-base`, `--shadow-medium` | Panels and cards (none by default: surfaces are flat); menus, the drawer and other raised surfaces |
 
 ## Seed colors
 
@@ -188,13 +188,13 @@ roles, `tag--honor` the warning roles and `tag--state` (frozen or deleting accou
 
 | Variable | Value | Use |
 | --- | --- | --- |
-| `--r-xs`, `--r-sm`, `--r-input`, `--r`, `--r-pill` | 4, 6, 8, 12, 9999 px | Corner radii: tags; navigation items; inputs and full-width buttons; panels; buttons, chips and the search box |
+| `--r-xs`, `--r-sm`, `--r-input`, `--r`, `--r-pill` | 4, 4, 4, 12, 9999 px | Corner radii: tags; buttons, navigation items, chips and the search box; inputs; panels; round controls such as page links of a row |
 | `--container` | 1200px; 1320px for a skin with wider pages | Maximum page width. The header navigation's widths are fitted for 1200px ("Header navigation widths"), so a wider page only leaves it more room |
 | `--sidebar-w` | 260px | Aside column width |
 | `--side-nav-w` | 200px | Side navigation column width, under skins with `frame.nav = "side"` |
 | `--rail-w` | 56px | Width of the two rails under skins with `frame.header = "rail"` ([skins.md](skins.md), "Rail header") |
 | `--rail-start-w` | unset, so `--rail-w`; 200px while the `rail-expand` module widens the start rail | Width of the start rail and the room the page leaves for it |
-| `--gap` | 20px | Gap between the main column and the aside, and between aside cards |
+| `--gap` | 20px | Gap between the main column and the aside, and between the blocks of an aside |
 | `--post-image-max` | 720px | Widest image in a post body |
 | `--font-sans` | system UI fonts, with CJK fallbacks | Interface and post text |
 | `--font-mono` | Space Mono, then system monospace | Code and other monospaced text |
@@ -216,11 +216,11 @@ Styles are written for wide screens and narrowed with `@media (max-width: …)` 
 | Width | What changes |
 | --- | --- |
 | 900px | The header board navigation gives way to the drawer button and the header is 57px tall; the aside narrows to 220px and gaps shrink to 16px; policy pages move their navigation above the text; the admin module menu becomes a scrolling row |
-| 760px | One column; in `layout--stack` the aside keeps only cards marked `panel--keep`; listing pages show the board strip; the header tightens to 53px and sign-up moves into the drawer; only the first pinned row stays in a list |
+| 760px | One column; in `layout--stack` the aside keeps only cards marked `panel--keep`; listing pages show the board strip (under the top navigation; beside side navigation the drawer lists the boards); the thread head shows its Reply button; the header tightens to 53px and sign-up moves into the drawer; only the first pinned row stays in a list |
 | 700px | The footer becomes one centered column |
-| 640px | Two-column admin forms become one; row forms move under the row text; floors put the avatar beside the head; policy links become a row of pills |
+| 640px | Two-column admin forms become one; row forms move under the row text; a topic row leaves out its views and puts its board badge under its text; floors put the avatar beside the head; a member's head shrinks its avatar and name; policy links become a row of pills |
 | 480px | Six-figure tallies become three columns; list thumbnails shrink |
-| 420px | Board chips in list rows are hidden; form controls are 16px; the header drops the notifications link and the account caret and moves the theme switch into the drawer, and its brand shortens with an ellipsis once the search box is down to 64px |
+| 420px | Board chips are hidden, except the board badges of topic rows and of the thread head; form controls are 16px; the header drops the notifications link and the account caret and moves the theme switch into the drawer, and its brand shortens with an ellipsis once the search box is down to 64px |
 
 Do not add other widths. The only exception is the navigation: the header navigation switches at 1199, 1099 and 999px
 (see "Header navigation widths"), and the side navigation of skins with `frame.nav = "side"` folds into the drawer at
@@ -304,16 +304,16 @@ Six components carry most pages. Use them rather than writing page-specific mark
   `row-avatar`, then `row-body` with `row-headline` (`row-labels` around the tags, `row-title`, `row-pages`) and
   `row-meta` (its items named `row-meta__*`), then optional `row-end` or `row-actions`. An empty list is `li.empty`.
   Counts with a word are `stat` with `stat__value` and `stat__label`. The data attributes of topic rows are in
-  [skins.md](skins.md), "List rows". `site.js` marks unread topic rows `is-unread`, which draws a dot before the
-  title, and unread notifications carry `is-unread` from the server ([skins.md](skins.md), "Unread").
-- **Aside cards.** `section.panel.panel--aside` with `h2.panel__title` and the card's content, for example `mini-list`
-  (`__title`, `__count`, `__empty`). They sit in `layout__aside`; add `panel--keep` to a card that should stay on
-  phones.
+  [skins.md](skins.md), "List rows". `site.js` marks unread topic rows `is-unread`, which sets the title
+  heavier, and unread notifications carry `is-unread` from the server ([skins.md](skins.md), "Unread").
+- **Aside blocks.** `section.panel.panel--aside` with `h2.panel__title` and the block's content, for example
+  `mini-list` (`__title`, `__count`, `__empty`). They sit in `layout__aside` as sections on the page ground, without a
+  card; add `panel--keep` to one that should stay on phones.
 - **Member card.** `person` (`__avatar`, `__ident`, `__name`, `__role`, `__shortcuts`; `--large` on profiles) inside
   `person-card` (`__actions`, `__nav`, `__link`, `__dot`), with figures in a `dl.tally` (`__item`, `__label`,
   `__value`; `tally--six` on profiles).
 
-Buttons are `button` (the primary pill), `button--secondary`, `button--danger`, `button--small` and `button--block`.
+Buttons are `button` (the primary button, with `--r-sm` corners), `button--secondary`, `button--danger`, `button--small` and `button--block`.
 `button--primary` may be written to state intent; it has no rules of its own. A `button` without any class also gets
 the primary look. Icon-only buttons are `icon-button`.
 

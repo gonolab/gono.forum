@@ -12,7 +12,11 @@
 }
 
 .profile__head.panel {
-  padding: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 /* Identity on the start side, the visitor's actions on the end side; they wrap under it when space runs out. */
@@ -35,10 +39,49 @@
   gap: 8px;
 }
 
+/* A member's head opens the page without a card: a 96px avatar beside the name, large. */
+.profile__head .person--large {
+  align-items: center;
+  gap: 20px;
+}
+
+.profile__head .person--large .person__avatar {
+  inline-size: 96px;
+  block-size: 96px;
+}
+
+.profile__head .person--large .avatar--initials {
+  font-size: 32px;
+}
+
+.profile__head .person--large .person__name {
+  font-size: 28px;
+}
+
 /* The stat grid is set off from the identity, bio and actions above it. */
 .profile__head > .tally {
-  padding-block-start: 14px;
-  border-block-start: 1px solid var(--line);
+  padding-block-start: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+
+/* The member's counts read as one line of words and figures, in the body font. */
+.profile__head .tally__item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  text-align: start;
+}
+
+.profile__head .tally__label {
+  font-size: 13px;
+}
+
+.profile__head .tally__value {
+  font-family: var(--font-sans);
+  font-variant-numeric: normal;
+  font-size: 15px;
 }
 
 /* "Posted" / "Replied to" in front of a title in the recent activity view. */
@@ -323,10 +366,6 @@ span.social-control {
 }
 
 @media (max-width: 760px) {
-  .profile__head.panel {
-    padding: 14px;
-  }
-
   /* Actions get their own row, lined up with the name (64px avatar plus the 14px gap of person--large). */
   .profile__top {
     flex-direction: column;
@@ -351,7 +390,20 @@ span.social-control {
 }
 
 @media (max-width: 640px) {
-  /* The policy links become one wrapping row of pills. */
+    .profile__head .person--large .person__avatar {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+
+  .profile__head .person--large .avatar--initials {
+    font-size: 22px;
+  }
+
+  .profile__head .person--large .person__name {
+    font-size: 23px;
+  }
+
+/* The policy links become one wrapping row of pills. */
   .policy-nav__list {
     display: flex;
     flex-wrap: wrap;

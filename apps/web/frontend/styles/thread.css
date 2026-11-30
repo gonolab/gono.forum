@@ -11,6 +11,12 @@
   align-content: start;
 }
 
+/* The thread head names the board with its badge (.thread-head__board), so the breadcrumb over it is left out; a
+   skin may show it again. */
+.topic__main > .crumbs {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ */
 /* Thread: head, opening post                                          */
 /* ------------------------------------------------------------------ */
@@ -19,18 +25,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--panel);
-  box-shadow: var(--shadow-base);
 }
 
 .thread-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding-block: 18px 14px;
-  padding-inline: 20px;
+  padding-block: 0 14px;
+  padding-inline: 0;
 }
 
 .thread-head__tags {
@@ -38,6 +40,12 @@
   flex-wrap: wrap;
   gap: 4px;
   margin: 0;
+}
+
+/* The thread's board as a badge, first of the tags (docs/skins.md, "Thread pages"); it stands in for the breadcrumb
+   over the thread, which is left out. */
+.thread-head__board {
+  display: inline-flex;
 }
 
 .thread-head__title {
@@ -77,6 +85,12 @@
   margin: 0;
 }
 
+/* The head's shortcut to the reply box: only from 760px down, where the aside with its Reply button folds away (see
+   the breakpoints below). */
+.thread-head__reply {
+  display: none;
+}
+
 /* The thread's tools after the floors (frame.thread_actions_foot, docs/skins.md, "Frame"), before the thread foot. */
 .thread-actions {
   display: flex;
@@ -92,7 +106,7 @@
 
 .thread > .floor--opening {
   padding-block: 16px 18px;
-  padding-inline: 20px;
+  padding-inline: 0;
   border-block-start: 1px solid var(--line);
 }
 
@@ -131,7 +145,7 @@
 /* A reply in the main list (also a member style hook: .floor-card > .row-body). */
 .floor-card {
   padding-block: 14px;
-  padding-inline: 16px;
+  padding-inline: 0;
 }
 
 .floor--sub {
@@ -225,6 +239,12 @@
   text-decoration: underline;
 }
 
+/* Each reply's link to the same floor in the other view is left out: the switch over the replies does that for all
+   of them. A skin may show it. */
+.floor__switch {
+  display: none;
+}
+
 /* A post's time links to its floor, like the floor number, and looks like the time it holds. */
 .floor__time {
   color: inherit;
@@ -239,12 +259,13 @@
 /* Who a flat-view reply answers, and which top-level floor it belongs to. */
 .floor__context {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 2px 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted);
+  min-inline-size: 0;
 }
 
 .floor__context > a {
@@ -265,6 +286,27 @@
   text-decoration: underline;
 }
 
+/* The avatar of the author a reply answers, between the arrow and the link to that post (docs/skins.md, "Thread
+   pages"). */
+.floor__context > .meta-glyph {
+  order: -2;
+  flex: none;
+}
+
+.floor__context-avatar {
+  order: -1;
+  display: inline-flex;
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.floor__context-avatar > .avatar {
+  inline-size: 100%;
+  block-size: 100%;
+  font-size: 8px;
+}
+
 /* Reply and quote links in the floor's action row. */
 .floor__action {
   display: inline-flex;
@@ -272,12 +314,13 @@
   box-sizing: border-box;
   min-block-size: 32px;
   padding-inline: 10px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  gap: 4px;
 }
 
 /* The optional Reply and Quote icons (partials/reply_icon.html, quote_icon.html), hidden unless a skin shows them; the
@@ -296,6 +339,30 @@
   background: var(--panel-alt);
   color: var(--text);
   text-decoration: none;
+}
+
+/* In the flat view, the link to a reply's nested replies (docs/skins.md, "Thread pages"), which the inline-replies
+   module opens under the reply. */
+.floor__replies {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-decoration: none;
+  padding-block: 4px;
+}
+
+.floor__replies:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.floor__replies:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .floor__accept {
@@ -351,8 +418,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 4px;
   min-inline-size: 0;
+  justify-content: flex-end;
 }
 
 .actions-bar:not(:has(*)) {
@@ -377,7 +445,7 @@
   padding-block: 0;
   padding-inline: 10px;
   border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--panel);
   color: var(--text-muted);
   font: inherit;
@@ -444,6 +512,18 @@
 .reaction-action[aria-pressed="true"] svg,
 .downvote-control .icon-button[aria-pressed="true"] svg {
   fill: currentColor;
+}
+
+/* A post's actions are quiet buttons on the end side: no border and no ground until the pointer is over one. A
+   pressed control keeps its color and its filled icon, a tipped one its ground. */
+.actions-bar :is(.icon-button, .floor__action):not([data-tipped]) {
+  border-color: transparent;
+  background: none;
+  font-weight: 400;
+}
+
+.actions-bar :is(.icon-button, .floor__action):not([data-tipped]):hover {
+  background: var(--panel-hover);
 }
 
 /* ------------------------------------------------------------------ */
@@ -541,6 +621,11 @@
   margin-inline-start: auto;
 }
 
+/* In a post's actions the tools follow the other buttons at the end side. */
+.actions-bar > .mod-tools {
+  margin-inline-start: 0;
+}
+
 /* The tools sit in a disclosure the server writes open, with its toggle hidden (site.css hides optional elements):
    the row of links. The post-tools-menu behavior module folds it into a menu (behaviors.css). */
 .mod-tools__items {
@@ -601,8 +686,7 @@ summary.mod-tools__link::-webkit-details-marker {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--r-input);
-  background: var(--panel-alt);
+  border-inline-start: 2px solid var(--line);
 }
 
 .sub-replies > * + * {
@@ -643,10 +727,6 @@ summary.mod-tools__link::-webkit-details-marker {
 .reply-box {
   box-sizing: border-box;
   min-inline-size: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--panel);
-  box-shadow: var(--shadow-base);
 }
 
 .spotlight {
@@ -654,7 +734,7 @@ summary.mod-tools__link::-webkit-details-marker {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding-block: 14px;
-  padding-inline: 16px;
+  padding-inline: 0;
 }
 
 .spotlight[hidden] {
@@ -766,7 +846,7 @@ summary.mod-tools__link::-webkit-details-marker {
   justify-content: space-between;
   gap: 8px 12px;
   padding-block: 12px;
-  padding-inline: 16px;
+  padding-inline: 0;
   border-block-end: 1px solid var(--line);
 }
 
@@ -785,7 +865,7 @@ summary.mod-tools__link::-webkit-details-marker {
 
 .replies-pane__pager {
   padding-block: 12px;
-  padding-inline: 16px;
+  padding-inline: 0;
   border-block-start: 1px solid var(--line);
 }
 
@@ -798,8 +878,9 @@ summary.mod-tools__link::-webkit-details-marker {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  padding: 16px;
   scroll-margin-block-start: calc(var(--sticky-top) + 11px);
+  padding-block: 16px;
+  padding-inline: 0;
 }
 
 .reply-box__title {
@@ -847,25 +928,18 @@ summary.mod-tools__link::-webkit-details-marker {
 /* Breakpoints (docs/styles.md, "Breakpoints")                         */
 /* ------------------------------------------------------------------ */
 
-@media (max-width: 900px) {
-  .thread-head {
-    padding-inline: 16px;
-  }
-
-  .thread > .floor--opening {
-    padding-inline: 16px;
-  }
-}
-
 @media (max-width: 760px) {
+  .thread-head__reply {
+    display: inline-flex;
+  }
+
   .topic__main,
   .replies {
     gap: 12px;
   }
 
   .thread-head {
-    padding-block: 14px 12px;
-    padding-inline: 14px;
+    padding-block: 0 12px;
   }
 
   .thread-head__title {
@@ -874,30 +948,22 @@ summary.mod-tools__link::-webkit-details-marker {
 
   .thread > .floor--opening {
     padding-block: 14px;
-    padding-inline: 14px;
   }
 
   .floor-card {
     padding-block: 12px;
-    padding-inline: 12px;
   }
 
   .spotlight {
     padding-block: 12px;
-    padding-inline: 14px;
   }
 
   .replies-head {
     padding-block: 10px;
-    padding-inline: 12px;
-  }
-
-  .replies-pane__pager {
-    padding-inline: 12px;
   }
 
   .reply-box {
-    padding: 14px;
+    padding-block: 14px;
   }
 }
 

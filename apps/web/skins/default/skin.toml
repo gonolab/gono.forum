@@ -1,9 +1,10 @@
 # The built-in default skin: the standard look of Gono Forum, the base color scheme
 # (frontend/styles/themes/default.json) with nothing changed and no stylesheet of its own. Every site starts with it,
-# and every skin choice that cannot be used falls back to it (docs/skins.md).
+# and every skin choice that cannot be used falls back to it (docs/skins.md). Its frame, layout and behavior modules
+# are what the other built-in skins have in common: the choices two or more of them make ("Built-in skins").
 contract = 1
 id = "default"
-version = "1.0.0"
+version = "1.1.0"
 # Built-in skins write only English here: their names and descriptions are translated in the translation files
 # (skin-builtin-default-name and -description in locales/<language>/skin.ftl, docs/skins.md, "The manifest").
 name = { en = "Default" }
@@ -15,7 +16,39 @@ license = "MIT OR Apache-2.0"
 default = "default"
 
 [frame]
-nav = "top"
-header_boards = true
-# Members choose round or rounded avatars themselves.
-avatar_shape = "member"
+# The navigation stands in a column at the side (docs/skins.md, "Side navigation"), so the header leaves its boards
+# out.
+nav = "side"
+header_boards = false
+avatar_shape = "circle"
+
+# The side column holds the site's own destinations, the board tree and the header's navigation entries, which the
+# header leaves out here (while the site has no navigation document they would be the boards again, and nav-links
+# shows nothing). The thread page's aside holds the Reply button over the timeline of the thread's floors, which stick
+# together. The other places follow the core default: the home page, board pages, the member lists and the member
+# center keep the blocks of their asides (docs/skins.md, "Places and blocks").
+[layout]
+"side.nav" = [
+  { id = "side-site", source = "nav-site" },
+  { id = "side-boards", source = "nav-boards" },
+  { id = "side-links", source = "nav-links" },
+]
+"thread.aside" = [
+  { id = "reply", source = "thread-reply" },
+  { id = "outline", source = "thread.outline", view = "timeline", params = { tid = "current" }, title = { key = "block-title-outline" } },
+]
+
+# The modules two or more of the other built-in skins turn on (docs/skins.md, "Behavior modules").
+[behaviors]
+enabled = [
+  "timeline",
+  "progress",
+  "autohide-header",
+  "docked-composer",
+  "post-tools-menu",
+  "infinite-scroll",
+  "list-menus",
+  "inline-replies",
+  "share",
+  "search-suggest",
+]

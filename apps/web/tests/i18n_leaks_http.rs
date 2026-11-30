@@ -287,8 +287,24 @@ async fn english_frame_has_no_untranslated_text() {
         "{banner}"
     );
     let (_, page) = http.page("/", None).await;
-    assert!(page.contains("<summary class=\"masthead__board forum-more__toggle\">More<svg"));
+    // The default skin's side column: the site's destinations and the heading over the board tree.
+    for label in ["New thread", "All threads", "Newest threads", "Featured", "All forums", "Leaderboard"] {
+        assert!(
+            page.contains(&format!("<span class=\"block-site__label\">{label}</span>")),
+            "{label}"
+        );
+    }
+    assert!(page.contains(">Forums</h2>"));
     assert!(page.contains(">All forums</a>"));
+    // Under the top navigation the header's boards end with "More".
+    gono_forum_web::test_support::use_top_navigation(&f.db)
+        .await
+        .unwrap();
+    f.global.refresh_all().await.unwrap();
+    let (_, top) = http.page("/", None).await;
+    assert!(top.contains("<summary class=\"masthead__board forum-more__toggle\">More<svg"));
+    set_setting(&f.db, "settings.layout.body", "").await.unwrap();
+    f.global.refresh_all().await.unwrap();
     assert!(
         page.contains(">Gono Forum</a>"),
         "an empty header brand text shows the product name"

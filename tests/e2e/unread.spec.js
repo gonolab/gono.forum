@@ -39,7 +39,8 @@ async function signIn(context) {
 async function reply(tid, text) {
   const context = await currentBrowser.newContext({ storageState: adminState });
   const page = await context.newPage();
-  await page.goto(`${instance.origin}/thread-${tid}`);
+  // Opened at the reply box, which a skin with the docked-composer module (the default has it) then opens.
+  await page.goto(`${instance.origin}/thread-${tid}#reply-editor`);
   await page.fill('#reply-editor textarea[name="body"]', text);
   await Promise.all([
     page.waitForResponse((answer) => answer.url().endsWith(`/api/thread-${tid}/comments`) && answer.request().method() === 'POST'),
@@ -128,9 +129,9 @@ test('new replies make a thread unread, with their number once the thread was op
   await expect(opened).toHaveClass(/is-unread/);
   await expect(opened).toHaveAttribute('data-unread', '1');
   await expect(opened.locator('.row-headline > .row-unread')).toHaveText('1 new reply');
-  // The default look: a dot before the title; the words are for screen readers.
-  const dot = await opened.locator('.row-title').evaluate((title) => getComputedStyle(title, '::before').content);
-  expect(dot).toBe('""');
+  // The default look: the title is set heavier; the words are for screen readers.
+  const weight = await opened.locator('.row-title').evaluate((title) => getComputedStyle(title).fontWeight);
+  expect(weight).toBe('600');
   expect(await opened.locator('.row-unread').evaluate((words) => getComputedStyle(words).position)).toBe('absolute');
   // Never opened: unread because its last activity is after the starting point, without a number.
   const never = row(page, OTHER);

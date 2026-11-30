@@ -677,6 +677,18 @@ pub async fn set_setting(database: &Database, key: &str, value: &str) -> Result<
     Ok(())
 }
 
+/// Gives the test site the top navigation with the header's boards under the default skin: a layout document that
+/// empties the side navigation's place, so pages fall back to it (docs/skins.md, "Side navigation", "Falling back").
+/// For cases about the header's board navigation, which the default skin leaves to its side column.
+pub async fn use_top_navigation(database: &Database) -> Result<()> {
+    set_setting(
+        database,
+        "settings.layout.body",
+        r#"{"v":1,"skin":"default","places":{"side.nav":[]}}"#,
+    )
+    .await
+}
+
 /// The test site (docs/translating.md, "For developers: adding interface text"): English with dashed dates, a site
 /// name, description, read-only notice and level names, brand words that differ from the English defaults, and two
 /// honor groups. Cases about the defaults or about another language change these back themselves.

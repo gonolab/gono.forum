@@ -13,6 +13,7 @@
   line-height: 1;
   color: var(--avatar-text);
   background: var(--avatar-bg);
+  text-transform: uppercase;
 }
 .avatar-1, .avatar-4 {
   background: var(--avatar-green-bg);
@@ -162,7 +163,7 @@ main#main {
 /* Keep stale history content hidden while the server revalidates the full page. */
 :root[data-history-revalidating] body { visibility: hidden; }
 .member-search-bar {
-  padding: 8px 14px;
+  padding-block: 8px;
 }
 .member-search-form {
   display: flex;
@@ -179,7 +180,7 @@ main#main {
 .thread-search-bar {
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 8px 14px;
+  padding-block: 8px;
 }
 .thread-search-form {
   display: flex;

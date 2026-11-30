@@ -245,11 +245,12 @@ async fn without_side_navigation_blocks_a_page_keeps_the_top_navigation() {
 async fn a_skin_without_side_navigation_blocks_is_unusable() {
     let site = Site::new(false).await;
     use_skin(&site, "bare", "[frame]\nnav = \"side\"\n").await;
-    // The skin fails its checks, so pages fall back to the built-in default.
+    // The skin fails its checks, so pages fall back to the built-in default, whose side column has its own blocks.
     let home = site.get("/", None).await;
     assert_eq!(home.status, StatusCode::OK);
     assert!(home.body.contains("data-skin=\"default\""));
-    assert!(home.body.contains(" data-nav=\"top\""));
+    assert!(home.body.contains(" data-nav=\"side\""));
+    assert!(home.body.contains("data-block=\"side-boards\""));
     site.services.cleanup().await.unwrap();
 }
 
@@ -384,8 +385,14 @@ async fn a_skin_may_open_the_home_page_with_the_board_directory() {
 #[tokio::test]
 async fn behavior_modules_load_only_where_the_skin_and_the_page_allow() {
     let site = Site::new(true).await;
-    // The default skin loads none.
+    // The default skin loads the modules the built-in skins share; a skin that names none loads none.
     let thread = site.get("/thread-103", None).await;
+    assert!(thread.body.contains(
+        " data-behaviors=\"timeline progress autohide-header docked-composer post-tools-menu infinite-scroll list-menus inline-replies share search-suggest\">"
+    ));
+    use_skin(&site, "quiet", "").await;
+    let thread = site.get("/thread-103", None).await;
+    assert!(thread.body.contains("data-skin=\"quiet\""));
     assert!(!thread.body.contains("data-behaviors"));
     assert!(!thread.body.contains("/static/js/behaviors/"));
     use_skin(

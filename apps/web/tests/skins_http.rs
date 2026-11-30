@@ -379,12 +379,14 @@ async fn the_default_skin_serves_its_palette_and_guards_without_a_session() {
         "data-skin=\"default\"",
         "data-skin-source=\"builtin\"",
         "data-palette=\"default\"",
-        "data-nav=\"top\"",
-        "data-header-boards=\"true\"",
+        "data-nav=\"side\"",
+        "data-header-boards=\"false\"",
+        // The default skin fixes round avatars and turns on the modules the built-in skins share.
+        "data-avatar-shape=\"circle\"",
+        "data-behaviors=\"timeline progress autohide-header docked-composer post-tools-menu infinite-scroll list-menus inline-replies share search-suggest\"",
     ] {
         assert!(tag.contains(attribute), "{tag}");
     }
-    assert!(!tag.contains("data-avatar-shape"), "{tag}");
     // The skin comes after forum.css and before the personal style; the footer line is not translated.
     let href = skin_href(&page.html);
     assert_eq!(href, skins::DEFAULT_SKIN.href());

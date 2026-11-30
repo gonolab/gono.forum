@@ -2,9 +2,11 @@
 //! the start of the body exactly as the templates did before layouts existed, apart from the block hooks every block
 //! carries (`block block--<source> block--<view>` on its outer element, `data-block`), the `data-board` of the board
 //! head and the `div.page-head` wrapper around a page head that has blocks. The reference HTML in `tests/default_layout/` was recorded from the templates
-//! before layouts, and again when the board head gained its optional glyph and counts (docs/skins.md, "Optional
-//! elements"), which the default look hides; `GONOF_WRITE_DEFAULT_LAYOUT=1` records it again from the current
-//! templates.
+//! before layouts, again when the board head gained its glyph and its optional counts (docs/skins.md, "Optional
+//! elements"), and again when the default skin took the frame, the thread aside and the row parts the other built-in
+//! skins share (docs/skins.md, "What the built-in skins share"): the pages are the default skin's, so the thread
+//! page's aside is its Reply button over the timeline, and the other places the core default's.
+//! `GONOF_WRITE_DEFAULT_LAYOUT=1` records it again from the current templates.
 #[path = "support/http_auth.rs"]
 mod http_auth;
 
@@ -267,7 +269,11 @@ async fn the_core_default_layout_renders_the_pages_as_before() {
                     " block block--board-head block--head\" data-block=\"board-head\" data-board=\"",
                     " data-block=\"hot-board\"",
                 ],
-                _ => &[" block block--member-card block--card\" data-block=\"member-card-thread\""],
+                // The default skin's own thread aside (skins/default/skin.toml): the Reply button over the timeline.
+                _ => &[
+                    " block block--thread-reply block--button\" data-block=\"reply\"",
+                    " block block--thread-outline block--timeline\" data-block=\"outline\"",
+                ],
             };
             for hook in hooks {
                 assert!(raw.contains(hook), "{name}: {hook}");

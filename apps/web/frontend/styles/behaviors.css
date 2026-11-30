@@ -20,6 +20,16 @@
   inset-block-start: calc(var(--sticky-top) + 15px);
 }
 
+/* The scrubber says what it is, so the block's heading is for screen readers once the module draws it. */
+.block--thread-outline[data-enhanced="timeline"] > .panel__title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .timeline {
   --timeline-at: 0;
   display: grid;

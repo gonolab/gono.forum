@@ -342,14 +342,25 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await expect(page.locator('.timeline__end--last .timeline__end-label')).toBeVisible();
     });
 
-    // Under a skin without the module the tools are the row of links, and the toggle stays hidden.
-    test('default: a post\'s tools stay a row of links', async ({ page }) => {
+    // The default look is what the other built-in skins share (docs/skins.md, "What the built-in skins share"): the
+    // navigation at the side, the modules two or more of them turn on, and a list row's board badge and pin icon.
+    test('default: the frame, modules and row parts the built-in skins share', async ({ page }) => {
       await preview(page, instance, 'default');
       await page.goto(`${instance.origin}/thread-104`);
+      const html = page.locator('html');
+      await expect(html).toHaveAttribute('data-skin', 'default');
+      await expect(html).toHaveAttribute('data-nav', 'side');
+      await expect(html).toHaveAttribute('data-behaviors', /(^| )post-tools-menu( |$)/);
       const menu = page.locator('details.mod-tools__more').first();
-      await expect(menu).toHaveJSProperty('open', true);
-      await expect(menu.locator(':scope > summary')).toBeHidden();
-      await expect(menu.locator('.mod-tools__link').first()).toBeVisible();
+      await expect(menu).toHaveAttribute('data-enhanced', 'post-tools-menu');
+      await expect(menu).toHaveJSProperty('open', false);
+      await expect(page.locator('.layout__aside > .block--thread-reply')).toHaveCount(1);
+      await expect(page.locator('.layout__aside > .block--thread-outline[data-enhanced="timeline"]')).toHaveCount(1);
+      await expect(page.locator('.thread-head__board > .board-chip')).toBeVisible();
+      await page.goto(`${instance.origin}/`);
+      await expect(page.locator('details.list-menu').first()).toBeVisible();
+      await expect(page.locator('.rows--topics > .rows__item > .row-end > .board-chip').first()).toBeVisible();
+      await expect(page.locator('.rows--topics .row-icon--pinned').first()).toBeVisible();
     });
 
     // Ledger's header-title module: once the thread's title has scrolled away the header shows it, and its link goes

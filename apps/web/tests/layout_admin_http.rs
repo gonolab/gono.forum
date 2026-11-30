@@ -898,8 +898,40 @@ async fn publishing_a_previewed_skin_asks_first_about_a_changed_layout() {
     let selects = "SELECT COUNT(*) FROM gonof_common_log WHERE type='skin.select'";
     assert_eq!(site.scalar(selects).await, 1);
 
-    // Publishing a preview of the default skin from the preview bar asks, as choosing it directly does, and lists
-    // the side navigation blocks the default skin would not show.
+    // Choosing a skin with the top navigation asks, and lists the side navigation blocks it would not show.
+    let dir = site.services.root.join("skins/plain");
+    std::fs::create_dir_all(dir.join("palettes")).unwrap();
+    std::fs::copy(
+        gono_forum_web::project_root().join("tests/fixtures/skins/ruled/palettes/main.json"),
+        dir.join("palettes/main.json"),
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("skin.toml"),
+        "contract = 1\nid = \"plain\"\nversion = \"1.0.0\"\nname = { en = \"Plain\" }\n[palettes]\ndefault = \"main\"\n",
+    )
+    .unwrap();
+    site.services.global.refresh_all().await.unwrap();
+    let asked = site
+        .post(
+            "/manage/skins/select",
+            &site.admin,
+            &[("choice", "plain:main")],
+        )
+        .await;
+    assert_eq!(asked.status, StatusCode::OK, "{}", asked.body);
+    assert!(asked.body.contains("data-layout-hidden"), "{}", asked.body);
+    assert!(
+        asked
+            .body
+            .contains("<code>side.nav</code> · <code>site</code>"),
+        "{}",
+        asked.body
+    );
+    assert_eq!(layout().await["skin"], "atrium");
+
+    // Publishing a preview of the default skin from the preview bar asks, as choosing it directly does. The default
+    // skin has side navigation too, so it lists no block it would not show.
     let preview = site
         .post(
             "/manage/skins/preview",
@@ -912,7 +944,8 @@ async fn publishing_a_previewed_skin_asks_first_about_a_changed_layout() {
     let asked = post_with_cookie(&site, "/manage/skins/preview/publish", &sealed, &[]).await;
     assert_eq!(asked.status, StatusCode::OK, "{}", asked.body);
     assert!(asked.body.contains("data-layout-switch"), "{}", asked.body);
-    assert!(asked.body.contains("<code>site</code>"), "{}", asked.body);
+    assert!(asked.body.contains("<code>side.nav</code>"), "{}", asked.body);
+    assert!(!asked.body.contains("data-layout-hidden"), "{}", asked.body);
     assert!(
         asked
             .body

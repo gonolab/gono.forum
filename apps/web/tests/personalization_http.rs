@@ -566,7 +566,30 @@ async fn member_time_zone_is_gone_and_everyone_sees_site_time() {
         LATE_EVENING
     );
 
-    // A round avatar only changes what the member sees.
+    // The default skin fixes round avatars, so the member's choice changes nothing here and everyone sees circles
+    // (docs/skins.md, "Frame"); it applies again under a skin that leaves the shape to members.
+    assert!(tokyo.body.contains(" data-avatar-shape=\"circle\""));
+    let shanghai = get(&f.app, &path, &mut author).await;
+    assert!(shanghai.body.contains(" data-avatar-shape=\"circle\""));
+    // Under a skin that leaves the shape to members, a round avatar only changes what the member sees.
+    let dir = f.services.root.join("skins/plain");
+    std::fs::create_dir_all(dir.join("palettes")).unwrap();
+    std::fs::copy(
+        gono_forum_web::project_root().join("tests/fixtures/skins/ruled/palettes/main.json"),
+        dir.join("palettes/main.json"),
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("skin.toml"),
+        "contract = 1\nid = \"plain\"\nversion = \"1.0.0\"\nname = { en = \"Plain\" }\n[palettes]\ndefault = \"main\"\n",
+    )
+    .unwrap();
+    test_support::set_setting(f.db(), "settings.layout.body", r#"{"v":1,"skin":"plain"}"#)
+        .await
+        .unwrap();
+    f.services.global.refresh_all().await.unwrap();
+    let tokyo = get(&f.app, &path, &mut viewer).await;
+    assert!(tokyo.body.contains("data-skin=\"plain\""), "{}", tokyo.body);
     assert!(tokyo.body.contains("data-avatar-shape=\"circle\">"));
     let shanghai = get(&f.app, &path, &mut author).await;
     assert!(!shanghai.body.contains("data-avatar-shape"));
