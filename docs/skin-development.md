@@ -26,6 +26,11 @@ ordinary parts of list rows and thread pages), the flat surfaces, small corners 
 skin's stylesheet and palettes lost what the core now writes (about 340 declarations and 276 palette values in all)
 and gained rules for what it does otherwise (about 180 declarations), such as hiding an element the other two show.
 
+The move left two kinds of leftovers that a comparison of pages cannot see, since they change nothing: resets of a
+look the core no longer draws (`border: 0` and `background: none` on the list pane, the thread and its replies, which
+had been cards), and copies of core rules under another selector. `scripts/skin-lint.mjs` finds both ("What a skin
+no longer needs" below).
+
 Moving a declaration into the core is not always safe, because whatever the skin still writes beats every core rule
 ([skins.md](skins.md), "Cascade layers"): a core rule for a state (`:hover`, `:focus-within`, `[aria-current]`,
 `.is-unread`) loses to a skin's base rule for the same property, and so does a core rule for a variant
@@ -193,6 +198,31 @@ rule named 11 and missed the days of the sign-in calendar), and misses the ones 
   busy full run and passed alone: the client's two-second timeout ran out after it had connected and before it sent
   its ClientHello. The test now gives it a minute; the closed connection ends it long before.
 
+### What a skin no longer needs
+
+The checker says what a skin may not write; nothing said what it need not write. After the default look took what the
+skins shared, each of the three still carried about twenty declarations that reset a card the core had stopped
+drawing, Ledger a copy of the core's rules for the side column's links and a rule written twice with other values,
+and several comments described rules that had moved away. A comparison of computed styles passes all of these: they
+change nothing, which is why they stayed.
+
+**Since then.** `node scripts/skin-lint.mjs` reads the built-in skins' stylesheets beside the core's and the
+templates, and lists:
+
+- `dead`: a reset (no border, ground, shadow or corners, overflow shown) on an element where neither the core nor the
+  skin draws one;
+- `same`: a declaration the core makes with the same selector, media query and value, where no other rule of the
+  skin or the core sets that property on the element;
+- `twice`: one selector setting a property again in the same media query;
+- `sr-only`: a rule that hides the way `.sr-only` does and lacks one of its declarations;
+- with `--all` also `restated` (a copy of a core declaration beside other rules for the property: usually needed, see
+  "A skin's rule beats the core's at every width") and `shared` (a declaration two or more skins make alike, a
+  candidate for the default look).
+
+It reads which classes, tags and attributes meet on an element from the templates, so it knows nothing of elements a
+script builds or of states a script sets; it is a list to read, and a removal is checked in the browser like any
+other change. `scripts/verify-skins.sh` runs it with `--strict`, which fails on the first four kinds.
+
 ### Checking a round costs an hour or more
 
 A round was checked with the Rust suite on SQLite (about 10 minutes) and on MySQL 8.4 (about 15, on throwaway servers),
@@ -243,7 +273,7 @@ To see a skin as visitors do, use **Visitor link** at `/manage/skins` and open t
 ## Checking a change
 
 ```bash
-scripts/verify-skins.sh --quick     # builds, checker, skin and layout tests, skin browser specs
+scripts/verify-skins.sh --quick     # builds, checker, lint, skin and layout tests, skin browser specs
 scripts/verify-skins.sh             # Rust suite on SQLite, browser checks for all four looks, other specs
 scripts/verify-skins.sh --mysql     # the same, and the Rust suite on a throwaway MySQL 8.4 too
 ```
@@ -282,7 +312,8 @@ Each round:
       [skins.md](skins.md); hide with `hidden`, restyle inside an element of the module's own.
 - [ ] In `skin.css`, keep layout rules (display, grid, position, order) on frame, row and floor elements inside a
       `min-width` query, or give them their look at 900, 760 and 640px too.
-- [ ] Run `skin check --builtin` often.
+- [ ] Run `skin check --builtin` often, and `node scripts/skin-lint.mjs` before a round ends: it lists what the skin
+      resets without need or copies from the core.
 - [ ] Write what still differs into the skin's "What … leaves out" list.
 
 Before committing:

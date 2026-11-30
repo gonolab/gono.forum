@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Checks a change to the skin layer in one command (docs/skin-development.md, "Checking a change"): builds the
-# binaries and the styles, runs the skin checker on every built-in skin, the Rust suite on SQLite (and on MySQL when
-# one is given or started), the browser checks once per look (the default and each built-in skin) and the other
-# browser specs. Every step's output goes to .local/verify/<time>/<step>.log and a summary is printed at the end; a
-# failed step does not stop the others. Run it from anywhere in the repository.
+# binaries and the styles, runs the skin checker on every built-in skin and the skin lint on their stylesheets, the
+# Rust suite on SQLite (and on MySQL when one is given or started), the browser checks once per look (the default and
+# each built-in skin) and the other browser specs. Every step's output goes to .local/verify/<time>/<step>.log and a
+# summary is printed at the end; a failed step does not stop the others. Run it from anywhere in the repository.
 #
 #   scripts/verify-skins.sh                 everything on SQLite, MySQL too when GONOF_TEST_MYSQL_URL is set
-#   scripts/verify-skins.sh --quick         the builds, the checker, the skin and layout tests, the skin browser specs
+#   scripts/verify-skins.sh --quick         the builds, the checker, the lint, the skin and layout tests, the skin
+#                                           browser specs
 #   scripts/verify-skins.sh --mysql         also start a throwaway MySQL (mysqld from MYSQLD or Homebrew's mysql@8.4)
 #   scripts/verify-skins.sh --skins "ledger atrium"   the browser checks for these looks only ("default" is one)
 #   scripts/verify-skins.sh --no-browser    without the browser checks and specs
@@ -130,6 +131,10 @@ for dir in apps/web/skins/*/; do
   id=$(basename "$dir")
   step "skin-check-$id" ./target/debug/gono-forum-cli skin check "$dir" --builtin
 done
+
+# What the built-in skins' stylesheets repeat or no longer need: resets of what nothing draws, copies of the core's
+# declarations, a property set twice, a hand-written .sr-only that lacks a declaration (scripts/skin-lint.mjs).
+step skin-lint node scripts/skin-lint.mjs --strict
 
 # The Rust suite: the skin and layout tests only with --quick, else all of it.
 skin_tests=(--lib --test skin_docs --test skins_http --test skin_frame_http --test skin_hooks_http
