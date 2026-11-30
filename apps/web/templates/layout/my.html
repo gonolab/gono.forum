@@ -12,7 +12,8 @@
   </div>
   <aside class="layout__aside" aria-label="{{ p.t.frame_my_sidebar() }}">
     {%- include "partials/my_card.html" %}
-    {%- include "partials/sidebar.html" %}
+    {#- The member.aside place's blocks after the member's own card (docs/skins.md, "Places and blocks"). #}
+    {%- for html in p.places.aside %}{{ html|safe }}{% endfor %}
   </aside>
 </div>
 {% endblock %}

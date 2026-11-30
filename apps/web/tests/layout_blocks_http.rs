@@ -352,3 +352,72 @@ async fn the_debug_panel_lists_every_block_with_its_time() {
     );
     site.services.cleanup().await.unwrap();
 }
+
+/// The site's member lists (`site.aside`) and the member center (`member.aside`) take their asides from places too:
+/// by default the member card with the hot and latest threads, and the hot and latest threads after the member's own
+/// card; a layout changes or empties them, the member center keeping its card.
+#[tokio::test]
+async fn the_member_lists_and_the_member_center_have_places() {
+    let site = Site::new(true).await;
+    for path in ["/ranks", "/links", "/verified", "/search/users?q=a"] {
+        let page = site.get(path, Some(&site.member)).await;
+        assert_eq!(page.status, StatusCode::OK, "{path}");
+        let side = aside(&page.body);
+        for (id, hooks) in [
+            (
+                "member-card-site",
+                "person-card block block--member-card block--card",
+            ),
+            ("hot-site", "block block--threads block--mini-list"),
+            ("latest-site", "block block--threads block--mini-list"),
+        ] {
+            assert!(
+                side.contains(&format!("{hooks}\" data-block=\"{id}\"")),
+                "{path}: {id}: {side}"
+            );
+        }
+        // Their records reach the page data block, as on the home page.
+        assert!(
+            page_data(&page.body)["blocks"]["latest-site"].is_object(),
+            "{path}"
+        );
+    }
+    let my = site.get("/my", Some(&site.member)).await;
+    assert_eq!(my.status, StatusCode::OK);
+    let side = aside(&my.body);
+    assert!(
+        side.contains("person-card__nav"),
+        "the member's own card: {side}"
+    );
+    assert!(side.contains("data-block=\"hot-member\""), "{side}");
+    assert!(side.contains("data-block=\"latest-member\""), "{side}");
+    assert!(
+        side.find("person-card__nav").unwrap() < side.find("data-block=\"hot-member\"").unwrap(),
+        "{side}"
+    );
+
+    layout(
+        &site,
+        json!({
+            "site.aside": [],
+            "member.aside": [{"id": "help", "source": "markdown", "title": {"text": {"en": "Help"}},
+                              "body": {"en": "Ask the **moderators**."}}],
+        }),
+    )
+    .await;
+    let ranks = site.get("/ranks", Some(&site.member)).await;
+    assert_eq!(ranks.status, StatusCode::OK);
+    assert!(
+        !aside(&ranks.body).contains("data-block=\""),
+        "{}",
+        aside(&ranks.body)
+    );
+    let my = site.get("/my", Some(&site.member)).await;
+    let side = aside(&my.body);
+    assert!(side.contains("person-card__nav"), "{side}");
+    assert!(!side.contains("data-block=\"hot-member\""), "{side}");
+    assert!(
+        side.contains("Ask the <strong>moderators</strong>."),
+        "{side}"
+    );
+}

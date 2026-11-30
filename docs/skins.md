@@ -639,11 +639,15 @@ layout, which shows what the templates showed before layouts (`layout.rs`, `core
 | `page.head.home`, `page.head.board`, `page.head.thread` | those pages | the top of the main column (after the breadcrumb on thread pages), in `div.page-head`; a band opening the main region under a skin with `frame.page_head = "banner"` ("Page head banner") | 2 | `markdown`, `site-intro`, `site.stats` in its `compact` view; on the home page and board pages `boards` in its `rows` view; on board pages `board-head` | `board-head` on board pages, empty elsewhere |
 | `footer` | the pages with places | inside the footer, before the policy links, in `div.colophon__blocks` | 4 | `markdown`, `site.links`, `site.stats` | empty |
 | `side.nav` | every page but the admin area, under a skin with side navigation | the side navigation ("Side navigation") | 4 | `nav-boards`, `nav-links`, `nav-site`, `markdown` | empty |
+| `site.aside` | the site's member lists: the leaderboard (`/ranks`), the friend links (`/links`), the verified members (`/verified`) and member search (`/search/users`) | the aside | 6 | as `home.aside` | `member-card`, hot threads, latest threads |
+| `member.aside` | the member center (`/my` and its pages) | the aside, after the member's own card (`partials/my_card.html`, with the center's links), which always stays | 6 | as `home.aside` | hot threads, latest threads |
 
 A page shows at most 10 blocks across its places (a layout is refused when the places of one page, `side.nav`
 included, hold more); the policy links and the "Built on Gono Forum" line are always the
 core's, and blocks only sit beside them. A board page whose head has no `board-head` block, and the home page, write
-their heading for screen readers only. Search results keep their own head and use `home.aside`.
+their heading for screen readers only. Search results keep their own head and use `home.aside`. The member lists and the
+member center have no page head and no footer blocks; only their asides are places. An empty aside stays in the page
+as an empty `aside.layout__aside`, which a skin may fold away (`.layout__aside:not(:has(> *))`).
 
 ### Blocks
 
@@ -1933,7 +1937,7 @@ added to every page, and removing or changing one means a new `v`.
 | `page` | The page number of a list, a thread or a member's tab. |
 | `thread` | On thread pages, `{"replies", "pages", "floors", "read_through"}`: the reply count the head shows, the number of pages in the view being read (flat or nested), the floors of this page in page order, `{"position", "pid", "at"}` each, and the floor this page counts as read up to ("Unread"). The opening post comes first on every page; in the nested view each reply is followed by its nested replies. `position` is the `N` of `#floor-N`, `at` the post time in UTC as in `<time datetime>`. Hidden and withdrawn floors are listed too, as the page shows their placeholders. |
 | `site` | `{"name", "description", "language", "dir", "base", "credit_name", "index_name", "date_format"}`: this site's name (another domain's own name where it has one), its description, the interface language tag, `ltr` or `rtl`, the path prefix of a forum installed under a sub-path (empty at the root), the names of points and of the activity index, and the date style (`locale`, `ymd-dash`, `ymd-cn` or `mdy-slash`). Empty names and the description are filled with the language's defaults, as on the page. |
-| `blocks` | The page's data-source blocks by block id, each the envelope `/data/v1` would answer with these parameters ([data.md](data.md)), `current` resolved: on the home, board and thread pages; `{}` elsewhere. Core blocks are not data sources and are not listed. |
+| `blocks` | The page's data-source blocks by block id, each the envelope `/data/v1` would answer with these parameters ([data.md](data.md)), `current` resolved: on the pages with places (the home, board and thread pages, the site's member lists and the member center, "Places and blocks"); `{}` elsewhere. Core blocks are not data sources and are not listed. |
 | `directory` | On a home page that opens with the board directory ("Board directory home"), its boards in order, `{"fid", "last_post"}` each, `last_post` being `{"tid", "at", "max_position"}` of the board's latest thread (its last activity in UTC and its highest floor) or `null`; `null` on every other page. |
 | `now` | The server's time as it wrote the page, in UTC to the second as in `<time datetime>`, for scripts that compare the page's times with the present without trusting the device's clock ("Unread"). |
 

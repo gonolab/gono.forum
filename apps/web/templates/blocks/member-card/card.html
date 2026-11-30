@@ -1,4 +1,4 @@
-{#- The member-card block (docs/skins.md, "Core blocks"), also drawn by p.member_card() at the top of the aside on pages without places. The topic page has no member_summary: no counts, and the second button falls back to the credits link. #}
+{#- The member-card block (docs/skins.md, "Core blocks"). The topic page has no member_summary: no counts, and the second button falls back to the credits link. #}
 {%- if p.authenticated %}
 <div class="panel panel--aside{% if block.keep %} panel--keep{% endif %} person-card{{ block.hooks() }}"{{ block.attribute()|safe }}>
   <div class="person">

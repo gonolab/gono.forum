@@ -74,12 +74,11 @@ pub(super) fn frame_with_filter(page_id: &str, filter: &str) -> Frame {
     }
 }
 
-/// Fills in the two pieces of data the personal center's right column needs; on failure, returns the error page to
-/// respond with directly.
+/// Fills in what the personal center's frame needs; on failure, returns the error page to respond with directly.
 ///
 /// The right column appears on every personal center page, and neither piece belongs to a particular page, so both are
-/// fetched here: the private message dot only asks whether there is anything unread, and the thread card queries from
-/// the logged-in view rather than taking the public result from the shared cache.
+/// fetched here: the private message dot only asks whether there is anything unread, and the blocks of the
+/// `member.aside` place are read as this member reads every list.
 /// The card does not show the six numbers, so the member summary is not queried here; the overview page body needs
 /// it and fetches it itself.
 pub(super) async fn fill_shell(state: &AppState, p: &mut PageMeta<'_>) -> Option<Response> {
@@ -88,26 +87,17 @@ pub(super) async fn fill_shell(state: &AppState, p: &mut PageMeta<'_>) -> Option
         Ok(unread) => p.has_unread_messages = unread,
         Err(error) => return Some(database_error(state, error)),
     }
-    let blocked = match crate::content::blocked_authors(&state.db, session.member.uid).await {
-        Ok(blocked) => blocked,
-        Err(error) => return Some(database_error(state, error)),
-    };
-    let forums = state
-        .frame
-        .listable_forums(&state.frame.forum_filters.timeline_excluded());
-    match crate::content::sidebar_topics_for_viewer(
-        &state.db,
-        crate::content::ListViewer {
-            uid: Some(session.member.uid),
-            forums: &forums,
-            blocked_uids: &blocked,
-        },
-        crate::content::SidebarParams::from_settings(&state.frame.settings),
+    // The aside after the member's card: the blocks of the `member.aside` place (docs/skins.md, "Places and
+    // blocks"), by default the hot and latest threads.
+    match super::blocks::place(
+        state,
+        p,
+        super::blocks::Page::other(crate::layout::Page::Member),
     )
     .await
     {
-        Ok((hot, latest)) => {
-            p.sidebar = Some(super::SidebarTopics { hot, latest });
+        Ok(placed) => {
+            p.places = placed;
             None
         }
         Err(error) => Some(database_error(state, error)),

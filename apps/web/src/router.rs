@@ -1532,17 +1532,6 @@ impl PageMeta<'_> {
     }
 
     /// The page data block's JSON, escaped for `<script type="application/json">` (docs/skins.md, "Page data").
-    /// The member card at the top of the aside on pages without places, drawn by the member-card block's view
-    /// without block hooks.
-    fn member_card(&self) -> String {
-        blocks::render(self, &blocks::BlockView::bare(blocks::Body::MemberCard)).unwrap_or_else(
-            |error| {
-                tracing::error!(%error, "the member card failed to render");
-                String::new()
-            },
-        )
-    }
-
     fn page_data_json(&self) -> String {
         self.page_data.json(self)
     }

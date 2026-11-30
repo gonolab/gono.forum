@@ -147,46 +147,21 @@ async fn member_search_page(
     })
 }
 
-/// The right column is the same as on the thread search page: member card, popular and latest threads.
+/// The aside of the site's member lists (member search, the leaderboard, the friend links, the verified members): the
+/// blocks of the `site.aside` place (docs/skins.md, "Places and blocks"), by default the member card and the hot and
+/// latest threads, as the thread search page has them.
 pub(super) async fn fill_sidebar(state: &AppState, p: &mut PageMeta<'_>) -> Option<Response> {
-    let viewer_uid = state.viewer.session.as_ref().map(|s| s.member.uid);
-    let forums = state
-        .frame
-        .listable_forums(&state.frame.forum_filters.timeline_excluded());
-    let blocked = match viewer_uid {
-        Some(uid) => match content::blocked_authors(&state.db, uid).await {
-            Ok(blocked) => blocked,
-            Err(error) => return Some(database_error(state, error)),
-        },
-        None => Vec::new(),
-    };
-    let mut overview = match content::layered_sidebar_for_viewer(
-        &state.db,
-        &state.global,
-        &state.timed_cache(),
-        content::ListViewer {
-            uid: viewer_uid,
-            forums: &forums,
-            blocked_uids: &blocked,
-        },
-        content::SidebarParams::from_settings(&state.frame.settings),
-        &content::ListScope::All,
-        &state.frame.statistics_fids(),
-    )
-    .await
-    {
-        Ok(overview) => overview,
-        Err(error) => return Some(database_error(state, error)),
-    };
-    p.sidebar = Some(SidebarTopics {
-        hot: std::mem::take(&mut overview.hot),
-        latest: std::mem::take(&mut overview.latest),
-    });
     if let Some(session) = &state.viewer.session {
         match state.member_summary(session.member.actor()).await {
             Ok(summary) => p.member_summary = Some(summary),
             Err(error) => return Some(database_error(state, error)),
         }
     }
-    None
+    match blocks::place(state, p, blocks::Page::other(crate::layout::Page::Site)).await {
+        Ok(placed) => {
+            p.places = placed;
+            None
+        }
+        Err(error) => Some(database_error(state, error)),
+    }
 }

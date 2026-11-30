@@ -181,11 +181,13 @@ anything unread, which decides whether "Mark all as read" is shown, is one `LIMI
 
 ## Sidebars, the pinned block and feeds
 
-The asides of the home and board pages show hot and latest threads as `threads` blocks of their layout ([data.md](data.md);
-[skins.md](skins.md), "Places and blocks"), read by `content::sources` with the statements below and cached in
-`data-threads`; the member area and the other pages with these two cards keep `content::layered_sidebar_for_viewer`
-(`sidebar-topics`), and so does the page for an address the site does not have, which lists them under its search
-(`errors/status.html`; from the shared cache for visitors, so a stream of unknown addresses reads nothing more).
+The asides of the home and board pages, of the member center and of the site's member lists (the leaderboard, the
+friend links, the verified members and member search) show hot and latest threads as `threads` blocks of their layout
+([data.md](data.md); [skins.md](skins.md), "Places and blocks": `home.aside`, `board.aside`, `member.aside`,
+`site.aside`), read by `content::sources` with the statements below and cached in `data-threads`; a layout that
+empties the place reads nothing. The page for an address the site does not have keeps
+`content::layered_sidebar_for_viewer` (`sidebar-topics`) and lists them under its search (`errors/status.html`; from
+the shared cache for visitors, so a stream of unknown addresses reads nothing more).
 
 - **Hot threads** (`content::hot_topics`): `gonof_thread_global_active` takes the range `lastpost >= now − hot days`,
   filters `displayorder >= 0`, `replies > 0`, the scope and the viewer in the index, then sorts by `replies DESC,

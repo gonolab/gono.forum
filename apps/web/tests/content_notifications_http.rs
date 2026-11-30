@@ -467,10 +467,17 @@ async fn mention_and_quote_notices_render_current_kind_and_first_post_open_check
     assert!(response.2.contains("mentioned you"));
     assert!(response.2.contains("quoted your post"));
     assert_eq!(response.2.matches(">View content</button>").count(), 2);
-    // The "Latest threads" card in the right column lists the public threads published in this run, so only the body half is
-    // checked; otherwise it would be mistaken for a notification leak.
+    // The "Latest threads" card in the right column (and the page data block, which carries its records) lists the
+    // public threads published in this run, so only the main column is checked; otherwise it would be mistaken for a
+    // notification leak.
     let other_member = f.get("/my/notifications", Some(2)).await.2;
-    let panel = other_member.split("<aside").next().unwrap();
+    let panel = other_member
+        .split("<main")
+        .nth(1)
+        .unwrap()
+        .split("<aside")
+        .next()
+        .unwrap();
     assert!(!panel.contains("Mention notice thread"));
     assert_eq!(
         f.get("/my/notifications", None).await.0,

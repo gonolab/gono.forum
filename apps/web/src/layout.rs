@@ -28,10 +28,15 @@ pub enum Place {
     ThreadFoot,
     Footer,
     SideNav,
+    /// The aside of the site's member lists: the leaderboard, the friend links, the verified members and member
+    /// search.
+    SiteAside,
+    /// The aside of the member center (`/my/…`), after the member's own card, which always stays.
+    MemberAside,
 }
 
 impl Place {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::HomeAside,
         Self::BoardAside,
         Self::ThreadAside,
@@ -41,6 +46,8 @@ impl Place {
         Self::ThreadFoot,
         Self::Footer,
         Self::SideNav,
+        Self::SiteAside,
+        Self::MemberAside,
     ];
 
     pub fn name(self) -> &'static str {
@@ -54,6 +61,8 @@ impl Place {
             Self::ThreadFoot => "thread.foot",
             Self::Footer => "footer",
             Self::SideNav => "side.nav",
+            Self::SiteAside => "site.aside",
+            Self::MemberAside => "member.aside",
         }
     }
 
@@ -65,14 +74,21 @@ impl Place {
     pub fn capacity(self) -> usize {
         match self {
             Self::HomeAside | Self::BoardAside => 8,
-            Self::ThreadAside => 6,
+            Self::ThreadAside | Self::SiteAside | Self::MemberAside => 6,
             Self::HeadHome | Self::HeadBoard | Self::HeadThread | Self::ThreadFoot => 2,
             Self::Footer | Self::SideNav => 4,
         }
     }
 
     pub fn aside(self) -> bool {
-        matches!(self, Self::HomeAside | Self::BoardAside | Self::ThreadAside)
+        matches!(
+            self,
+            Self::HomeAside
+                | Self::BoardAside
+                | Self::ThreadAside
+                | Self::SiteAside
+                | Self::MemberAside
+        )
     }
 
     /// Whether a block of this kind and view may sit here (docs/skins.md, "Place rules").
@@ -119,10 +135,20 @@ pub enum Page {
     Home,
     Board,
     Thread,
+    /// The leaderboard, the friend links, the verified members and member search.
+    Site,
+    /// The member center's pages.
+    Member,
 }
 
 impl Page {
-    pub const ALL: [Self; 3] = [Self::Home, Self::Board, Self::Thread];
+    pub const ALL: [Self; 5] = [
+        Self::Home,
+        Self::Board,
+        Self::Thread,
+        Self::Site,
+        Self::Member,
+    ];
 
     pub fn places(self) -> &'static [Place] {
         match self {
@@ -145,6 +171,9 @@ impl Page {
                 Place::ThreadFoot,
                 Place::Footer,
             ],
+            // These pages have no page head and no footer blocks: they kept their own asides until these places.
+            Self::Site => &[Place::SideNav, Place::SiteAside],
+            Self::Member => &[Place::SideNav, Place::MemberAside],
         }
     }
 }
@@ -864,8 +893,9 @@ pub fn resolve<'a>(
 
 /// The core default layout: what the templates showed before layouts. The asides of the home page (member card,
 /// hot and latest threads, recently viewed, site statistics with the newest members, friend links), of board pages
-/// (member card, hot and latest threads of the board) and of thread pages (member card), and the board head of board
-/// pages; the other places are empty.
+/// (member card, hot and latest threads of the board), of thread pages (member card), of the site's member lists
+/// (member card, hot and latest threads) and of the member center (hot and latest threads, after the member's own
+/// card), and the board head of board pages; the other places are empty.
 pub fn core_default() -> &'static Places {
     static CORE: LazyLock<Places> = LazyLock::new(|| {
         let core = |id: &str, core: Core, keep: bool| json!({"id": id, "source": core.name(), "keep_on_phone": keep});
@@ -900,6 +930,19 @@ pub fn core_default() -> &'static Places {
             "thread.foot": [],
             "footer": [],
             "side.nav": [],
+            "site.aside": [
+                core("member-card-site", Core::MemberCard, false),
+                {"id": "hot-site", "source": "threads", "view": "mini-list", "title": {"key": "block-title-hot"},
+                 "params": {"scope": "current", "sort": "hot", "days": "site", "limit": "site"}},
+                {"id": "latest-site", "source": "threads", "view": "mini-list", "title": {"key": "block-title-latest"},
+                 "params": {"scope": "current", "sort": "created", "limit": "site"}},
+            ],
+            "member.aside": [
+                {"id": "hot-member", "source": "threads", "view": "mini-list", "title": {"key": "block-title-hot"},
+                 "params": {"scope": "current", "sort": "hot", "days": "site", "limit": "site"}},
+                {"id": "latest-member", "source": "threads", "view": "mini-list", "title": {"key": "block-title-latest"},
+                 "params": {"scope": "current", "sort": "created", "limit": "site"}},
+            ],
         });
         Places::parse(&document).expect("the core default layout passes its own checks")
     });

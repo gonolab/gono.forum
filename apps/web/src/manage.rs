@@ -1554,7 +1554,8 @@ mod tests {
             "interaction.downvote",
             "interaction.favorite",
             "interaction.reaction",
-            // Data source and cache block names.
+            // Data source, layout place and cache block names.
+            "site.aside",
             "site.links",
             "site.stats",
             // File names.

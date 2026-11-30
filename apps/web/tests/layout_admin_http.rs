@@ -82,11 +82,19 @@ async fn edits_go_to_a_draft_that_is_previewed_and_published() {
     let site = Site::new(true).await;
     let editor = site.get("/manage/layout", Some(&site.admin)).await;
     assert_eq!(editor.status, StatusCode::OK, "{}", editor.body);
-    assert_eq!(editor.body.matches("data-layout-place=").count(), 9);
+    assert_eq!(editor.body.matches("data-layout-place=").count(), 11);
     assert!(
         editor.body.contains("data-layout-place=\"thread.foot\""),
         "the thread page's foot is a place of its own"
     );
+    for place in ["site.aside", "member.aside"] {
+        assert!(
+            editor
+                .body
+                .contains(&format!("data-layout-place=\"{place}\"")),
+            "{place}"
+        );
+    }
     assert_eq!(
         rows(&editor.body, PLACE),
         6,

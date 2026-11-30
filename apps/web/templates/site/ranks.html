@@ -17,8 +17,8 @@
   </ol>
 </div></div>
 <aside class="layout__aside" aria-label="{{ p.t.home_sidebar() }}">
-  {% include "partials/user_card.html" %}
-  {% include "partials/sidebar.html" %}
+  {#- The site.aside place's blocks (docs/skins.md, "Places and blocks"). #}
+  {%- for html in p.places.aside %}{{ html|safe }}{% endfor %}
 </aside>
 </div>
 {% endblock %}

@@ -306,10 +306,11 @@ The templates also write hooks for stylesheets and scripts that are not part of 
   prefix, points and index names and date style, the records of the page's data-source blocks, and on a board
   directory home its boards' latest threads. It carries nothing personal, and its JSON is escaped like the JSON-LD
   blocks.
-- **Places and blocks.** The asides, page heads and footer of the home, board and thread pages are places that show
-  blocks: data sources with a view, or core cards (`layout.rs`, `router/blocks.rs`, `templates/blocks/`). The domain's
-  layout document, the site's, the skin's manifest and the core default layout decide them place by place; the core
-  default renders the pages as they were before layouts.
+- **Places and blocks.** The asides, page heads and footer of the home, board and thread pages, and the asides of the
+  site's member lists and the member center, are places that show blocks: data sources with a view, or core cards
+  (`layout.rs`, `router/blocks.rs`, `templates/blocks/`). The domain's layout document, the site's, the skin's manifest
+  and the core default layout decide them place by place; the core default renders the pages as they were before
+  layouts.
 - **Frame.** A skin's manifest also chooses the page frame ([skins.md](skins.md), "Frame"): side navigation from the
   `side.nav` place on every front page, the page head as a banner, the board directory home page (which layout
   documents may choose too) and built-in behavior modules; `<html>` carries the choices as `data-*` attributes.

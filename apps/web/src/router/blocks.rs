@@ -60,6 +60,22 @@ pub(super) struct Page<'a> {
     pub directory: bool,
 }
 
+impl Page<'_> {
+    /// A page without a board, a thread or a board head: the site's member lists and the member center.
+    pub fn other(kind: layout::Page) -> Self {
+        Self {
+            kind,
+            board: None,
+            thread: None,
+            board_head: None,
+            friend_links: false,
+            list_revision: None,
+            blocked: None,
+            directory: false,
+        }
+    }
+}
+
 /// The board directory a home page opens with: the top-level boards the visitor sees, with their counts and latest
 /// threads, read through the `boards` data source.
 pub(super) struct Directory {
@@ -80,7 +96,7 @@ pub(super) struct BlockView {
     pub keep: bool,
     pub title: String,
     pub body: Body,
-    /// Whether the outer element carries the block hooks; the member card drawn outside places has none.
+    /// Whether the outer element carries the block hooks; the board head of search results has none.
     hooked: bool,
 }
 
@@ -108,7 +124,7 @@ impl BlockView {
         }
     }
 
-    /// The member card on pages without places (`partials/user_card.html`).
+    /// A block's view drawn outside places, without block hooks: the board head of search results.
     pub fn bare(body: Body) -> Self {
         Self {
             id: String::new(),
@@ -394,7 +410,11 @@ pub(super) struct Placed {
 impl Placed {
     fn slot(&mut self, place: Place) -> &mut Vec<String> {
         match place {
-            Place::HomeAside | Place::BoardAside | Place::ThreadAside => &mut self.aside,
+            Place::HomeAside
+            | Place::BoardAside
+            | Place::ThreadAside
+            | Place::SiteAside
+            | Place::MemberAside => &mut self.aside,
             Place::HeadHome | Place::HeadBoard | Place::HeadThread => &mut self.head,
             Place::ThreadFoot => &mut self.foot,
             Place::Footer | Place::SideNav => &mut self.footer,

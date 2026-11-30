@@ -293,6 +293,14 @@ fn place_label(place: Place) -> (&'static str, &'static str) {
         ),
         Place::Footer => (t.layout_place_footer(), t.layout_place_footer_note()),
         Place::SideNav => (t.layout_place_side_nav(), t.layout_place_side_nav_note()),
+        Place::SiteAside => (
+            t.layout_place_site_aside(),
+            t.layout_place_site_aside_note(),
+        ),
+        Place::MemberAside => (
+            t.layout_place_member_aside(),
+            t.layout_place_member_aside_note(),
+        ),
     }
 }
 
