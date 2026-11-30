@@ -15,6 +15,9 @@
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "Space Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo,
     Consolas, monospace;
+  /* Counts, ranks, levels, floor numbers and page links (docs/styles.md, "Design variables"); a skin that wants them
+     in the body font sets this alone. They keep even widths (tabular-nums) in either. */
+  --font-figures: var(--font-mono);
 }
 
 /* Safe areas. Environments without safe-area insets (desktop browsers, the official visual baseline) all fall back

@@ -1412,6 +1412,7 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 .profile__head .tally__value {
   font-family: var(--font-sans);
+  font-variant-numeric: normal;
   font-size: 24px;
   font-weight: 400;
 }

@@ -214,7 +214,8 @@
 }
 
 .floor__number {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
 

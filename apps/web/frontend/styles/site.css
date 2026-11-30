@@ -223,7 +223,8 @@ main#main {
 .signin-stats dd {
   margin: 2px 0 0;
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 16px;
 }
 .signin-calendar {
@@ -249,7 +250,8 @@ main#main {
   border-radius: var(--r-sm);
   background: var(--panel-alt);
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   text-align: center;
 }
@@ -347,7 +349,8 @@ button.page-jump-btn {
 }
 .today-gains dd {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
 
@@ -375,7 +378,8 @@ button.page-jump-btn {
 }
 .directory-count {
   color: var(--text-subtle);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 400;
 }

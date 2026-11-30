@@ -936,6 +936,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   background: var(--panel-hover);
   color: var(--text-muted);
   font-family: inherit;
+  font-variant-numeric: normal;
   font-weight: 600;
 }
 
@@ -1183,6 +1184,7 @@ html:not([data-composer-dock="open"]) .reply-box {
 .profile__head .tally__value {
   order: -1;
   font-family: var(--font-sans);
+  font-variant-numeric: normal;
   font-size: 15px;
   font-weight: 600;
 }

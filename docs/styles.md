@@ -197,7 +197,8 @@ roles, `tag--honor` the warning roles and `tag--state` (frozen or deleting accou
 | `--gap` | 20px | Gap between the main column and the aside, and between aside cards |
 | `--post-image-max` | 720px | Widest image in a post body |
 | `--font-sans` | system UI fonts, with CJK fallbacks | Interface and post text |
-| `--font-mono` | Space Mono, then system monospace | Code, digits and other monospaced text |
+| `--font-mono` | Space Mono, then system monospace | Code and other monospaced text |
+| `--font-figures` | `var(--font-mono)` | Figures: counts and statistics, ranks, levels, floor numbers, page links, the pager and the days of the sign-in calendar, always with even widths (`tabular-nums`); a skin that sets its figures in the body font sets `--font-figures: var(--font-sans)` on `:root` |
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Transitions |
 | `--safe-top`, `--safe-right`, `--safe-bottom`, `--safe-left` | `env(safe-area-inset-*)`, 0 where there is none | Room for notches and gesture bars |
 | `--masthead-h` | 61px; 57px from 900px down, 53px from 760px down | The header's height with its bottom border, set in `frame.css` beside the header's sizes |

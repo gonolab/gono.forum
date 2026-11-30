@@ -867,7 +867,8 @@ select.control:dir(rtl) {
   flex: none;
   align-self: center;
   inline-size: 28px;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 15px;
   font-weight: 600;
   color: var(--text-muted);
@@ -1065,7 +1066,8 @@ a.row-title:hover {
   border-radius: var(--r-pill);
   background: var(--panel-alt);
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   line-height: 18px;
   text-decoration: none;
@@ -1134,7 +1136,8 @@ a.row-title:hover {
 }
 
 .row-stat {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
@@ -1256,7 +1259,8 @@ a.row-title:hover {
 .tag--level {
   background: var(--accent-soft);
   color: var(--accent);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
 }
 
 .tag--verified {
@@ -1437,7 +1441,8 @@ a.row-title:hover {
 
 .site-stats__item > dd {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 17px;
   font-weight: 600;
   color: var(--text);
@@ -1732,7 +1737,8 @@ a.person__name:hover {
   gap: 4px;
   margin: 0;
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
@@ -1954,7 +1960,7 @@ a.person__name:hover {
   border-radius: var(--r-sm);
   background: var(--panel);
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: 14px;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
