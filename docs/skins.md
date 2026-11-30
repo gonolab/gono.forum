@@ -117,12 +117,75 @@ Built-in skins follow every rule of [styles.md](styles.md) ("Two kinds of rules"
 of them, and use only the hooks below, so they show what a skin can do without changing the templates. Any site can
 choose them at `/manage/skins`.
 
-| Skin | Look | Frame, layout and behavior modules | Palettes |
-| --- | --- | --- | --- |
-| `default` | The standard look: the core color scheme unchanged and no stylesheet. | Top navigation, the core default layout, no modules. | `default` |
-| `atrium` | A white page between two light grey rails, wider than the default look's (`--container` 1320px) and with 16px body text, round avatars with capital initials. Lists are flat rows divided by rules: the title on its own line, then the tags (a locked thread's lock icon first), the board as a badge in its color with its glyph (the optional `.board-chip`; on a board's own page only rows of a child board keep it) and the time the thread began (the optional `row-meta__started`), the author's name kept for screen readers; likes, replies and views as stat boxes, each number over its word (the optional `row-meta__likes` and `row-meta__word`), and beside a rule in the board's color the last reply as a teaser: the last replier's avatar (the latest of the optional `row-posters`) and the time over two lines of the reply (the optional `row-last-excerpt`; a row without them keeps the replier's name over the time), folded back into the line of labels from 900px down without the likes, the words and the starting time; on phones the line under the title keeps only the labels (the pin icon instead of the pinned tag), the board badge, the replies and the time of the last activity as plain figures. The sort and category filters are two menus (the `list-menus` module) in a bordered bar that sticks at the top of the window, with the new-thread button at its end, for visitors the optional one that asks them to sign in (`list-toolbar__compose--guest`). The board directory shows each board's glyph on a square in its color (a dot on a neutral square for a board without one), its child boards in two columns after small arrows, its threads and posts as stat boxes (the optional `row-meta__posts` in place of the posts today, as in the board head and the forum directory) and its latest thread as the same teaser (the poster's avatar and when, the name kept for screen readers, then two lines of the last reply, the optional `board-dir__last-excerpt`; the thread's title stays as the link over the teaser for screen readers, and in view while the thread has no replies); on phones a board's counts are one line of figures and its latest thread one line, the title before the time, and the home page leaves out the board strip. Unread threads have their title in the accent and show the `row-unread` words as a badge instead of the dot. A board page opens with the optional trail to the home page (a top-level board's `nav.crumbs[data-optional]`), the board's glyph on a 60px square beside its name (the optional `board-head__glyph`) over its counts as badges (the optional `board-head__counts`), then its child boards as the directory's rows (the `boards` block in its `rows` view), so the child boards' tabs over the list are left out; the forum directory (`/forums`) marks each board the same way. The rows of the other lists in a pane (a member's space, the member area) start at the pane's edge, like its tabs. Thread pages show under the title one line with the thread's board as the same badge (`thread-head__board`, beside the breadcrumb's link), the tags and the counts, among them the number of members who posted (the optional `thread-stats__posters`), hang the posts on a vertical rule with the avatar on it, a green dot on the avatars of authors who are online and a grey one on the others' (the `online-status` module), over a reply to another post that post's author's avatar and the start of what it says (the optional `floor__context-avatar` and `floor__context-excerpt`), and in the flat view a "Show replies" button under a reply with nested replies, which opens them under it (the optional `floor__replies` and the `inline-replies` module), and show the Reply and Quote icons, with each post's other tools in a menu behind a toggle at the end of its actions (the `post-tools-menu` module); a reply's link to its floor in the other view is left out, since the switch over the replies does that. The Reply button heads the aside over the timeline (its heading for screen readers only), and the two stick together at the top of the window; from 760px down, where the aside folds away, the thread head shows its optional Reply button. Log in and sign up have no card: the tabs read as a 28px title. A member's space opens without a card, a 128px avatar beside a 28px name over the counts as boxes. | The rail header ("Rail header"): side navigation without the header's boards, on wide screens as a rail of the site's destinations at the start edge, which the reader can widen to show their names (the `rail-expand` module), with the header's tools in a rail at the end edge, on phones a bar at the bottom; round avatars, the page head in the column, the board directory as the home page. `side.nav`: `nav-site`; `page.head.board`: `board-head`, then `boards` in its `rows` view with `parent: "current"`, counts and latest threads; `home.aside` and `board.aside`: empty, and an aside without blocks folds away; `thread.aside`: `thread-reply`, then `thread.outline` in its `timeline` view. The modules `timeline`, `progress`, `autohide-header`, `docked-composer`, `post-tools-menu`, `rail-expand`, `online-status`, `infinite-scroll`, `list-menus` and `inline-replies`. | `main` (blue, default); `forest`, `plum`, `teal` and `slate` change the accent, each in light and dark mode with the same grounds and text. |
-| `harbor` | A white ground with flat surfaces. Topic lists are flat rows with each row's board as a label in the board's color at the end of the row and a reply count column; under the title, the last reply's poster and when (the author's name kept for screen readers where there is a reply, since the avatar shows the author); pinned and locked threads carry the pin and lock as round badges on the avatar's start edge (instead of the pinned tag), a pinned thread two lines of its opening post (the optional `row-opening-excerpt`), unread rows a bold title and count instead of the dot. The sort and category filters are two grey menus (the `list-menus` module), without the toolbar's new-thread button (the side column and the phone header have one), and more rows load as the reader nears the end (`infinite-scroll`). The header's search field suggests threads and members as the reader types (`search-suggest`), and members get a bell that opens their notifications in a panel (`notification-menu`) and their name beside the avatar (the optional `account-nav__name`). The home page opens under a welcome band with the site's name and description, centered in the hero colors, which the reader can close (`hero-dismiss`); board pages open under a band in the board's color with its glyph and its name in bold at the start; both bands span the page to the window's edges, over the board column too. The side column holds the new-thread button (in the board's color on a board's pages), the link to all threads, the boards with their glyphs (a board's child boards only under the board being read) and the link to the forum directory. Thread pages leave the board column out: the title band in the board's color (`article.thread`) heads the posts with the thread's board as a tag in reverse (the optional `thread-head__board`, in place of the breadcrumb) over the title and the thread's tools, without the labels and counts; the aside holds the Reply button, a Share button (`share`) and the timeline with its ends named (the optional `timeline__end-label`), sticking under the top of the window; posts sit beside a 64px round avatar with a rule between them, their header the name and the time (a link to the floor, so the floor number, the level and the opening poster's mark are left out), a reply's context as a grey tag as wide as its words, who replied to each post (`repliers`) and, for members, who liked it (`likers`), and each post's tools in a menu (`post-tools-menu`); each reply's link to the other view is left out. The forum directory is a grid of tiles in each board's color, with the board's child boards as names and its latest thread at the foot (the optional `row-latest`); a member's space opens with its head in the band across the page, a 96px avatar and the counts as one line; log in and sign up are a card with the tabs as its centered title and the links in a grey foot. On phones the header shows a back button, the page's title, a search button and a new-thread button, a row's board label shares the line under its title with the meta, and the page links and the board strip are left out. | Side navigation without the header's boards (the drawer holds them on thread pages at every width); round avatars; the page head as a band across the page (`page_head = "wide"`); the thread list as the home page; thread pages without the side column (`thread_side_nav = false`); the phone header with the page's title (`phone_header = "title"`). `side.nav`: the board tree (its optional links to all threads and to the forum directory shown); `page.head.home`: `site-intro`; `home.aside` and `board.aside`: empty; `thread.aside`: `thread-reply`, then `thread.outline` in its `timeline` view. The modules `timeline`, `progress`, `autohide-header`, `docked-composer`, `list-menus`, `infinite-scroll`, `hero-dismiss`, `share`, `likers`, `repliers`, `post-tools-menu`, `search-suggest` and `notification-menu`. | `main` (slate, default); `contrast` strengthens secondary text, lines and field borders; `colored` draws the header in the main color. |
-| `ledger` | After Discourse's Foundation theme: flat white pages ruled into columns, no cards, thin rules between items, small square corners and filled guest buttons. Topic lists are columns: the pin and lock icons (instead of the pinned tag) and the title over the board badge (the board's glyph in its color, or a square where it has none, `row-end`; on a board's own page only rows of another board keep it) and the labels (categories as a colored dot and a name), a pinned thread's first three lines under them (the optional `row-opening-excerpt`), then the posters (`row-posters`, the author and up to four recent posters as small round avatars, the latest ringed; on phones the author's avatar alone), the replies as a bold count, views and activity, under the optional column heads (`rows-head`) and without the counts' icons, busy counts (`data-heat`) in amber, orange and red; unread titles are a step heavier, with the number of new replies as a small count where it is known (beside the labels, on phones on a line of its own under them), and the titles of threads read to their last floor are grey (`is-read`, "Unread"). Rows have no page links: more rows load as the reader scrolls (`infinite-scroll`), and a button over the list says when newer threads wait (`new-threads`). The home page opens with a welcome over a search field (the `site-intro` block with its optional welcome and search). The sort tabs are plain words with the current one in the accent, the forum directory the last of them (the optional `tabs__item--boards`); on phones the rows show the bare reply count and the board strip is left out (the drawer lists the boards). Times read as Discourse writes them ("3 h", "2 d", "Aug 28", `short-dates`). A board's page opens with its head as a band in the board's color, the glyph, name and description centered and the follow, hide and block controls behind a bell at its end (`head-menus`); the forum directory opens with the same tabs (the optional `forum-directory__tabs`, its heading for screen readers only) over boxes three to a row across the main column, each with a start edge in its board's color, the board's glyph before its name and the child boards as a line of glyphs and names. Numbers are in the body font with even widths. The header's search panel suggests threads and members (`search-suggest`), members' notifications join their account menu, with the unread count on the avatar (`account-notifications`), and once a thread's title has scrolled away the header shows it with the board badge (`header-title`). Posts are flat, with a 48px round avatar; the head has the author's name in muted bold and, on the end side, whom the post answers (the reply tag with the answered author's avatar, the optional `floor__context-avatar`; on phones on a line of its own) and the time, without the floor number, the view switch, the level and the author tag; the actions sit on the end side, Quote and the bookmark as icons only, the like as a heart (`frame.like_heart`) and counts of nothing left out (`data-zero`), the post's tools in a menu (`post-tools-menu`) that also holds the bookmark, the downvote, the tip and Quote, a button that copies the floor's link before it (`post-menu`), and Reply last, the opening post's too; for members a post's likes are a button before the heart that shows who liked it (`like-count`). In the flat view a reply's nested replies open under it (`inline-replies`), and a member's name or avatar opens their card (`user-card`). Selecting text in a post offers to quote it (`quote-selection`), and keys move through threads and floors (`shortcuts`). The thread head shows the title, after the pin and lock icons of a pinned or locked thread (`thread-head__icons`, in place of the pinned tag), over the board badge (`thread-head__board`, in place of the breadcrumb) and the tags, a plain thread's category left out; the thread summary (`thread-summary`) follows the opening post in place of the head's counts: replies, views, likes, the members who posted and the avatars of the most active (`frame.thread_participants`), the reading time and the links, then the link to the most liked replies (`thread-summary__top`) and the switch between the nested and flat views at its end in place of the replies head, and comes again after the floors of a thread with ten replies or more. After the last floor come the thread's tools, follow, move, Share (`share`) and Reply last (`frame.thread_actions_foot`), then the board's latest threads as a table ("Related threads"). The docked reply box has no bar while it is closed and holds no unfinished reply: the Reply buttons open it, the one under the timeline among them; it is as wide as the main column's measure under a rule in the accent, its head on one line, the live preview beside the field from 900px up and Cancel a plain word; the new-thread buttons open a new thread in the same box, its title and board on one row. A member's head is flat: a 96px avatar, the name large and the counts in one line, messages and following beside it and blocking and reporting behind "more" (`head-menus`), and their activity lists the title in the link color over the board's glyph and name and the time; member pages have no aside, nor have the member center (whose card becomes a head with its links as tabs), ranks, friend links, verified members and member search. Error pages have the way home as a button. The footer ends the main column (`frame.colophon_column`). The side column lists a member's own threads and messages and the staff's content management after the site's destinations (the `nav-site` block's optional entries), and ends with a "More" menu of the footer's links, the theme switch and the shortcuts button (`frame.side_foot`). On phones a floor's avatar stands beside the name and the time and the post takes the whole width, Reply is its icon alone, a thread page's header begins with a way back to its board (the optional `masthead__back--thread`), and a floating button shows the floor being read and opens the timeline (`floor-position`). In a post a quote of a post is one box under the quoted post's name (`post-quote__head`), a mention a grey pill, a table ruled across only, a code block has a copy button (`code-copy`) and an image opens over the page (`image-viewer`); "Edited" is a pencil (`floor__edited-icon`). The newest-replies lists mark the reader's last visit (`last-visit`) and end by saying so (`list-end`), and a thread ends with where to read on (`thread-more`). The timeline's first end and handle name the day and its last end how long ago (`short-dates`). | Side navigation without the header's boards, round avatars, the page head in the column, the thread list as the home page, the compact header ("Compact header"), the thread summary's likes and people (`thread_participants = true`), the thread's tools after the floors (`thread_actions_foot = true`), the heart (`like_heart = true`), the side column's foot (`side_foot = true`) and the footer in the main column (`colophon_column = true`). `page.head.home`: `site-intro`; `side.nav`: `nav-site` (the site's own destinations, without the new-thread entry and the forum directory), the board tree (a small "Forums" heading, which `side-sections` makes a toggle that folds the section, and its link to the forum directory shown; each board with its glyph, or a square, in its color; without the tree's new-thread button and its link to all threads) and the header's navigation entries (which show only when the site has a navigation document, see "Core blocks"); `home.aside` and `board.aside`: empty, so the list columns take the whole main column; `thread.aside`: the timeline alone, its heading for screen readers only; `thread.foot`: `threads` of the thread's board in the `table` view, newest replies first, "Related threads". Twenty-four modules: `timeline`, `progress`, `header-title`, `docked-composer`, `side-nav-toggle`, `post-tools-menu`, `infinite-scroll`, `search-suggest`, `account-notifications`, `share`, `like-count`, `side-sections`, `quote-selection`, `shortcuts`, `new-threads`, `floor-position`, `inline-replies`, `user-card`, `short-dates`, `post-menu`, `head-menus`, `code-copy`, `image-viewer` and `last-visit`. | `blue` (default); `teal` and `indigo` change only the accent; `contrast` darkens text, rules and borders. |
+#### `default`
+
+**Look.** The standard look: the core color scheme unchanged and no stylesheet.
+
+**Frame, layout and behavior modules.** Top navigation, the core default layout, no modules.
+
+**Palettes.** `default`
+
+#### `atrium`
+
+**Look.**
+
+- A white page between two light grey rails, wider than the default look's (`--container` 1320px) and with 16px body
+  text, round avatars with capital initials.
+- Lists are flat rows divided by rules: the title on its own line, then the tags (a locked thread's lock icon first),
+  the board as a badge in its color with its glyph (the optional `.board-chip`; on a board's own page only rows of a
+  child board keep it) and the time the thread began (the optional `row-meta__started`), the author's name kept for
+  screen readers; likes, replies and views as stat boxes, each number over its word (the optional `row-meta__likes` and
+  `row-meta__word`), and beside a rule in the board's color the last reply as a teaser: the last replier's avatar (the
+  latest of the optional `row-posters`) and the time over two lines of the reply (the optional `row-last-excerpt`; a row
+  without them keeps the replier's name over the time), folded back into the line of labels from 900px down without the
+  likes, the words and the starting time; on phones the line under the title keeps only the labels (the pin icon instead
+  of the pinned tag), the board badge, the replies and the time of the last activity as plain figures.
+- The sort and category filters are two menus (the `list-menus` module) in a bordered bar that sticks at the top of the
+  window, with the new-thread button at its end, for visitors the optional one that asks them to sign in
+  (`list-toolbar__compose--guest`).
+- The board directory shows each board's glyph on a square in its color (a dot on a neutral square for a board without
+  one), its child boards in two columns after small arrows, its threads and posts as stat boxes (the optional
+  `row-meta__posts` in place of the posts today, as in the board head and the forum directory) and its latest thread as
+  the same teaser (the poster's avatar and when, the name kept for screen readers, then two lines of the last reply, the
+  optional `board-dir__last-excerpt`; the thread's title stays as the link over the teaser for screen readers, and in
+  view while the thread has no replies); on phones a board's counts are one line of figures and its latest thread one
+  line, the title before the time, and the home page leaves out the board strip.
+- Unread threads have their title in the accent and show the `row-unread` words as a badge instead of the dot.
+- A board page opens with the optional trail to the home page (a top-level board's `nav.crumbs[data-optional]`), the
+  board's glyph on a 60px square beside its name (the optional `board-head__glyph`) over its counts as badges (the
+  optional `board-head__counts`), then its child boards as the directory's rows (the `boards` block in its `rows` view),
+  so the child boards' tabs over the list are left out; the forum directory (`/forums`) marks each board the same way.
+- The rows of the other lists in a pane (a member's space, the member area) start at the pane's edge, like its tabs.
+- Thread pages show under the title one line with the thread's board as the same badge (`thread-head__board`, beside the
+  breadcrumb's link), the tags and the counts, among them the number of members who posted (the optional
+  `thread-stats__posters`), hang the posts on a vertical rule with the avatar on it, a green dot on the avatars of
+  authors who are online and a grey one on the others' (the `online-status` module), over a reply to another post that
+  post's author's avatar and the start of what it says (the optional `floor__context-avatar` and
+  `floor__context-excerpt`), and in the flat view a "Show replies" button under a reply with nested replies, which opens
+  them under it (the optional `floor__replies` and the `inline-replies` module), and show the Reply and Quote icons,
+  with each post's other tools in a menu behind a toggle at the end of its actions (the `post-tools-menu` module); a
+  reply's link to its floor in the other view is left out, since the switch over the replies does that.
+- The Reply button heads the aside over the timeline (its heading for screen readers only), and the two stick together
+  at the top of the window; from 760px down, where the aside folds away, the thread head shows its optional Reply
+  button.
+- Log in and sign up have no card: the tabs read as a 28px title.
+- A member's space opens without a card, a 128px avatar beside a 28px name over the counts as boxes.
+
+**Frame, layout and behavior modules.** The rail header ("Rail header"): side navigation without the header's boards, on
+wide screens as a rail of the site's destinations at the start edge, which the reader can widen to show their names (the
+`rail-expand` module), with the header's tools in a rail at the end edge, on phones a bar at the bottom; round avatars,
+the page head in the column, the board directory as the home page.
+
+- `side.nav`: `nav-site`;
+- `page.head.board`: `board-head`, then `boards` in its `rows` view with `parent: "current"`, counts and latest threads;
+- `home.aside` and `board.aside`: empty, and an aside without blocks folds away;
+- `thread.aside`: `thread-reply`, then `thread.outline` in its `timeline` view.
+
+The modules `timeline`, `progress`, `autohide-header`, `docked-composer`, `post-tools-menu`, `rail-expand`,
+`online-status`, `infinite-scroll`, `list-menus` and `inline-replies`.
+
+**Palettes.** `main` (blue, default); `forest`, `plum`, `teal` and `slate` change the accent, each in light and dark
+mode with the same grounds and text.
 
 #### What Atrium leaves out of Harmony
 
@@ -148,6 +211,57 @@ out, so the work can start again from here:
   - A member's space keeps its navigation on the end side: at the start edge the order of its tabs for the keyboard
     would differ from the order on screen.
 - **Left out on purpose**: the widgets on a NodeBB site's home page belong to that site, not to the theme.
+
+#### `harbor`
+
+**Look.**
+
+- A white ground with flat surfaces.
+- Topic lists are flat rows with each row's board as a label in the board's color at the end of the row and a reply
+  count column; under the title, the last reply's poster and when (the author's name kept for screen readers where there
+  is a reply, since the avatar shows the author); pinned and locked threads carry the pin and lock as round badges on
+  the avatar's start edge (instead of the pinned tag), a pinned thread two lines of its opening post (the optional
+  `row-opening-excerpt`), unread rows a bold title and count instead of the dot.
+- The sort and category filters are two grey menus (the `list-menus` module), without the toolbar's new-thread button
+  (the side column and the phone header have one), and more rows load as the reader nears the end (`infinite-scroll`).
+- The header's search field suggests threads and members as the reader types (`search-suggest`), and members get a bell
+  that opens their notifications in a panel (`notification-menu`) and their name beside the avatar (the optional
+  `account-nav__name`).
+- The home page opens under a welcome band with the site's name and description, centered in the hero colors, which the
+  reader can close (`hero-dismiss`); board pages open under a band in the board's color with its glyph and its name in
+  bold at the start; both bands span the page to the window's edges, over the board column too.
+- The side column holds the new-thread button (in the board's color on a board's pages), the link to all threads, the
+  boards with their glyphs (a board's child boards only under the board being read) and the link to the forum directory.
+- Thread pages leave the board column out: the title band in the board's color (`article.thread`) heads the posts with
+  the thread's board as a tag in reverse (the optional `thread-head__board`, in place of the breadcrumb) over the title
+  and the thread's tools, without the labels and counts; the aside holds the Reply button, a Share button (`share`) and
+  the timeline with its ends named (the optional `timeline__end-label`), sticking under the top of the window; posts sit
+  beside a 64px round avatar with a rule between them, their header the name and the time (a link to the floor, so the
+  floor number, the level and the opening poster's mark are left out), a reply's context as a grey tag as wide as its
+  words, who replied to each post (`repliers`) and, for members, who liked it (`likers`), and each post's tools in a
+  menu (`post-tools-menu`); each reply's link to the other view is left out.
+- The forum directory is a grid of tiles in each board's color, with the board's child boards as names and its latest
+  thread at the foot (the optional `row-latest`); a member's space opens with its head in the band across the page, a
+  96px avatar and the counts as one line; log in and sign up are a card with the tabs as its centered title and the
+  links in a grey foot.
+- On phones the header shows a back button, the page's title, a search button and a new-thread button, a row's board
+  label shares the line under its title with the meta, and the page links and the board strip are left out.
+
+**Frame, layout and behavior modules.** Side navigation without the header's boards (the drawer holds them on thread
+pages at every width); round avatars; the page head as a band across the page (`page_head = "wide"`); the thread list as
+the home page; thread pages without the side column (`thread_side_nav = false`); the phone header with the page's title
+(`phone_header = "title"`).
+
+- `side.nav`: the board tree (its optional links to all threads and to the forum directory shown);
+- `page.head.home`: `site-intro`;
+- `home.aside` and `board.aside`: empty;
+- `thread.aside`: `thread-reply`, then `thread.outline` in its `timeline` view.
+
+The modules `timeline`, `progress`, `autohide-header`, `docked-composer`, `list-menus`, `infinite-scroll`,
+`hero-dismiss`, `share`, `likers`, `repliers`, `post-tools-menu`, `search-suggest` and `notification-menu`.
+
+**Palettes.** `main` (slate, default); `contrast` strengthens secondary text, lines and field borders; `colored` draws
+the header in the main color.
 
 #### What Harbor leaves out of Flarum
 
@@ -176,6 +290,103 @@ out, so the work can start again from here:
   - 13px text and a 260px side column: the style guide fixes body text at 15px and the side column at 200px;
   - log in and sign up as a dialog over the page: they are pages of their own, which work without JavaScript, and their
     fields keep visible labels rather than placeholders.
+
+#### `ledger`
+
+**Look.**
+
+- After Discourse's Foundation theme: flat white pages ruled into columns, no cards, thin rules between items, small
+  square corners and filled guest buttons.
+- Topic lists are columns: the pin and lock icons (instead of the pinned tag) and the title over the board badge (the
+  board's glyph in its color, or a square where it has none, `row-end`; on a board's own page only rows of another board
+  keep it) and the labels (categories as a colored dot and a name), a pinned thread's first three lines under them (the
+  optional `row-opening-excerpt`), then the posters (`row-posters`, the author and up to four recent posters as small
+  round avatars, the latest ringed; on phones the author's avatar alone), the replies as a bold count, views and
+  activity, under the optional column heads (`rows-head`) and without the counts' icons, busy counts (`data-heat`) in
+  amber, orange and red; unread titles are a step heavier, with the number of new replies as a small count where it is
+  known (beside the labels, on phones on a line of its own under them), and the titles of threads read to their last
+  floor are grey (`is-read`, "Unread").
+- Rows have no page links: more rows load as the reader scrolls (`infinite-scroll`), and a button over the list says
+  when newer threads wait (`new-threads`).
+- The home page opens with a welcome over a search field (the `site-intro` block with its optional welcome and search).
+- The sort tabs are plain words with the current one in the accent, the forum directory the last of them (the optional
+  `tabs__item--boards`); on phones the rows show the bare reply count and the board strip is left out (the drawer lists
+  the boards).
+- Times read as Discourse writes them ("3 h", "2 d", "Aug 28", `short-dates`).
+- A board's page opens with its head as a band in the board's color, the glyph, name and description centered and the
+  follow, hide and block controls behind a bell at its end (`head-menus`); the forum directory opens with the same tabs
+  (the optional `forum-directory__tabs`, its heading for screen readers only) over boxes three to a row across the main
+  column, each with a start edge in its board's color, the board's glyph before its name and the child boards as a line
+  of glyphs and names.
+- Numbers are in the body font with even widths.
+- The header's search panel suggests threads and members (`search-suggest`), members' notifications join their account
+  menu, with the unread count on the avatar (`account-notifications`), and once a thread's title has scrolled away the
+  header shows it with the board badge (`header-title`).
+- Posts are flat, with a 48px round avatar; the head has the author's name in muted bold and, on the end side, whom the
+  post answers (the reply tag with the answered author's avatar, the optional `floor__context-avatar`; on phones on a
+  line of its own) and the time, without the floor number, the view switch, the level and the author tag; the actions
+  sit on the end side, Quote and the bookmark as icons only, the like as a heart (`frame.like_heart`) and counts of
+  nothing left out (`data-zero`), the post's tools in a menu (`post-tools-menu`) that also holds the bookmark, the
+  downvote, the tip and Quote, a button that copies the floor's link before it (`post-menu`), and Reply last, the
+  opening post's too; for members a post's likes are a button before the heart that shows who liked it (`like-count`).
+- In the flat view a reply's nested replies open under it (`inline-replies`), and a member's name or avatar opens their
+  card (`user-card`).
+- Selecting text in a post offers to quote it (`quote-selection`), and keys move through threads and floors
+  (`shortcuts`).
+- The thread head shows the title, after the pin and lock icons of a pinned or locked thread (`thread-head__icons`, in
+  place of the pinned tag), over the board badge (`thread-head__board`, in place of the breadcrumb) and the tags, a
+  plain thread's category left out; the thread summary (`thread-summary`) follows the opening post in place of the
+  head's counts: replies, views, likes, the members who posted and the avatars of the most active
+  (`frame.thread_participants`), the reading time and the links, then the link to the most liked replies
+  (`thread-summary__top`) and the switch between the nested and flat views at its end in place of the replies head, and
+  comes again after the floors of a thread with ten replies or more.
+- After the last floor come the thread's tools, follow, move, Share (`share`) and Reply last
+  (`frame.thread_actions_foot`), then the board's latest threads as a table ("Related threads").
+- The docked reply box has no bar while it is closed and holds no unfinished reply: the Reply buttons open it, the one
+  under the timeline among them; it is as wide as the main column's measure under a rule in the accent, its head on one
+  line, the live preview beside the field from 900px up and Cancel a plain word; the new-thread buttons open a new
+  thread in the same box, its title and board on one row.
+- A member's head is flat: a 96px avatar, the name large and the counts in one line, messages and following beside it
+  and blocking and reporting behind "more" (`head-menus`), and their activity lists the title in the link color over the
+  board's glyph and name and the time; member pages have no aside, nor have the member center (whose card becomes a head
+  with its links as tabs), ranks, friend links, verified members and member search.
+- Error pages have the way home as a button.
+- The footer ends the main column (`frame.colophon_column`).
+- The side column lists a member's own threads and messages and the staff's content management after the site's
+  destinations (the `nav-site` block's optional entries), and ends with a "More" menu of the footer's links, the theme
+  switch and the shortcuts button (`frame.side_foot`).
+- On phones a floor's avatar stands beside the name and the time and the post takes the whole width, Reply is its icon
+  alone, a thread page's header begins with a way back to its board (the optional `masthead__back--thread`), and a
+  floating button shows the floor being read and opens the timeline (`floor-position`).
+- In a post a quote of a post is one box under the quoted post's name (`post-quote__head`), a mention a grey pill, a
+  table ruled across only, a code block has a copy button (`code-copy`) and an image opens over the page
+  (`image-viewer`); "Edited" is a pencil (`floor__edited-icon`).
+- The newest-replies lists mark the reader's last visit (`last-visit`) and end by saying so (`list-end`), and a thread
+  ends with where to read on (`thread-more`).
+- The timeline's first end and handle name the day and its last end how long ago (`short-dates`).
+
+**Frame, layout and behavior modules.** Side navigation without the header's boards, round avatars, the page head in the
+column, the thread list as the home page, the compact header ("Compact header"), the thread summary's likes and people
+(`thread_participants = true`), the thread's tools after the floors (`thread_actions_foot = true`), the heart
+(`like_heart = true`), the side column's foot (`side_foot = true`) and the footer in the main column
+(`colophon_column = true`).
+
+- `page.head.home`: `site-intro`;
+- `side.nav`: `nav-site` (the site's own destinations, without the new-thread entry and the forum directory), the board
+  tree (a small "Forums" heading, which `side-sections` makes a toggle that folds the section, and its link to the forum
+  directory shown; each board with its glyph, or a square, in its color; without the tree's new-thread button and its
+  link to all threads) and the header's navigation entries (which show only when the site has a navigation document, see
+  "Core blocks");
+- `home.aside` and `board.aside`: empty, so the list columns take the whole main column;
+- `thread.aside`: the timeline alone, its heading for screen readers only;
+- `thread.foot`: `threads` of the thread's board in the `table` view, newest replies first, "Related threads".
+
+Twenty-four modules: `timeline`, `progress`, `header-title`, `docked-composer`, `side-nav-toggle`, `post-tools-menu`,
+`infinite-scroll`, `search-suggest`, `account-notifications`, `share`, `like-count`, `side-sections`, `quote-selection`,
+`shortcuts`, `new-threads`, `floor-position`, `inline-replies`, `user-card`, `short-dates`, `post-menu`, `head-menus`,
+`code-copy`, `image-viewer` and `last-visit`.
+
+**Palettes.** `blue` (default); `teal` and `indigo` change only the accent; `contrast` darkens text, rules and borders.
 
 #### What Ledger leaves out of Discourse
 
@@ -718,42 +929,427 @@ page is complete and works as before.
 - **Markup.** What a module adds is listed below; `behaviors.css` styles it, and none of it is in the server's HTML.
   A block a module has enhanced carries `data-enhanced="<name>"`.
 
-| Module | What it does |
-| --- | --- |
-| `timeline` | Turns each `thread.outline` block in its `timeline` view into a scrubber: a vertical slider (`div.timeline`, the handle `.timeline__handle` with `role="slider"`) over every floor of the thread, between links to the first and last floor with their dates; each link holds its name before the date
-(`span.timeline__end-label`, "Original post" and "Now"), which `behaviors.css` hides so the link reads as its date,
-until a skin shows it. It follows the floor being read, and dragging it (the handle keeps the point where it was taken; pressing it without moving goes nowhere) or moving it with the keyboard (arrows by one floor, Page Up and Page Down by a page, Home and End) previews a floor with its date (`span.timeline__date`, which carries the instant it names in `data-at`); letting go or Enter goes there, on this page by scrolling, else on its page of the flat view; Escape goes back. A block of another thread than the page's (`tid` set to an id) does not follow the reading, and always opens that thread's page. A reply posted with HTMX raises the slider's end of a block of the page's thread to the replies section's `data-last-position`, the thread's highest floor. The block's page list stays in the markup, hidden on screen. The block sticks under the header beside the floors. Data: the block's outline record, the page's floors and `#topic-replies[data-last-position]`. A block's reply shortcut (`a.block-outline__reply`, "Optional elements") stays under the scrubber. |
-| `autohide-header` | The sticky header slides up while the reader scrolls down past twice its height and comes back as soon as they scroll up. While it is away `<html data-header-hidden>` is set and `--sticky-top` drops to the safe area, so sticky asides, the side navigation, anchor targets and the scripts that read the header height follow ("Sticky header"). It does not hide while focus or an open menu (`details`) is in the header, and focus moving into it brings it back. |
-| `docked-composer` | On thread pages where the reader can reply, the reply box (`#reply-editor`, `data-composer-box="reply"`) docks at the bottom of the window; `<html data-composer-dock>` is `open` or `closed`. The box keeps its place in the markup, so the editor and its forms work as before. While it is closed a bar (`div.composer-dock`) holds a button (`aria-expanded`, `aria-controls`) that opens it; while it is open the bar is hidden and the box begins with a grip (`div.composer-dock__grip`, `role="separator"`), which drags or, with the arrow keys, sizes the text field (`--composer-field` on `<html>`, kept in the browser), and a head (`div.composer-dock__head`, which stays in view while the box scrolls): the box's title, what the reply answers (`span.composer-dock__target`: the thread's title, or "@name #4" for a floor's Reply) and two buttons, `button.composer-dock__full` (`aria-pressed`; `<html data-composer-full>`: the box takes the window's height under the header) and `button.composer-dock__collapse`, which closes it. A Cancel button (`button.composer-dock__cancel`) follows the form's buttons: it closes the box and, while the box holds words, first asks whether to discard them. Where the skin sets `--composer-preview: beside` on the box, opening it the first time turns the editor's live preview on, for a skin that lays the preview beside the field (Ledger does above 900px). Opening focuses the text field; Escape in the box closes it, except an Escape the editor used to close its emoji or mention menu or to leave full screen, which it marks handled (`preventDefault()`). Links to `#reply-editor` on the page open it, a page opened at `#reply-editor` or with a reply or quote under way starts with it open, and a published reply (`composer:published`) closes it. Locked threads and visitors who cannot reply keep the inline notice. Closing gives the focus to the bar's button where the skin shows it, else to what opened the box, else to `#main`; a skin may hide the bar while the box is closed (Ledger does, so the Reply buttons alone open it), and `<html data-composer-draft>` is set while the box holds words, so such a skin can keep the bar for an unfinished reply. On pages without a reply box the new-thread links (`a[data-compose-entry]`) open the new-thread page's form in a box docked the same way (`section#thread-editor`, `data-composer-box="thread"`), the editor script loaded for it where the page has none, as Discourse writes a new topic over the page it was started from; the form posts as on its own page (a published thread opens, a failed one takes the page with the message). Where the new-thread page cannot be read (a visitor sent to log in), the link is followed. |
-| `side-nav-toggle` | Beside side navigation without the header's boards (`data-nav="side"`, `data-header-boards="false"`), a button at the start of the header (`button.side-nav-toggle`, `aria-expanded`, named "Hide the side navigation" or "Show the side navigation") that hides and shows the side navigation column from 1100px up; while it is hidden `<html data-side-nav-hidden>` is set and the page takes the whole width. The choice is kept in this browser (`localStorage` `gonof:side-nav`) and followed by the site's other tabs. From 1099px down the column folds into the drawer and the button is hidden. Data: none. |
-| `post-tools-menu` | On thread pages, folds each post's tools (edit, moderate, report, withdraw) into a menu. The server writes them in a disclosure, `details.mod-tools__more`, open and with its toggle hidden ("Optional elements"), so that without the module they are the row of links. The module closes each one and marks it `data-enhanced="post-tools-menu"`; `behaviors.css` then shows the toggle (`summary.mod-tools__toggle`, named "Post tools") as an icon button and hangs the links (`div.mod-tools__items`) under it at the end side, the withdraw confirmation inside the menu. One menu is open at a time; a click outside or Escape closes it, and Escape returns the focus to the toggle. Replies posted with HTMX are folded as they arrive. Data: none. |
-| `rail-expand` | Under the rail header ("Rail header"), a button at the foot of the start rail (`button.rail-expand`, `aria-expanded`, named "Show the names" or "Hide the names") that widens the rail to 200px with each destination's name beside its icon, and back; while it is wide `<html data-rail-expanded>` is set and `--rail-start-w` is 200px, so the page moves over. The choice is kept in a cookie of this browser (its name in `<meta name="gonof-rail-cookie">`, the value `wide`), so the server writes `data-rail-expanded` itself ("Frame"): every page opens at the width the reader chose, those that load no modules too, and nothing moves once the page has loaded. The site's other tabs follow a change through `localStorage` (`gonof:rail`). From 1099px down the side navigation folds into the drawer and the button goes with it. Data: none. |
-| `online-status` | On thread pages, a dot on the avatar of each post: the floor's `span.row-avatar` gets `data-online` where its author is online, which `behaviors.css` draws in `--success`, and `data-offline` where not, a grey dot (`--text-subtle`); a post whose author's account is deleted gets none, and none is drawn until the answer arrives. The module asks `GET /api/presence?uids=…` about the page's authors (their ids from the author links, at most 50 a request), which answers `{"online": [uid, …]}` for those active within the last 15 minutes whose personal space the visitor may see, as the profile page shows their presence, with active, unfrozen accounts; like every page, the answer is private and not stored. Floors added later (a reply posted in place, the next page of `infinite-scroll`) are asked about as they arrive. Data: the author links. |
-| `infinite-scroll` | On thread lists (the home page, board pages and search) and thread pages, the next page's rows or floors are added under the current ones as the reader nears the page links, up to the last page; the page links stay, updated to the furthest page added. The pages are fetched as HTMX requests, so a thread page fetched this way is not counted as a view, and added with `htmx.swap`, which fires `htmx:afterSettle` (and `gonof:swap` with the list as its target), so unread marks, the timeline and the other modules reach the new rows. A page that fails to load leaves the page links as they are. The address stays the first page's: going back to the list from a thread opens that page again. Data: the page links. A list's last page brings its end (the optional `p.list-end`) along. |
-| `list-menus` | On thread lists, the toolbar's sort tabs and category tabs (each `nav.tabs` in `.list-toolbar__filters`) fold into two menus: each becomes `details.list-menu` (`data-enhanced="list-menus"`) whose toggle (`summary.list-menu__toggle`) shows the chosen item, or the menu's name while none is chosen, and is named by both ("Sort threads: Newest replies"); the links hang under it (`.list-menu__items`) and load the page as before. One menu is open at a time; a click outside or Escape closes it, and Escape returns the focus to its toggle. Data: none. |
-| `inline-replies` | In a thread's flat view, the optional `a.floor__replies` under a reply with nested replies ("Optional elements") opens them under the reply instead of leaving the page (`aria-expanded`, "Show replies" or "Hide replies"), in `div.floor__inline-replies` after the link. They come from the reply's place in the nested view, fetched as an HTMX request (so it is not counted as a view) and added with `htmx.swap`, so the other modules reach them; their elements lose their ids, which the flat view's own floors keep. The nested view's page links for a long list come along and lead there. A page that fails to load opens the nested view. Data: the link's address. |
-| `progress` | On thread pages, a thin bar under the header (`div.reading-progress`, hidden from screen readers) that fills as the reader moves through the thread; in each `thread.outline` block of the page's thread in its `progress` view, the floor being read out of all of them (`p.outline-progress` with a `<progress>` element) and the page that holds it marked `aria-current="page"` in the list. Blocks of another thread keep their page list. Data: the page's floors, and an outline record of the page's thread for its last floor (else the reply count); after a reply posted with HTMX, the replies section's `data-last-position`. |
-| `hero-dismiss` | On a welcome (the `site-intro` block, "Core blocks"), a close button (`button.hero-dismiss`, named "Close the welcome"; the block gets `data-enhanced="hero-dismiss"`). Closing keeps the welcome's `data-hero-key` in a cookie this browser sends (`gonof_hero`, with the frame's cookie suffix; its name in `<meta name="gonof-hero-cookie">`, written on pages that load the module), removes the welcome, and the band with it when nothing else is in it, and moves the focus to `#main`. While the cookie holds the welcome's key the server leaves the block out (the block is skipped as empty), so later pages open without it; a welcome with other words has another key and shows again. A preference of this browser, not of the account. |
-| `share` | On thread pages, a Share button (`div.share` with `button.share__button` and a status line `p.share__status`, `role="status"`) after the Reply button of the `thread-reply` block, or among the thread head's tools (`.thread-stats__tools`) where the page has no such block. It hands the thread's title and canonical address to the system's share sheet where the browser has one (`navigator.share`); otherwise it copies the address and says so in the status line, or shows the address to copy by hand where copying is refused. The line clears after six seconds. Among the thread's tools it goes into `div.thread-tools`: the head's, or the one after the floors under `frame.thread_actions_foot` ("Frame"). |
-| `likers` | For signed-in members, on thread pages, a line over the actions of each post with likes (`p.floor__likers`, before the floor's own `.actions-bar`) that names up to three of the latest likers, each a link to their space, and counts the rest ("Ann, Bo, and 4 others liked this", joined by `Intl.ListFormat` in the page's language), or gives the count alone where none can be named. It asks `/api/likers?pids=…` about the page's posts with likes (their ids from the like controls, `#reaction-<pid>`, at most 50 a request; 401 for visitors): `{"likers": {"<pid>": {"total", "names": [{"name", "href"}]}}}` for the live posts of threads the member may read, naming only likers with an active account whose space the member may see and whom they have not blocked ([queries.md](queries.md), "Last online"). After a like or an unlike the post is asked about again, and floors added later are asked about too. Visitors see the counts alone. |
-| `repliers` | On thread pages, a line over the actions of each post others replied to (`p.floor__repliers`, before the likers' line or the floor's own `.actions-bar`) that names up to three of the latest repliers, each a link to their reply (`/posts/<pid>`), and counts the rest ("Ann, Bo, and 4 others replied to this", joined by `Intl.ListFormat`). It asks `/api/repliers?pids=…` about the page's posts (their ids from the like controls; at most 50 a request, in several requests where the page has more): `{"repliers": {"<pid>": {"total", "names": [{"name", "href"}]}}}` for the live posts of threads the visitor may read, counting each member with a live reply (`reply_to_pid`) once and naming only active accounts, without those a signed-in member has blocked ([queries.md](queries.md), "Last online"). Visitors ask too: the replies are on the thread's pages for them. The page's posts are asked about again whenever floors are added. |
-| `search-suggest` | Turns each search field of the header (`input.masthead__query`) into a combobox (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`) over a listbox under it (`ul.search-suggest`, `role="listbox"`, named "Search suggestions"): as the reader types two characters or more, after a pause, it lists the threads (`li.search-suggest__option--thread`) and members (`--member`) `/api/suggest?q=…` returns under their group headings (`li.search-suggest__group`), and last an entry that runs the full search (`--all`). Up and Down choose an option (`aria-selected`), Enter opens it, or submits the search when none is chosen, Escape and leaving the field close the menu. `/api/suggest` answers `{"threads": [{"title", "href"}], "members": [{"name", "href"}], "all"}` with the first five threads of `/search` for the words (page 1, the same scope, blocks and cache) and the first five members of `/search/users`; shorter words read nothing. |
-| `notification-menu` | For signed-in members, a bell button among the header's tools (`button.notification-menu__toggle`, `aria-expanded`, named like the header's notifications link, the unread count as `span.notification-menu__count`) that opens a panel under it (`div.notification-menu`) with the notification list of `/my/notifications` (`#notification-list`, fetched as an HTMX request and added with `htmx.swap`, so its buttons work as on that page and update the header's link and dot out of band) and a link to the page at its foot. The header's link, which the bell stands in for, gets `hidden` while the bell is there. Escape or a click outside closes the panel, Escape returning the focus to the bell. On the notifications page itself, and from 760px down (where the drawer lists the page), there is no bell. |
-| `side-sections` | In the side navigation, the board tree's heading (`h2.block-nav__title`, where the skin shows it) holds a button (`button.side-section__toggle`, `aria-expanded`, `aria-controls` the tree, a chevron and the heading's words) that folds the tree and the link to the forum directory away and back: they get `hidden`, which no skin can show, and the block `data-folded`, which turns the chevron. The ids of the folded blocks are kept in a cookie of this browser (its name in `<meta name="gonof-side-cookie">`, the ids joined by dots), so the server writes `data-folded` and `hidden` itself and nothing moves once a page has loaded; a page that does not load the module ignores the cookie. Another tab of the site follows at once. |
-| `header-title` | On thread pages, once the thread's title has gone up under the sticky header, the header shows it after the brand (`div.header-title`): a link back up to the title (`a.header-title__link`, which scrolls to the top and moves the focus to the title) and the thread's board badge (`span.header-title__board` holding a copy of the head's `a.board-chip`, with the thread's `data-board`, so it has the board variables). `<html data-header-title>` is set while it shows; from 640px down the badge is left out and the title takes the brand's place. A skin that turns it on usually leaves `autohide-header` off, since a header that slides away cannot show the title. |
-| `quote-selection` | On thread pages whose reply box holds the editor, selecting text inside the body of one post that has a Quote action shows a Quote button by the end of the selection (`button.quote-selection`, after the post's `div.prose`, so the keyboard reaches it after the text). It inserts the selection into the reply box at the cursor as Markdown: the post reference Quote writes (`[Quote](post:<pid>)`, the pid read from the floor's Quote link), each line of the selection after `> `, and an empty line, at most 2,000 characters of it; then it opens the reply box (a link to `#reply-editor`, which `docked-composer` opens in place) and puts the cursor after the quote. The button leaves with the selection and on Escape. |
-| `shortcuts` | Keyboard shortcuts: on a thread list `j` and `k` select the next and previous thread (the row gets `data-shortcut-selected`, a bar in the accent along its start edge, and comes into view) and `o` or Enter opens it; on a thread page `j` and `k` move between the floors the same way and `r` opens the reply box; everywhere `/` opens the search (the header's search box, or the compact header's search panel), `g` then `h` goes to the home page, `g` then `c` to the forum directory, and `?` opens a dialog (`dialog.shortcuts-help`, a list of the keys with a Close button) that lists them. Keys typed into a field, with Ctrl, Alt or Meta, or while a dialog or a menu (`details[open]`) is open do nothing. Under a skin with the side column's foot (`frame.side_foot`, "Side navigation") it also adds a keyboard button there (`button.side-foot__shortcuts`, named "Keyboard shortcuts") that opens the dialog. |
-| `new-threads` | On the first page of a thread list (the home page and board pages, not search), the list's first page is fetched again every minute while the page is in view, as an HTMX request like `infinite-scroll`'s pages. When it holds threads the page does not show, or whose last activity (`time.row-meta__time`) is newer than the page shows, a button above the list (`button.new-threads__button` in `div.new-threads`, a `role="status"` region) says how many ("3 new or updated threads. Show them") and loads the list again as a boosted navigation. Pinned rows are not counted. When the page comes back into view after a minute or more it checks at once; a fetch that fails changes nothing. |
-| `floor-position` | On thread pages with a `thread.outline` block, from 760px down: a button floating at the bottom of the window (`button.floor-position`, over the reply dock where there is one) showing the floor being read out of the thread's highest (`3 / 11`, read as the timeline reads it, and named by that text and "show the timeline"). Pressing it moves the outline block into a sheet along the bottom (`div.floor-position__sheet`, `aria-controls` of the button, which no skin styles) and sets `<html data-floor-position-open>`; pressing it again, Escape, a click outside the sheet or following a link in it puts the block back. |
-| `like-count` | For signed-in members, on thread pages, a post's likes become a button of their own before its like control (`button.like-count`, `aria-expanded`, named "4 likes, show who liked this"), as Discourse has them; the like control keeps its icon and its own count gets `hidden`. Pressing the count shows who liked the post in a line over its actions, the `likers` module's line (`p.floor__likers`, `id="likers-<pid>"`), and pressing it again hides it; the names come from `/api/likers` (as for `likers`) when the line first opens. After a like or an unlike the post's button is drawn again, and an open line asks again. Posts without likes have no button; visitors keep the counts in the like controls. A skin turns on this module or `likers`, not both. |
-| `user-card` | On thread pages, pressing a member's name in a floor's head (`a.row-author`), the floor's avatar beside it, a name in the thread summary's people or in a likers line opens a card over the page (`div.user-card`, a non-modal `role="dialog"` named by the member's name, `data-uid`) instead of leaving it, as Discourse's user card. The card holds the member's head from their space (`section.profile__head[data-profile-head]` of `/space/<uid>`, fetched as an HTMX request and added with `htmx.swap`, its heading turned into a paragraph), whose buttons work as there (message, follow, block, report), and a link to the space (`a.user-card__space`). Escape, a click outside or following a link closes it, and Escape gives the focus back to the name. A press with a modifier key, and a member whose space the visitor may not see, go to the space as before. Data: the member's space page, read as the visitor reads it. |
-| `account-notifications` | For signed-in members, the notifications join the account menu, as Discourse's user menu holds them, instead of a bell of their own: the avatar carries the unread count (`span.account-notifications__count`, in place of the core's dot), and the menu (`div.account-menu[data-enhanced="account-notifications"]`) gets two tabs along its end side (`div.account-tabs[role="tablist"]`, arrow keys between them): the notifications (`div.account-panel--notifications`), which it opens on, and the member's links and log-out as before (`div.account-panel--links`). The notifications panel holds the list of `/my/notifications`, fetched as an HTMX request each time the menu opens and added with `htmx.swap`, so its buttons work as on that page and update the count; a link at its foot leads to the page. On the notifications page itself the menu stays as it is. A skin turns on this module or `notification-menu`, not both. |
-| `short-dates` | Times read as Discourse writes them in lists and posts: each past `<time>` with a date and a time in its `datetime`, outside post bodies and forms, shows "now", "5 min", "3 h" or "2 d" up to 30 days back, then the day without the year within this year and the month with the year before it, in the page's language and the reader's time zone (`Intl.DateTimeFormat`). The server's words move to the element's `title` where it had none, the element gets `data-short-date`, and the times are written again each minute. Future times (deadlines) and dates without a time keep the server's words. A timeline (`timeline`) reads as Discourse's: its first end and the date on its handle (`span.timeline__date[data-at]`, written again as the handle moves) are the day, with the year before this year, and its last end how long ago ("3 days ago", the day after 30 days). |
-| `post-menu` | A post's actions as Discourse's post menu shows them: the like, a link, the "more" menu and Reply. Each floor's actions get a button that copies the floor's address (`button.post-menu__link`, before the post's tools; the address of the floor's time link), which says so in a status line for screen readers (`p.post-menu__status`, `role="status"`, one per page) and is marked `data-copied` for two seconds; where copying is refused, the status line shows the address. Where the floor has its tools menu (`div.mod-tools`, which `post-tools-menu` folds), the bookmark, the downvote, the tip and Quote move into it, first among its items, each marked `data-post-menu`; a control named only for screen readers gets its name in view too (`span.post-menu__label`, `aria-hidden`). Floors that arrive later and controls an answer replaces get the same. Without the tools menu (visitors) the controls stay in the row. |
-| `head-menus` | The less used actions of a member's head and a board's head fold into a menu, as Discourse keeps them behind "more" on a user's page and behind the bell of a category. On a member's space (`[data-profile-head]`, also inside the `user-card` module's card) the block control and the report link of someone else's head move into `details.head-menu.head-menu--member` after the other actions, its toggle a "more" button; on a board's page everything `div.board-head__actions` holds (follow, hide, block and their note) moves into `details.head-menu.head-menu--board` in their place, its toggle a bell. Each toggle (`summary.head-menu__toggle`) is named for screen readers and holds `div.head-menu__items`; one menu is open at a time, a click outside or Escape closes it, and Escape returns the focus to its toggle. |
-| `code-copy` | Each code block of a post (`pre > code` in `div.prose`, marked `data-enhanced="code-copy"`) gets a button at its top end that copies its code (`button.code-copy`, named for screen readers), in view while the pointer or the focus is on the block (always on touch screens); it says what it did in a status line (`p.code-copy__status`, `role="status"`, one per page) and is marked `data-copied` for two seconds, or says the code could not be copied. |
-| `image-viewer` | An image in a post (`img` in `div.prose`, at least 64px wide as drawn, not an emoji, not in a thread card or a preview; marked `data-enhanced="image-viewer"`, with a zoom cursor) opens over the page at full size when pressed, instead of following a link around it: a modal `dialog.image-viewer` named by the image's alt text, with the image (`img.image-viewer__image`; the file a link around it leads to, where that is an image), its alt text as the caption (`figcaption.image-viewer__caption`) and a close button (`button.image-viewer__close`). Escape, the button or a press outside the image closes it, and the focus goes back to what opened it. An image without a link is given `tabindex="0"`, `role="button"` and a name, so Enter opens it; Enter on an image's link does too. |
-| `last-visit` | A list marks where the reader's last visit ended, as Discourse's "last visit" line: this browser keeps when the reader last opened a page here (`localStorage`, `gonof:visit`), and a page opened more than an hour after that starts a new visit, whose mark is the previous visit's last page. On the newest-replies list of the home page and of a board (no other sort, no category), `li.last-visit` (its words for screen readers too) goes before the first thread, pinned threads aside, whose last activity (`time.row-meta__time`) is older than the mark, when newer threads stand above it; rows the next page brings are looked at too, until the line is placed. Where storage is refused there is no line. |
+#### `timeline`
+
+Turns each `thread.outline` block in its `timeline` view into a scrubber: a vertical slider (`div.timeline`, the handle
+`.timeline__handle` with `role="slider"`) over every floor of the thread, between links to the first and last floor with
+their dates; each link holds its name before the date (`span.timeline__end-label`, "Original post" and "Now"), which
+`behaviors.css` hides so the link reads as its date, until a skin shows it.
+
+It follows the floor being read, and dragging it (the handle keeps the point where it was taken; pressing it without
+moving goes nowhere) or moving it with the keyboard (arrows by one floor, Page Up and Page Down by a page, Home and End)
+previews a floor with its date (`span.timeline__date`, which carries the instant it names in `data-at`); letting go or
+Enter goes there, on this page by scrolling, else on its page of the flat view; Escape goes back.
+
+A block of another thread than the page's (`tid` set to an id) does not follow the reading, and always opens that
+thread's page. A reply posted with HTMX raises the slider's end of a block of the page's thread to the replies section's
+`data-last-position`, the thread's highest floor. The block's page list stays in the markup, hidden on screen. The block
+sticks under the header beside the floors.
+
+Data: the block's outline record, the page's floors and `#topic-replies[data-last-position]`.
+
+A block's reply shortcut (`a.block-outline__reply`, "Optional elements") stays under the scrubber.
+
+#### `autohide-header`
+
+The sticky header slides up while the reader scrolls down past twice its height and comes back as soon as they scroll
+up. While it is away `<html data-header-hidden>` is set and `--sticky-top` drops to the safe area, so sticky asides, the
+side navigation, anchor targets and the scripts that read the header height follow ("Sticky header"). It does not hide
+while focus or an open menu (`details`) is in the header, and focus moving into it brings it back.
+
+#### `docked-composer`
+
+On thread pages where the reader can reply, the reply box (`#reply-editor`, `data-composer-box="reply"`) docks at the
+bottom of the window; `<html data-composer-dock>` is `open` or `closed`. The box keeps its place in the markup, so the
+editor and its forms work as before.
+
+- While it is closed a bar (`div.composer-dock`) holds a button (`aria-expanded`, `aria-controls`) that opens it;
+- while it is open the bar is hidden and the box begins with a grip (`div.composer-dock__grip`, `role="separator"`),
+  which drags or, with the arrow keys, sizes the text field (`--composer-field` on `<html>`, kept in the browser), and a
+  head (`div.composer-dock__head`, which stays in view while the box scrolls): the box's title, what the reply answers
+  (`span.composer-dock__target`: the thread's title, or "@name #4" for a floor's Reply) and two buttons,
+  `button.composer-dock__full` (`aria-pressed`; `<html data-composer-full>`: the box takes the window's height under the
+  header) and `button.composer-dock__collapse`, which closes it.
+
+A Cancel button (`button.composer-dock__cancel`) follows the form's buttons: it closes the box and, while the box holds
+words, first asks whether to discard them.
+
+Where the skin sets `--composer-preview: beside` on the box, opening it the first time turns the editor's live preview
+on, for a skin that lays the preview beside the field (Ledger does above 900px).
+
+Opening focuses the text field; Escape in the box closes it, except an Escape the editor used to close its emoji or
+mention menu or to leave full screen, which it marks handled (`preventDefault()`). Links to `#reply-editor` on the page
+open it, a page opened at `#reply-editor` or with a reply or quote under way starts with it open, and a published reply
+(`composer:published`) closes it. Locked threads and visitors who cannot reply keep the inline notice.
+
+Closing gives the focus to the bar's button where the skin shows it, else to what opened the box, else to `#main`; a
+skin may hide the bar while the box is closed (Ledger does, so the Reply buttons alone open it), and
+`<html data-composer-draft>` is set while the box holds words, so such a skin can keep the bar for an unfinished reply.
+
+On pages without a reply box the new-thread links (`a[data-compose-entry]`) open the new-thread page's form in a box
+docked the same way (`section#thread-editor`, `data-composer-box="thread"`), the editor script loaded for it where the
+page has none, as Discourse writes a new topic over the page it was started from; the form posts as on its own page (a
+published thread opens, a failed one takes the page with the message). Where the new-thread page cannot be read (a
+visitor sent to log in), the link is followed.
+
+#### `side-nav-toggle`
+
+Beside side navigation without the header's boards (`data-nav="side"`, `data-header-boards="false"`), a button at the
+start of the header (`button.side-nav-toggle`, `aria-expanded`, named "Hide the side navigation" or "Show the side
+navigation") that hides and shows the side navigation column from 1100px up; while it is hidden
+`<html data-side-nav-hidden>` is set and the page takes the whole width. The choice is kept in this browser
+(`localStorage` `gonof:side-nav`) and followed by the site's other tabs. From 1099px down the column folds into the
+drawer and the button is hidden.
+
+Data: none.
+
+#### `post-tools-menu`
+
+On thread pages, folds each post's tools (edit, moderate, report, withdraw) into a menu. The server writes them in a
+disclosure, `details.mod-tools__more`, open and with its toggle hidden ("Optional elements"), so that without the module
+they are the row of links.
+
+The module closes each one and marks it `data-enhanced="post-tools-menu"`; `behaviors.css` then shows the toggle
+(`summary.mod-tools__toggle`, named "Post tools") as an icon button and hangs the links (`div.mod-tools__items`) under
+it at the end side, the withdraw confirmation inside the menu. One menu is open at a time; a click outside or Escape
+closes it, and Escape returns the focus to the toggle. Replies posted with HTMX are folded as they arrive.
+
+Data: none.
+
+#### `rail-expand`
+
+Under the rail header ("Rail header"), a button at the foot of the start rail (`button.rail-expand`, `aria-expanded`,
+named "Show the names" or "Hide the names") that widens the rail to 200px with each destination's name beside its icon,
+and back; while it is wide `<html data-rail-expanded>` is set and `--rail-start-w` is 200px, so the page moves over.
+
+The choice is kept in a cookie of this browser (its name in `<meta name="gonof-rail-cookie">`, the value `wide`), so the
+server writes `data-rail-expanded` itself ("Frame"): every page opens at the width the reader chose, those that load no
+modules too, and nothing moves once the page has loaded. The site's other tabs follow a change through `localStorage`
+(`gonof:rail`). From 1099px down the side navigation folds into the drawer and the button goes with it.
+
+Data: none.
+
+#### `online-status`
+
+On thread pages, a dot on the avatar of each post: the floor's `span.row-avatar` gets `data-online` where its author is
+online, which `behaviors.css` draws in `--success`, and `data-offline` where not, a grey dot (`--text-subtle`); a post
+whose author's account is deleted gets none, and none is drawn until the answer arrives.
+
+The module asks `GET /api/presence?uids=…` about the page's authors (their ids from the author links, at most 50 a
+request), which answers `{"online": [uid, …]}` for those active within the last 15 minutes whose personal space the
+visitor may see, as the profile page shows their presence, with active, unfrozen accounts; like every page, the answer
+is private and not stored. Floors added later (a reply posted in place, the next page of `infinite-scroll`) are asked
+about as they arrive.
+
+Data: the author links.
+
+#### `infinite-scroll`
+
+On thread lists (the home page, board pages and search) and thread pages, the next page's rows or floors are added under
+the current ones as the reader nears the page links, up to the last page; the page links stay, updated to the furthest
+page added.
+
+The pages are fetched as HTMX requests, so a thread page fetched this way is not counted as a view, and added with
+`htmx.swap`, which fires `htmx:afterSettle` (and `gonof:swap` with the list as its target), so unread marks, the
+timeline and the other modules reach the new rows. A page that fails to load leaves the page links as they are. The
+address stays the first page's: going back to the list from a thread opens that page again.
+
+Data: the page links.
+
+A list's last page brings its end (the optional `p.list-end`) along.
+
+#### `list-menus`
+
+On thread lists, the toolbar's sort tabs and category tabs (each `nav.tabs` in `.list-toolbar__filters`) fold into two
+menus: each becomes `details.list-menu` (`data-enhanced="list-menus"`) whose toggle (`summary.list-menu__toggle`) shows
+the chosen item, or the menu's name while none is chosen, and is named by both ("Sort threads: Newest replies"); the
+links hang under it (`.list-menu__items`) and load the page as before. One menu is open at a time; a click outside or
+Escape closes it, and Escape returns the focus to its toggle.
+
+Data: none.
+
+#### `inline-replies`
+
+In a thread's flat view, the optional `a.floor__replies` under a reply with nested replies ("Optional elements") opens
+them under the reply instead of leaving the page (`aria-expanded`, "Show replies" or "Hide replies"), in
+`div.floor__inline-replies` after the link.
+
+They come from the reply's place in the nested view, fetched as an HTMX request (so it is not counted as a view) and
+added with `htmx.swap`, so the other modules reach them; their elements lose their ids, which the flat view's own floors
+keep. The nested view's page links for a long list come along and lead there. A page that fails to load opens the nested
+view.
+
+Data: the link's address.
+
+#### `progress`
+
+On thread pages, a thin bar under the header (`div.reading-progress`, hidden from screen readers) that fills as the
+reader moves through the thread; in each `thread.outline` block of the page's thread in its `progress` view, the floor
+being read out of all of them (`p.outline-progress` with a `<progress>` element) and the page that holds it marked
+`aria-current="page"` in the list. Blocks of another thread keep their page list.
+
+Data: the page's floors, and an outline record of the page's thread for its last floor (else the reply count); after a
+reply posted with HTMX, the replies section's `data-last-position`.
+
+#### `hero-dismiss`
+
+On a welcome (the `site-intro` block, "Core blocks"), a close button (`button.hero-dismiss`, named "Close the welcome";
+the block gets `data-enhanced="hero-dismiss"`). Closing keeps the welcome's `data-hero-key` in a cookie this browser
+sends (`gonof_hero`, with the frame's cookie suffix; its name in `<meta name="gonof-hero-cookie">`, written on pages
+that load the module), removes the welcome, and the band with it when nothing else is in it, and moves the focus to
+`#main`.
+
+While the cookie holds the welcome's key the server leaves the block out (the block is skipped as empty), so later pages
+open without it; a welcome with other words has another key and shows again. A preference of this browser, not of the
+account.
+
+#### `share`
+
+On thread pages, a Share button (`div.share` with `button.share__button` and a status line `p.share__status`,
+`role="status"`) after the Reply button of the `thread-reply` block, or among the thread head's tools
+(`.thread-stats__tools`) where the page has no such block.
+
+It hands the thread's title and canonical address to the system's share sheet where the browser has one
+(`navigator.share`); otherwise it copies the address and says so in the status line, or shows the address to copy by
+hand where copying is refused. The line clears after six seconds. Among the thread's tools it goes into
+`div.thread-tools`: the head's, or the one after the floors under `frame.thread_actions_foot` ("Frame").
+
+#### `likers`
+
+For signed-in members, on thread pages, a line over the actions of each post with likes (`p.floor__likers`, before the
+floor's own `.actions-bar`) that names up to three of the latest likers, each a link to their space, and counts the rest
+("Ann, Bo, and 4 others liked this", joined by `Intl.ListFormat` in the page's language), or gives the count alone where
+none can be named.
+
+It asks `/api/likers?pids=…` about the page's posts with likes (their ids from the like controls, `#reaction-<pid>`, at
+most 50 a request; 401 for visitors): `{"likers": {"<pid>": {"total", "names": [{"name", "href"}]}}}` for the live posts
+of threads the member may read, naming only likers with an active account whose space the member may see and whom they
+have not blocked ([queries.md](queries.md), "Last online").
+
+After a like or an unlike the post is asked about again, and floors added later are asked about too. Visitors see the
+counts alone.
+
+#### `repliers`
+
+On thread pages, a line over the actions of each post others replied to (`p.floor__repliers`, before the likers' line or
+the floor's own `.actions-bar`) that names up to three of the latest repliers, each a link to their reply
+(`/posts/<pid>`), and counts the rest ("Ann, Bo, and 4 others replied to this", joined by `Intl.ListFormat`).
+
+It asks `/api/repliers?pids=…` about the page's posts (their ids from the like controls; at most 50 a request, in
+several requests where the page has more): `{"repliers": {"<pid>": {"total", "names": [{"name", "href"}]}}}` for the
+live posts of threads the visitor may read, counting each member with a live reply (`reply_to_pid`) once and naming only
+active accounts, without those a signed-in member has blocked ([queries.md](queries.md), "Last online").
+
+Visitors ask too: the replies are on the thread's pages for them. The page's posts are asked about again whenever floors
+are added.
+
+#### `search-suggest`
+
+Turns each search field of the header (`input.masthead__query`) into a combobox (`role="combobox"`, `aria-expanded`,
+`aria-controls`, `aria-activedescendant`) over a listbox under it (`ul.search-suggest`, `role="listbox"`, named "Search
+suggestions"): as the reader types two characters or more, after a pause, it lists the threads
+(`li.search-suggest__option--thread`) and members (`--member`) `/api/suggest?q=…` returns under their group headings
+(`li.search-suggest__group`), and last an entry that runs the full search (`--all`).
+
+Up and Down choose an option (`aria-selected`), Enter opens it, or submits the search when none is chosen, Escape and
+leaving the field close the menu.
+
+`/api/suggest` answers `{"threads": [{"title", "href"}], "members": [{"name", "href"}], "all"}` with the first five
+threads of `/search` for the words (page 1, the same scope, blocks and cache) and the first five members of
+`/search/users`; shorter words read nothing.
+
+#### `notification-menu`
+
+For signed-in members, a bell button among the header's tools (`button.notification-menu__toggle`, `aria-expanded`,
+named like the header's notifications link, the unread count as `span.notification-menu__count`) that opens a panel
+under it (`div.notification-menu`) with the notification list of `/my/notifications` (`#notification-list`, fetched as
+an HTMX request and added with `htmx.swap`, so its buttons work as on that page and update the header's link and dot out
+of band) and a link to the page at its foot.
+
+The header's link, which the bell stands in for, gets `hidden` while the bell is there. Escape or a click outside closes
+the panel, Escape returning the focus to the bell. On the notifications page itself, and from 760px down (where the
+drawer lists the page), there is no bell.
+
+#### `side-sections`
+
+In the side navigation, the board tree's heading (`h2.block-nav__title`, where the skin shows it) holds a button
+(`button.side-section__toggle`, `aria-expanded`, `aria-controls` the tree, a chevron and the heading's words) that folds
+the tree and the link to the forum directory away and back: they get `hidden`, which no skin can show, and the block
+`data-folded`, which turns the chevron.
+
+The ids of the folded blocks are kept in a cookie of this browser (its name in `<meta name="gonof-side-cookie">`, the
+ids joined by dots), so the server writes `data-folded` and `hidden` itself and nothing moves once a page has loaded; a
+page that does not load the module ignores the cookie. Another tab of the site follows at once.
+
+#### `header-title`
+
+On thread pages, once the thread's title has gone up under the sticky header, the header shows it after the brand
+(`div.header-title`): a link back up to the title (`a.header-title__link`, which scrolls to the top and moves the focus
+to the title) and the thread's board badge (`span.header-title__board` holding a copy of the head's `a.board-chip`, with
+the thread's `data-board`, so it has the board variables).
+
+`<html data-header-title>` is set while it shows; from 640px down the badge is left out and the title takes the brand's
+place. A skin that turns it on usually leaves `autohide-header` off, since a header that slides away cannot show the
+title.
+
+#### `quote-selection`
+
+On thread pages whose reply box holds the editor, selecting text inside the body of one post that has a Quote action
+shows a Quote button by the end of the selection (`button.quote-selection`, after the post's `div.prose`, so the
+keyboard reaches it after the text).
+
+It inserts the selection into the reply box at the cursor as Markdown: the post reference Quote writes
+(`[Quote](post:<pid>)`, the pid read from the floor's Quote link), each line of the selection after `> `, and an empty
+line, at most 2,000 characters of it; then it opens the reply box (a link to `#reply-editor`, which `docked-composer`
+opens in place) and puts the cursor after the quote. The button leaves with the selection and on Escape.
+
+#### `shortcuts`
+
+Keyboard shortcuts:
+
+- on a thread list `j` and `k` select the next and previous thread (the row gets `data-shortcut-selected`, a bar in the
+  accent along its start edge, and comes into view) and `o` or Enter opens it;
+- on a thread page `j` and `k` move between the floors the same way and `r` opens the reply box;
+- everywhere `/` opens the search (the header's search box, or the compact header's search panel), `g` then `h` goes to
+  the home page, `g` then `c` to the forum directory, and `?` opens a dialog (`dialog.shortcuts-help`, a list of the
+  keys with a Close button) that lists them.
+
+Keys typed into a field, with Ctrl, Alt or Meta, or while a dialog or a menu (`details[open]`) is open do nothing.
+
+Under a skin with the side column's foot (`frame.side_foot`, "Side navigation") it also adds a keyboard button there
+(`button.side-foot__shortcuts`, named "Keyboard shortcuts") that opens the dialog.
+
+#### `new-threads`
+
+On the first page of a thread list (the home page and board pages, not search), the list's first page is fetched again
+every minute while the page is in view, as an HTMX request like `infinite-scroll`'s pages.
+
+When it holds threads the page does not show, or whose last activity (`time.row-meta__time`) is newer than the page
+shows, a button above the list (`button.new-threads__button` in `div.new-threads`, a `role="status"` region) says how
+many ("3 new or updated threads. Show them") and loads the list again as a boosted navigation. Pinned rows are not
+counted. When the page comes back into view after a minute or more it checks at once; a fetch that fails changes
+nothing.
+
+#### `floor-position`
+
+On thread pages with a `thread.outline` block, from 760px down: a button floating at the bottom of the window
+(`button.floor-position`, over the reply dock where there is one) showing the floor being read out of the thread's
+highest (`3 / 11`, read as the timeline reads it, and named by that text and "show the timeline").
+
+Pressing it moves the outline block into a sheet along the bottom (`div.floor-position__sheet`, `aria-controls` of the
+button, which no skin styles) and sets `<html data-floor-position-open>`; pressing it again, Escape, a click outside the
+sheet or following a link in it puts the block back.
+
+#### `like-count`
+
+For signed-in members, on thread pages, a post's likes become a button of their own before its like control
+(`button.like-count`, `aria-expanded`, named "4 likes, show who liked this"), as Discourse has them; the like control
+keeps its icon and its own count gets `hidden`.
+
+Pressing the count shows who liked the post in a line over its actions, the `likers` module's line (`p.floor__likers`,
+`id="likers-<pid>"`), and pressing it again hides it; the names come from `/api/likers` (as for `likers`) when the line
+first opens. After a like or an unlike the post's button is drawn again, and an open line asks again.
+
+Posts without likes have no button; visitors keep the counts in the like controls. A skin turns on this module or
+`likers`, not both.
+
+#### `user-card`
+
+On thread pages, pressing a member's name in a floor's head (`a.row-author`), the floor's avatar beside it, a name in
+the thread summary's people or in a likers line opens a card over the page (`div.user-card`, a non-modal `role="dialog"`
+named by the member's name, `data-uid`) instead of leaving it, as Discourse's user card.
+
+The card holds the member's head from their space (`section.profile__head[data-profile-head]` of `/space/<uid>`, fetched
+as an HTMX request and added with `htmx.swap`, its heading turned into a paragraph), whose buttons work as there
+(message, follow, block, report), and a link to the space (`a.user-card__space`).
+
+Escape, a click outside or following a link closes it, and Escape gives the focus back to the name. A press with a
+modifier key, and a member whose space the visitor may not see, go to the space as before.
+
+Data: the member's space page, read as the visitor reads it.
+
+#### `account-notifications`
+
+For signed-in members, the notifications join the account menu, as Discourse's user menu holds them, instead of a bell
+of their own: the avatar carries the unread count (`span.account-notifications__count`, in place of the core's dot), and
+the menu (`div.account-menu[data-enhanced="account-notifications"]`) gets two tabs along its end side
+(`div.account-tabs[role="tablist"]`, arrow keys between them): the notifications (`div.account-panel--notifications`),
+which it opens on, and the member's links and log-out as before (`div.account-panel--links`).
+
+The notifications panel holds the list of `/my/notifications`, fetched as an HTMX request each time the menu opens and
+added with `htmx.swap`, so its buttons work as on that page and update the count; a link at its foot leads to the page.
+On the notifications page itself the menu stays as it is. A skin turns on this module or `notification-menu`, not both.
+
+#### `short-dates`
+
+Times read as Discourse writes them in lists and posts: each past `<time>` with a date and a time in its `datetime`,
+outside post bodies and forms, shows "now", "5 min", "3 h" or "2 d" up to 30 days back, then the day without the year
+within this year and the month with the year before it, in the page's language and the reader's time zone
+(`Intl.DateTimeFormat`).
+
+The server's words move to the element's `title` where it had none, the element gets `data-short-date`, and the times
+are written again each minute. Future times (deadlines) and dates without a time keep the server's words.
+
+A timeline (`timeline`) reads as Discourse's: its first end and the date on its handle (`span.timeline__date[data-at]`,
+written again as the handle moves) are the day, with the year before this year, and its last end how long ago ("3 days
+ago", the day after 30 days).
+
+#### `post-menu`
+
+A post's actions as Discourse's post menu shows them: the like, a link, the "more" menu and Reply.
+
+Each floor's actions get a button that copies the floor's address (`button.post-menu__link`, before the post's tools;
+the address of the floor's time link), which says so in a status line for screen readers (`p.post-menu__status`,
+`role="status"`, one per page) and is marked `data-copied` for two seconds; where copying is refused, the status line
+shows the address.
+
+Where the floor has its tools menu (`div.mod-tools`, which `post-tools-menu` folds), the bookmark, the downvote, the tip
+and Quote move into it, first among its items, each marked `data-post-menu`; a control named only for screen readers
+gets its name in view too (`span.post-menu__label`, `aria-hidden`). Floors that arrive later and controls an answer
+replaces get the same. Without the tools menu (visitors) the controls stay in the row.
+
+#### `head-menus`
+
+The less used actions of a member's head and a board's head fold into a menu, as Discourse keeps them behind "more" on a
+user's page and behind the bell of a category.
+
+- On a member's space (`[data-profile-head]`, also inside the `user-card` module's card) the block control and the
+  report link of someone else's head move into `details.head-menu.head-menu--member` after the other actions, its toggle
+  a "more" button;
+- on a board's page everything `div.board-head__actions` holds (follow, hide, block and their note) moves into
+  `details.head-menu.head-menu--board` in their place, its toggle a bell.
+
+Each toggle (`summary.head-menu__toggle`) is named for screen readers and holds `div.head-menu__items`; one menu is open
+at a time, a click outside or Escape closes it, and Escape returns the focus to its toggle.
+
+#### `code-copy`
+
+Each code block of a post (`pre > code` in `div.prose`, marked `data-enhanced="code-copy"`) gets a button at its top end
+that copies its code (`button.code-copy`, named for screen readers), in view while the pointer or the focus is on the
+block (always on touch screens); it says what it did in a status line (`p.code-copy__status`, `role="status"`, one per
+page) and is marked `data-copied` for two seconds, or says the code could not be copied.
+
+#### `image-viewer`
+
+An image in a post (`img` in `div.prose`, at least 64px wide as drawn, not an emoji, not in a thread card or a preview;
+marked `data-enhanced="image-viewer"`, with a zoom cursor) opens over the page at full size when pressed, instead of
+following a link around it: a modal `dialog.image-viewer` named by the image's alt text, with the image
+(`img.image-viewer__image`; the file a link around it leads to, where that is an image), its alt text as the caption
+(`figcaption.image-viewer__caption`) and a close button (`button.image-viewer__close`).
+
+Escape, the button or a press outside the image closes it, and the focus goes back to what opened it. An image without a
+link is given `tabindex="0"`, `role="button"` and a name, so Enter opens it; Enter on an image's link does too.
+
+#### `last-visit`
+
+A list marks where the reader's last visit ended, as Discourse's "last visit" line: this browser keeps when the reader
+last opened a page here (`localStorage`, `gonof:visit`), and a page opened more than an hour after that starts a new
+visit, whose mark is the previous visit's last page.
+
+On the newest-replies list of the home page and of a board (no other sort, no category), `li.last-visit` (its words for
+screen readers too) goes before the first thread, pinned threads aside, whose last activity (`time.row-meta__time`) is
+older than the mark, when newer threads stand above it; rows the next page brings are looked at too, until the line is
+placed. Where storage is refused there is no line.
 
 ## The admin page
 
@@ -953,46 +1549,334 @@ These elements are in the page but hidden in the default look: they carry `data-
 Hidden with `display: none`, they are not read by screen readers either, so each one notes what it stands in for: a
 stylesheet that shows one should hide what it replaces, so that nothing is read twice.
 
-| Element | Where | Stands in for |
-| --- | --- | --- |
-| `div.rows-head[data-optional]` | Before the topic list and the cross-forum pins of the home page, board pages and search, when the list has rows: the column heads `span.rows-head__topic`, `span.rows-head__replies`, `span.rows-head__views` and `span.rows-head__activity`, in the page's language, with `aria-hidden="true"`. | Nothing: every count of a row is named by its `aria-label`, so the heads are for the eye only. |
-| `span.row-posters[data-optional]` | After the row body of every topic list row and cross-forum pin, before `row-end`: `span.row-poster` for the author (`row-poster--author`, first) and each recent poster, the one who wrote the last reply marked `row-poster--latest`; each holds an avatar like `row-avatar`'s and the member's name in `sr-only`, after an `sr-only` "Posters". The recent posters are the distinct authors of the thread's latest 30 visible floors other than the author, at most four, the most recent last, without deleted accounts and members the viewer blocked ([queries.md](queries.md), "List posters"); a cross-forum pin has only the last replier. | `.row-avatar` (an image only), and for screen readers `.row-meta__author` and `.row-meta__last`, which a stylesheet that shows the posters may hide. |
-| `a.block-nav__home[data-optional]`, `h2.block-nav__title[data-optional]`, `a.block-nav__all[data-optional]` | In the `nav-boards` block ("Core blocks"), around the board tree: a link to all threads (`/`, `aria-current="page"` on the home page's thread list) before it, a heading ("Forums") over it, and a link to the forum directory (`/forums`) after it. The heading names the block's `<nav>` through `aria-labelledby` whether it is shown or not. | Nothing: the links add shortcuts and the heading is the navigation's name. |
-| `p.row-last-excerpt[data-optional]` | In the row body of a topic list row or cross-forum pin whose thread has replies, after `row-meta`: the start of the last reply as plain text, at most 120 characters, without spoilers, images, quotes, or the text of mentions and attachment links (the `last_reply.summary` of the `threads` data source, [data.md](data.md), from the thread row's copy). Left out for a member who blocked the one who wrote the reply. | Nothing: no other element of a row shows what the last reply says. |
-| `span.board-dir__last-excerpt[data-optional]` | In the board directory ("Board directory home"), in `p.board-dir__last-text` between the latest thread's title and who posted: the same excerpt of that thread's last reply, while it has one. | Nothing. |
-| `span.row-end[data-optional] > a.board-chip` | The end of every topic list row and cross-forum pin: the thread's board as a link. | `.row-meta__board`, where the row has one. On the home page and in search rows have no other board label. |
-| `span.row-icon.row-icon--pinned[data-optional]` | In `.row-labels` of rows that show the "Pinned" tag: a pin icon with `sr-only` text ("Pinned"). | `.tag--pinned` of the same row. |
-| `span.row-icon.row-icon--locked[data-optional]` | In `.row-labels` of locked threads: a lock icon with `sr-only` text ("Locked"). | Nothing: no other element of a row says the thread is locked. |
-| `svg.floor__action-icon[data-optional]` | First in each floor's Reply and Quote action (`a.floor__action--reply`, `a.floor__action--quote`), whose text is in `span.floor__action-label`. The icon is a `<use>` of a symbol the thread page defines once (`#action-icon-reply`, `#action-icon-quote`), 14px, drawn in the text color; the Reply arrow mirrors in right-to-left pages. | Nothing. A stylesheet that shows only the icon must keep the label readable, hidden visually the way `sr-only` does it, not with `display: none`, or the link loses its name. |
-| `span.thread-head__board[data-optional] > a.board-chip` | First in the thread head's tags (`p.thread-head__tags`): the thread's own board as a link, the breadcrumb's last item. `article.thread` carries the board's `data-board`, so it has the board variables. | The breadcrumb's link to the board, which a stylesheet that shows the badge may hide. |
-| `div.thread-summary[data-optional]` | In `article.thread`, after the opening post: `div.thread-summary__created` (the label "Created" in `span.thread-summary__label`, the author's avatar in `span.thread-summary__who` with the name in `sr-only`, and the `time.thread-summary__time` the thread began), `div.thread-summary__last` (the same for the last reply, while the thread has replies), and the reply and view counts as number and word, `div.thread-summary__replies` (`id="thread-summary-replies"`, which a reply posted with HTMX replaces out of band) and `div.thread-summary__views`. Under a skin with `frame.thread_participants = true` it goes on with `div.thread-summary__likes` (the likes of all the thread's floors that count) and `div.thread-summary__posters` (`id="thread-summary-posters"`, the members who posted, which a reply posted with HTMX replaces out of band), built like the reply count, `div.thread-summary__reading` (the minutes the whole thread takes to read, its floors' characters at 500 a minute, rounded up) and `div.thread-summary__links` (the addresses in its floors), each while there are any, and `ul.thread-summary__people` (named "Most active members"): the avatars of the members with the most posts in the thread, most first, at most five, each linking to the member's space with the name in `sr-only` and as its title; deleted accounts and members the reader blocked are left out. After them, in a thread with ten replies or more some of which have likes, `a.thread-summary__top[data-optional]` leads to the thread's most liked replies (`?view=top`, as Discourse's "Top replies" filter: at most 20, in floor order on one page under a note with the way back, `p.replies-top-note`, the page's own top replies box left empty), and on that page back to all of them (`thread-summary__top--on`). The likes and people take one more statement and the reading time, the links and the liked replies another (docs/queries.md, "Thread page"); everything else comes from the thread row. After the opening post, where the thread has both views, the summary ends with `nav.tabs.tabs--switch.thread-summary__switch[data-optional]`, the switch between the nested and flat views as the replies head writes it (`div.replies-head`), which a stylesheet that shows it hides. In a thread with ten replies or more, a second copy follows the floors inside the replies section, before the reply box: `div.thread-summary.thread-summary--foot`, without the ids and the switch; a reply posted with HTMX brings the section back whole, so its counts follow (the likes and people then take their statement after the reply too). | The head's `span.thread-stats__count` and `span.thread-stats__views`, which a stylesheet that shows the summary may hide. |
-| `span.board-head__glyph[data-optional]` | In the board head's `div.board-head__top`, before the heading, on a board with a glyph and no uploaded icon (which shows as `img.board-head__icon`): the glyph as an inline `<svg>`, with `aria-hidden="true"`. The head carries the board's `data-board`, so it has the board variables. | Nothing: it is decoration. |
-| `p.board-head__counts[data-optional]` | In the board head, after `div.board-head__top`: the board's thread count (`span.row-meta__threads`) and posts today (`span.row-meta__today`), each split into number and word like the forum directory's ("Counts"), a parent board together with its child boards. Only where the board statistics have them: a board anonymous visitors can read, on a site whose forum directory shows statistics. | Nothing: no other element of a board page shows them. |
-| `summary.mod-tools__toggle[data-optional]` | First in a post's tools (`div.mod-tools > details.mod-tools__more`), before `div.mod-tools__items`, which holds the links: the toggle of that disclosure, an icon with the `aria-label` "Post tools". The disclosure is written open, so hidden it changes nothing. | Nothing. Showing it lets the reader close the tools; the `post-tools-menu` behavior module ("Behavior modules") is what makes them a menu. |
-| `span.thread-stats__posters[data-optional]` | In the thread head's counts, between `span.thread-stats__count` and `span.thread-stats__views` (`id="topic-poster-count"`, which a reply posted with HTMX replaces out of band): how many members posted in the thread, its author included, as one phrase ("6 posters"). It counts the members with a post in the thread that is neither hidden nor withdrawn ([queries.md](queries.md), "Count tables"). | Nothing. |
-| `a.thread-head__reply[data-optional]` | First in the thread head's tools (after the floors under `frame.thread_actions_foot`, "Frame"): a "Reply" button linking to `#reply-editor`, the reply box, which every thread page has (for locked threads and visitors who cannot reply it holds the notice instead of the editor). | Nothing: it adds a shortcut. |
-| `a.floor__action--reply[data-optional]` (opening post) | In the opening post's actions, after Quote: "Reply", linking to `#reply-editor` like the head's shortcut, as the floors have it. | Nothing: it adds a shortcut. |
-| `a.block-outline__reply[data-optional]` | Last in a `thread.outline` block in its `timeline` view that shows the page's own thread: a "Reply" button linking to `#reply-editor`, with the Reply icon; the `timeline` module keeps it under the scrubber. | Nothing: it adds a shortcut. |
-| `time.row-meta__started[data-optional]` | In `p.row-meta` of every topic list row and cross-forum pin, before the counts: the time the thread began, a `<time>` written like `row-meta__time` ("Times"), with the full date as its `title`. | Nothing. |
-| `span.row-meta__likes[data-optional]` | In `p.row-meta` of every topic list row and cross-forum pin, before `row-meta__replies`: the likes of the thread's opening post, named by its `aria-label` and built like the reply count (an icon and the number in the main list, the number and the word in the pins block), shortened like the other counts of lists ("Counts"). The thread row keeps a copy of the count ([queries.md](queries.md), "Counter columns"), so the list reads nothing more. | Nothing. |
-| `span.row-meta__word[data-optional]` | Last in each of the main list's `row-meta__likes`, `row-meta__replies` and `row-meta__views`, with `aria-hidden="true"`: the count's word as the column heads write it ("Likes", "Replies", "Views"), for a stylesheet that writes it under the number. | Nothing: the item's `aria-label` names the count. A stylesheet that shows the words may hide the icons. |
-| `a.list-toolbar__compose--guest[data-optional]` | At the end of the list toolbar for visitors, where members have the new-thread button: the same `a.button.list-toolbar__compose` to the new-thread page, "Log in to post", which sends them to sign in first. | Nothing. |
-| `nav.crumbs[data-optional]` | On a top-level board's page, where a child board's page writes its breadcrumb: the trail to the home page, one link. | Nothing: the header's links lead home too. |
-| `span.row-meta__posts[data-optional]` | After `row-meta__today` wherever a board's counts are written: the board directory (`board-dir__counts`), the board head (`board-head__counts`) and the forum directory: the board's posts in all, its threads and their visible replies, split into number and word like the thread count ("Counts") and shortened like it. | Nothing. A stylesheet may show it in place of the posts today. |
-| `span.floor__context-avatar[data-optional]`, `span.floor__context-excerpt[data-optional]` | Last in a reply's context line (`p.floor__context`, "Reply to … · #3"), while the post it answers can be shown: that post's author's avatar, and the start of what it says as plain text, at most 100 characters, without spoilers, images, quotes, or the text of mentions and attachment links. Left out when that post is hidden (itself, or with the floor it is nested under), withdrawn or erased, its author's account is deleted, or the reader blocked its author. | Nothing. |
-| `span.account-nav__name[data-optional]` | In the header's account toggle (`summary.account-nav__toggle`), after the avatar, with `aria-hidden="true"`: the signed-in member's name in view. | Nothing: `span.sr-only[data-current-user]` names the toggle for screen readers either way. |
-| `a.floor__replies[data-optional]` | In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in the nested view, where its nested replies are. The `inline-replies` module ("Behavior modules") opens them under the reply instead. | Nothing: it adds a shortcut. |
-| `p.row-opening-excerpt[data-optional]` | In the row body of a pinned thread's topic list row or cross-forum pin, after `row-meta` and before `row-last-excerpt`: the start of the opening post as plain text, at most 120 characters (the thread row's copy, `opening_summary`, docs/queries.md, "Copy columns"); left out while the thread is withdrawn or erased. Two lines at most in the core's style. | Nothing: no other element of a row holds the opening post's text. |
-| `svg.floor__edited-icon[data-optional]` | First in each floor's `span.floor__edited`, a pencil. | The word "Edited" (`span.floor__edited-label`), which a stylesheet that shows the pencil keeps for screen readers; the span carries it as its title. |
-| `p.list-end[data-optional]` | After the last page's page links of the home page's and a board's list (not search), last in `.listing__main`: there are no more threads, with links to the forum directory and the newest threads; the `infinite-scroll` module brings it along with the last page. | Nothing. |
-| `p.thread-more[data-optional]` | At the end of a thread page's main column, after the thread foot: where to read on, the thread's board and the newest threads, as Discourse ends a topic. | Nothing. |
-| `span.thread-head__icons[data-optional]` | In the thread head of a pinned or locked thread, before the title: the pin and lock icons as the lists write them (`span.row-icon--pinned`, `span.row-icon--locked`, each optional itself, with `sr-only` text). | The head's `.tag--pinned`, which a skin that shows the icons hides; nothing for the lock. |
-| `a.masthead__back.masthead__back--thread[data-optional]` | In the header of a thread page, before the brand (not under the phone header with the page's title, which has its own back button): a back button to the thread's board, as the phone header's, named "Back"; the core sizes it, a skin shows it (`display`). | Nothing: the brand and the drawer lead home too. |
-| `li[data-optional]` in the `nav-site` block | After the leaderboard, for signed-in members: their threads and messages, and for staff content management ("Core blocks"). | The account menu's links, which stay. |
-| `p.site-intro__welcome[data-optional]`, `form.site-intro__search[data-optional]` | In the `site-intro` block ("Core blocks"), after the site's name: a welcome, "Welcome to {site}!" for visitors and "Welcome back, {name}!" for members, and after the description a search form (`role="search"`, to `/search`) with its field `input.site-intro__query` (labelled for screen readers) and the button `button.site-intro__submit`, as Discourse's welcome banner. | The welcome stands in for `p.site-intro__name`, whose words it holds; the search for nothing (the header's search stays). |
-| `a.tabs__item.tabs__item--boards[data-optional]` | On the home page, last in the list toolbar's sort tabs: the forum directory (`/forums`), as Discourse's "Categories" sits beside "Latest". | The side column's or footer's link to the directory, which stays. |
-| `nav.tabs.forum-directory__tabs[data-optional]` | In the forum directory, first in its pane: the home page's four sort tabs as links, then the directory itself (`tabs__item--boards`, `aria-current="page"`). | Nothing: the page keeps its heading. |
-| `p.row-latest[data-optional]` | In the forum directory (`/forums`), in the row body of each top-level board, before its child boards: the board's latest thread (the `boards` source's `last_post`, the board directory's cached statements), its title as a link (`a.row-latest__title`) and when (`time.row-latest__time`), after the screen-reader words "Latest thread:"; left out where the latest poster is someone the visitor blocked. | Nothing: the directory has no other teaser. |
+#### `div.rows-head[data-optional]`
+
+Before the topic list and the cross-forum pins of the home page, board pages and search, when the list has rows: the
+column heads `span.rows-head__topic`, `span.rows-head__replies`, `span.rows-head__views` and `span.rows-head__activity`,
+in the page's language, with `aria-hidden="true"`.
+
+Stands in for: Nothing: every count of a row is named by its `aria-label`, so the heads are for the eye only.
+
+#### `span.row-posters[data-optional]`
+
+After the row body of every topic list row and cross-forum pin, before `row-end`: `span.row-poster` for the author
+(`row-poster--author`, first) and each recent poster, the one who wrote the last reply marked `row-poster--latest`; each
+holds an avatar like `row-avatar`'s and the member's name in `sr-only`, after an `sr-only` "Posters".
+
+The recent posters are the distinct authors of the thread's latest 30 visible floors other than the author, at most
+four, the most recent last, without deleted accounts and members the viewer blocked ([queries.md](queries.md), "List
+posters"); a cross-forum pin has only the last replier.
+
+Stands in for: `.row-avatar` (an image only), and for screen readers `.row-meta__author` and `.row-meta__last`, which a
+stylesheet that shows the posters may hide.
+
+#### `a.block-nav__home[data-optional]`, `h2.block-nav__title[data-optional]`, `a.block-nav__all[data-optional]`
+
+In the `nav-boards` block ("Core blocks"), around the board tree: a link to all threads (`/`, `aria-current="page"` on
+the home page's thread list) before it, a heading ("Forums") over it, and a link to the forum directory (`/forums`)
+after it. The heading names the block's `<nav>` through `aria-labelledby` whether it is shown or not.
+
+Stands in for: Nothing: the links add shortcuts and the heading is the navigation's name.
+
+#### `p.row-last-excerpt[data-optional]`
+
+In the row body of a topic list row or cross-forum pin whose thread has replies, after `row-meta`: the start of the last
+reply as plain text, at most 120 characters, without spoilers, images, quotes, or the text of mentions and attachment
+links (the `last_reply.summary` of the `threads` data source, [data.md](data.md), from the thread row's copy). Left out
+for a member who blocked the one who wrote the reply.
+
+Stands in for: Nothing: no other element of a row shows what the last reply says.
+
+#### `span.board-dir__last-excerpt[data-optional]`
+
+In the board directory ("Board directory home"), in `p.board-dir__last-text` between the latest thread's title and who
+posted: the same excerpt of that thread's last reply, while it has one.
+
+Stands in for: Nothing.
+
+#### `span.row-end[data-optional] > a.board-chip`
+
+The end of every topic list row and cross-forum pin: the thread's board as a link.
+
+Stands in for: `.row-meta__board`, where the row has one. On the home page and in search rows have no other board label.
+
+#### `span.row-icon.row-icon--pinned[data-optional]`
+
+In `.row-labels` of rows that show the "Pinned" tag: a pin icon with `sr-only` text ("Pinned").
+
+Stands in for: `.tag--pinned` of the same row.
+
+#### `span.row-icon.row-icon--locked[data-optional]`
+
+In `.row-labels` of locked threads: a lock icon with `sr-only` text ("Locked").
+
+Stands in for: Nothing: no other element of a row says the thread is locked.
+
+#### `svg.floor__action-icon[data-optional]`
+
+First in each floor's Reply and Quote action (`a.floor__action--reply`, `a.floor__action--quote`), whose text is in
+`span.floor__action-label`. The icon is a `<use>` of a symbol the thread page defines once (`#action-icon-reply`,
+`#action-icon-quote`), 14px, drawn in the text color; the Reply arrow mirrors in right-to-left pages.
+
+Stands in for: Nothing. A stylesheet that shows only the icon must keep the label readable, hidden visually the way
+`sr-only` does it, not with `display: none`, or the link loses its name.
+
+#### `span.thread-head__board[data-optional] > a.board-chip`
+
+First in the thread head's tags (`p.thread-head__tags`): the thread's own board as a link, the breadcrumb's last item.
+`article.thread` carries the board's `data-board`, so it has the board variables.
+
+Stands in for: The breadcrumb's link to the board, which a stylesheet that shows the badge may hide.
+
+#### `div.thread-summary[data-optional]`
+
+In `article.thread`, after the opening post: `div.thread-summary__created` (the label "Created" in
+`span.thread-summary__label`, the author's avatar in `span.thread-summary__who` with the name in `sr-only`, and the
+`time.thread-summary__time` the thread began), `div.thread-summary__last` (the same for the last reply, while the thread
+has replies), and the reply and view counts as number and word, `div.thread-summary__replies`
+(`id="thread-summary-replies"`, which a reply posted with HTMX replaces out of band) and `div.thread-summary__views`.
+
+Under a skin with `frame.thread_participants = true` it goes on with `div.thread-summary__likes` (the likes of all the
+thread's floors that count) and `div.thread-summary__posters` (`id="thread-summary-posters"`, the members who posted,
+which a reply posted with HTMX replaces out of band), built like the reply count, `div.thread-summary__reading` (the
+minutes the whole thread takes to read, its floors' characters at 500 a minute, rounded up) and
+`div.thread-summary__links` (the addresses in its floors), each while there are any, and `ul.thread-summary__people`
+(named "Most active members"): the avatars of the members with the most posts in the thread, most first, at most five,
+each linking to the member's space with the name in `sr-only` and as its title; deleted accounts and members the reader
+blocked are left out.
+
+After them, in a thread with ten replies or more some of which have likes, `a.thread-summary__top[data-optional]` leads
+to the thread's most liked replies (`?view=top`, as Discourse's "Top replies" filter: at most 20, in floor order on one
+page under a note with the way back, `p.replies-top-note`, the page's own top replies box left empty), and on that page
+back to all of them (`thread-summary__top--on`).
+
+The likes and people take one more statement and the reading time, the links and the liked replies another
+(docs/queries.md, "Thread page"); everything else comes from the thread row.
+
+After the opening post, where the thread has both views, the summary ends with
+`nav.tabs.tabs--switch.thread-summary__switch[data-optional]`, the switch between the nested and flat views as the
+replies head writes it (`div.replies-head`), which a stylesheet that shows it hides.
+
+In a thread with ten replies or more, a second copy follows the floors inside the replies section, before the reply box:
+`div.thread-summary.thread-summary--foot`, without the ids and the switch; a reply posted with HTMX brings the section
+back whole, so its counts follow (the likes and people then take their statement after the reply too).
+
+Stands in for: The head's `span.thread-stats__count` and `span.thread-stats__views`, which a stylesheet that shows the
+summary may hide.
+
+#### `span.board-head__glyph[data-optional]`
+
+In the board head's `div.board-head__top`, before the heading, on a board with a glyph and no uploaded icon (which shows
+as `img.board-head__icon`): the glyph as an inline `<svg>`, with `aria-hidden="true"`. The head carries the board's
+`data-board`, so it has the board variables.
+
+Stands in for: Nothing: it is decoration.
+
+#### `p.board-head__counts[data-optional]`
+
+In the board head, after `div.board-head__top`: the board's thread count (`span.row-meta__threads`) and posts today
+(`span.row-meta__today`), each split into number and word like the forum directory's ("Counts"), a parent board together
+with its child boards. Only where the board statistics have them: a board anonymous visitors can read, on a site whose
+forum directory shows statistics.
+
+Stands in for: Nothing: no other element of a board page shows them.
+
+#### `summary.mod-tools__toggle[data-optional]`
+
+First in a post's tools (`div.mod-tools > details.mod-tools__more`), before `div.mod-tools__items`, which holds the
+links: the toggle of that disclosure, an icon with the `aria-label` "Post tools". The disclosure is written open, so
+hidden it changes nothing.
+
+Stands in for: Nothing. Showing it lets the reader close the tools; the `post-tools-menu` behavior module ("Behavior
+modules") is what makes them a menu.
+
+#### `span.thread-stats__posters[data-optional]`
+
+In the thread head's counts, between `span.thread-stats__count` and `span.thread-stats__views`
+(`id="topic-poster-count"`, which a reply posted with HTMX replaces out of band): how many members posted in the thread,
+its author included, as one phrase ("6 posters"). It counts the members with a post in the thread that is neither hidden
+nor withdrawn ([queries.md](queries.md), "Count tables").
+
+Stands in for: Nothing.
+
+#### `a.thread-head__reply[data-optional]`
+
+First in the thread head's tools (after the floors under `frame.thread_actions_foot`, "Frame"): a "Reply" button linking
+to `#reply-editor`, the reply box, which every thread page has (for locked threads and visitors who cannot reply it
+holds the notice instead of the editor).
+
+Stands in for: Nothing: it adds a shortcut.
+
+#### `a.floor__action--reply[data-optional]` (opening post)
+
+In the opening post's actions, after Quote: "Reply", linking to `#reply-editor` like the head's shortcut, as the floors
+have it.
+
+Stands in for: Nothing: it adds a shortcut.
+
+#### `a.block-outline__reply[data-optional]`
+
+Last in a `thread.outline` block in its `timeline` view that shows the page's own thread: a "Reply" button linking to
+`#reply-editor`, with the Reply icon; the `timeline` module keeps it under the scrubber.
+
+Stands in for: Nothing: it adds a shortcut.
+
+#### `time.row-meta__started[data-optional]`
+
+In `p.row-meta` of every topic list row and cross-forum pin, before the counts: the time the thread began, a `<time>`
+written like `row-meta__time` ("Times"), with the full date as its `title`.
+
+Stands in for: Nothing.
+
+#### `span.row-meta__likes[data-optional]`
+
+In `p.row-meta` of every topic list row and cross-forum pin, before `row-meta__replies`: the likes of the thread's
+opening post, named by its `aria-label` and built like the reply count (an icon and the number in the main list, the
+number and the word in the pins block), shortened like the other counts of lists ("Counts"). The thread row keeps a copy
+of the count ([queries.md](queries.md), "Counter columns"), so the list reads nothing more.
+
+Stands in for: Nothing.
+
+#### `span.row-meta__word[data-optional]`
+
+Last in each of the main list's `row-meta__likes`, `row-meta__replies` and `row-meta__views`, with `aria-hidden="true"`:
+the count's word as the column heads write it ("Likes", "Replies", "Views"), for a stylesheet that writes it under the
+number.
+
+Stands in for: Nothing: the item's `aria-label` names the count. A stylesheet that shows the words may hide the icons.
+
+#### `a.list-toolbar__compose--guest[data-optional]`
+
+At the end of the list toolbar for visitors, where members have the new-thread button: the same
+`a.button.list-toolbar__compose` to the new-thread page, "Log in to post", which sends them to sign in first.
+
+Stands in for: Nothing.
+
+#### `nav.crumbs[data-optional]`
+
+On a top-level board's page, where a child board's page writes its breadcrumb: the trail to the home page, one link.
+
+Stands in for: Nothing: the header's links lead home too.
+
+#### `span.row-meta__posts[data-optional]`
+
+After `row-meta__today` wherever a board's counts are written: the board directory (`board-dir__counts`), the board head
+(`board-head__counts`) and the forum directory: the board's posts in all, its threads and their visible replies, split
+into number and word like the thread count ("Counts") and shortened like it.
+
+Stands in for: Nothing. A stylesheet may show it in place of the posts today.
+
+#### `span.floor__context-avatar[data-optional]`, `span.floor__context-excerpt[data-optional]`
+
+Last in a reply's context line (`p.floor__context`, "Reply to … · #3"), while the post it answers can be shown: that
+post's author's avatar, and the start of what it says as plain text, at most 100 characters, without spoilers, images,
+quotes, or the text of mentions and attachment links. Left out when that post is hidden (itself, or with the floor it is
+nested under), withdrawn or erased, its author's account is deleted, or the reader blocked its author.
+
+Stands in for: Nothing.
+
+#### `span.account-nav__name[data-optional]`
+
+In the header's account toggle (`summary.account-nav__toggle`), after the avatar, with `aria-hidden="true"`: the
+signed-in member's name in view.
+
+Stands in for: Nothing: `span.sr-only[data-current-user]` names the toggle for screen readers either way.
+
+#### `a.floor__replies[data-optional]`
+
+In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in
+the nested view, where its nested replies are. The `inline-replies` module ("Behavior modules") opens them under the
+reply instead.
+
+Stands in for: Nothing: it adds a shortcut.
+
+#### `p.row-opening-excerpt[data-optional]`
+
+In the row body of a pinned thread's topic list row or cross-forum pin, after `row-meta` and before `row-last-excerpt`:
+the start of the opening post as plain text, at most 120 characters (the thread row's copy, `opening_summary`,
+docs/queries.md, "Copy columns"); left out while the thread is withdrawn or erased. Two lines at most in the core's
+style.
+
+Stands in for: Nothing: no other element of a row holds the opening post's text.
+
+#### `svg.floor__edited-icon[data-optional]`
+
+First in each floor's `span.floor__edited`, a pencil.
+
+Stands in for: The word "Edited" (`span.floor__edited-label`), which a stylesheet that shows the pencil keeps for screen
+readers; the span carries it as its title.
+
+#### `p.list-end[data-optional]`
+
+After the last page's page links of the home page's and a board's list (not search), last in `.listing__main`: there are
+no more threads, with links to the forum directory and the newest threads; the `infinite-scroll` module brings it along
+with the last page.
+
+Stands in for: Nothing.
+
+#### `p.thread-more[data-optional]`
+
+At the end of a thread page's main column, after the thread foot: where to read on, the thread's board and the newest
+threads, as Discourse ends a topic.
+
+Stands in for: Nothing.
+
+#### `span.thread-head__icons[data-optional]`
+
+In the thread head of a pinned or locked thread, before the title: the pin and lock icons as the lists write them
+(`span.row-icon--pinned`, `span.row-icon--locked`, each optional itself, with `sr-only` text).
+
+Stands in for: The head's `.tag--pinned`, which a skin that shows the icons hides; nothing for the lock.
+
+#### `a.masthead__back.masthead__back--thread[data-optional]`
+
+In the header of a thread page, before the brand (not under the phone header with the page's title, which has its own
+back button): a back button to the thread's board, as the phone header's, named "Back"; the core sizes it, a skin shows
+it (`display`).
+
+Stands in for: Nothing: the brand and the drawer lead home too.
+
+#### `li[data-optional]` in the `nav-site` block
+
+After the leaderboard, for signed-in members: their threads and messages, and for staff content management ("Core
+blocks").
+
+Stands in for: The account menu's links, which stay.
+
+#### `p.site-intro__welcome[data-optional]`, `form.site-intro__search[data-optional]`
+
+In the `site-intro` block ("Core blocks"), after the site's name: a welcome, "Welcome to {site}!" for visitors and
+"Welcome back, {name}!" for members, and after the description a search form (`role="search"`, to `/search`) with its
+field `input.site-intro__query` (labelled for screen readers) and the button `button.site-intro__submit`, as Discourse's
+welcome banner.
+
+Stands in for: The welcome stands in for `p.site-intro__name`, whose words it holds; the search for nothing (the
+header's search stays).
+
+#### `a.tabs__item.tabs__item--boards[data-optional]`
+
+On the home page, last in the list toolbar's sort tabs: the forum directory (`/forums`), as Discourse's "Categories"
+sits beside "Latest".
+
+Stands in for: The side column's or footer's link to the directory, which stays.
+
+#### `nav.tabs.forum-directory__tabs[data-optional]`
+
+In the forum directory, first in its pane: the home page's four sort tabs as links, then the directory itself
+(`tabs__item--boards`, `aria-current="page"`).
+
+Stands in for: Nothing: the page keeps its heading.
+
+#### `p.row-latest[data-optional]`
+
+In the forum directory (`/forums`), in the row body of each top-level board, before its child boards: the board's latest
+thread (the `boards` source's `last_post`, the board directory's cached statements), its title as a link
+(`a.row-latest__title`) and when (`time.row-latest__time`), after the screen-reader words "Latest thread:"; left out
+where the latest poster is someone the visitor blocked.
+
+Stands in for: Nothing: the directory has no other teaser.
+
+#### Other hooks
 
 Two more hooks change the default markup without hiding anything:
 
