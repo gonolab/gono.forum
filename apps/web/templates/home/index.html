@@ -68,6 +68,10 @@
               {%- for tab in tabs %}
               <a class="tabs__item" href="{{ crate::site::href(tab.href) }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
               {%- endfor %}
+              {%- if heading.is_empty() %}
+              {#- Optional on the home page, hidden unless a skin shows it (docs/skins.md, "Optional elements"): the forum directory as one more tab, as Discourse's "Categories" sits beside "Latest". #}
+              <a class="tabs__item tabs__item--boards" href="{{ crate::site::href("/forums") }}" data-optional>{{ p.t.frame_all_forums() }}</a>
+              {%- endif %}
             </nav>
             <nav class="tabs" aria-label="{{ p.t.home_thread_categories() }}">
               {%- for tab in categories %}

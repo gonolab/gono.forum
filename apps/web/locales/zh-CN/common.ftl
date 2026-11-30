@@ -29,6 +29,7 @@ common-role-intern = 实习版主
 common-role-reviewer = 审核员
 common-role-member = 会员
 common-error-page-not-found = 页面不存在
+common-error-search = 试试搜索？
 common-paged-title = { $name } - 第 { $page } 页
 common-error-render = 页面暂时无法显示
 common-error-no-such-page = 这一页不存在

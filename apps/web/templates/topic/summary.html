@@ -11,12 +11,22 @@
   {%- endif %}
   <div class="thread-summary__item thread-summary__replies"{% if !summary_foot %} id="thread-summary-replies"{% endif %}><span class="stat">{{ p.t.topic_summary_replies(p.stat_value(thread.reply_count), p.stat_label(p.t.topic_summary_replies_label(thread.reply_count)))|safe }}</span></div>
   <div class="thread-summary__item thread-summary__views"><span class="stat">{{ p.t.topic_summary_views(p.stat_value(thread.views), p.stat_label(p.t.topic_summary_views_label(thread.views)))|safe }}</span></div>
-  {#- Under a skin with frame.thread_participants: the likes of the thread's floors, how many members posted and the most active of them, most first. #}
+  {#- Under a skin with frame.thread_participants: the likes of the thread's floors, how many members posted, the minutes the thread takes to read and the links in its posts (each only when there are any), and the most active members, most first. #}
   {%- if let Some(people) = summary_people %}
   <div class="thread-summary__item thread-summary__likes"><span class="stat">{{ p.t.topic_summary_likes(p.stat_value(people.likes), p.stat_label(p.t.topic_summary_likes_label(people.likes)))|safe }}</span></div>
   <div class="thread-summary__item thread-summary__posters"{% if !summary_foot %} id="thread-summary-posters"{% endif %}><span class="stat">{{ p.t.topic_summary_posters(p.stat_value(thread.posters), p.stat_label(p.t.topic_summary_posters_label(thread.posters)))|safe }}</span></div>
+  {%- if people.minutes > 0 %}
+  <div class="thread-summary__item thread-summary__reading"><span class="stat">{{ p.t.topic_summary_reading(p.stat_value(people.minutes), p.stat_label(p.t.topic_summary_reading_label(people.minutes)))|safe }}</span></div>
+  {%- endif %}
+  {%- if people.links > 0 %}
+  <div class="thread-summary__item thread-summary__links"><span class="stat">{{ p.t.topic_summary_links(p.stat_value(people.links), p.stat_label(p.t.topic_summary_links_label(people.links)))|safe }}</span></div>
+  {%- endif %}
   {%- if !people.people.is_empty() %}
   <ul class="thread-summary__item thread-summary__people" aria-label="{{ p.t.topic_summary_people() }}">{% for (avatar, name) in people.people %}<li><a href="{{ crate::site::href(avatar.profile_href) }}" title="{{ name }}" translate="no">{% include "partials/avatar.html" %}<span class="sr-only">{{ name }}</span></a></li>{% endfor %}</ul>
+  {%- endif %}
+  {%- if !summary_foot && (top || (people.liked_replies > 0 && thread.reply_count >= 10)) %}
+  {#- Optional within the summary, hidden unless a skin shows it: the most liked replies of a thread with ten replies or more, some of them liked, as Discourse's "Top replies" filter, and back to all of them from there. #}
+  <a class="thread-summary__item thread-summary__top{% if top %} thread-summary__top--on{% endif %}" href="{{ crate::site::href(self.top_toggle()) }}" data-optional><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.3 6.8 19.1l1-5.8-4.3-4.1 5.9-.8Z"/></svg><span>{% if top %}{{ p.t.topic_top_all() }}{% else %}{{ p.t.topic_top_replies() }}{% endif %}</span></a>
   {%- endif %}
   {%- endif %}
   {%- if !summary_foot && tabs.len() > 1 %}

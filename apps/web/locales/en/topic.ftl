@@ -70,6 +70,20 @@ topic-summary-posters-label =
        *[other] members
     }
 topic-summary-posters = { $value_html } { $label_html }
+# The summary's estimate of the minutes the whole thread takes to read, built like topic-summary-replies.
+topic-summary-reading-label =
+    { $count ->
+        [one] min read
+       *[other] min read
+    }
+topic-summary-reading = { $value_html } { $label_html }
+# The summary's count of the links in the thread's posts, built like topic-summary-replies.
+topic-summary-links-label =
+    { $count ->
+        [one] link
+       *[other] links
+    }
+topic-summary-links = { $value_html } { $label_html }
 # The name, for screen readers, of the avatars of the members who posted most in the thread.
 topic-summary-people = Most active members
 # The badge next to the thread author's name on the opening post.
@@ -163,6 +177,16 @@ topic-error-root-page = That reply is not on this page
 topic-error-no-sub-page = That page of replies does not exist
 # The two reply views of a thread.
 topic-view-flat = Flat
+# The most liked replies of a thread page (?view=top), as Discourse's "Top replies" filter (topic-highlights is the
+# page's own "Top replies" box): the summary's link to them and back, and the note over their floors; $count is how
+# many replies it shows.
+topic-top-replies = Most liked replies
+topic-top-all = Show all replies
+topic-top-note =
+    { $count ->
+        [one] Showing the most liked reply of this thread.
+       *[other] Showing the { $count } most liked replies of this thread.
+    }
 topic-view-nested = Nested
 topic-error-reply-target = The post you are replying to does not exist
 topic-error-reply-closed = This post cannot take more replies

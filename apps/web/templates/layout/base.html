@@ -176,18 +176,13 @@
 {%- endif %}
 </main>
 {%- if p.side_column() %}
+{%- if p.colophon_column() %}
+{% include "partials/colophon.html" %}
+{%- endif %}
 </div>
 {%- endif %}
-<footer class="colophon">
-  <div class="colophon__inner container">{% if !p.places.footer.is_empty() %}<div class="colophon__blocks">{% for html in p.places.footer %}{{ html|safe }}{% endfor %}</div>{% endif %}
-    <nav class="colophon__nav" aria-label="{{ p.t.frame_footer_nav() }}">
-      <ul class="colophon__links">
-        {%- include "partials/footer_links.html" %}
-      </ul>
-    </nav>
-    {#- "Built on Gono Forum" is English in every language on purpose (docs/translating.md); skins cannot hide it (docs/skins.md, "Built on Gono Forum"). The performance line after it is translated again. #}
-    <p class="colophon__legal" translate="no">Built on <a class="colophon__brand" href="https://www.gono.forum" target="_blank" rel="noopener noreferrer">Gono Forum</a>{% if p.frame.settings.display.footer_metrics %} <span class="colophon__metrics" translate="yes" title="{{ p.t.frame_footer_metrics() }}"><svg class="colophon__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.75 4.75 13.25h6.5l-1 8 8.75-10.5h-6.5l1-8Z"></path></svg>{{ p.processed_milliseconds() }} ms · {{ p.database }} {{ p.sql_queries() }}{% if p.redis_enabled %} · Redis {{ p.redis_queries() }}{% endif %}</span>{% endif %}</p>
-  </div>
-</footer>
+{%- if !p.colophon_column() %}
+{% include "partials/colophon.html" %}
+{%- endif %}
 </body>
 </html>

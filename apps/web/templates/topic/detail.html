@@ -117,6 +117,10 @@
             {%- endfor %}
           </nav>
         </div>
+        {%- if top %}
+        {#- The most liked replies (?view=top), with the way back to all of them. #}
+        <p class="replies-top-note">{{ p.t.topic_top_note(rows.len()) }} <a href="{{ crate::site::href(all_href) }}">{{ p.t.topic_top_all() }}</a></p>
+        {%- endif %}
         <ol class="rows rows--posts">
           {%- for row in rows %}
           <li class="floor floor-card" id="floor-{{ row.post.position }}" data-alternate-href="{{ crate::site::href(row.alternate_href) }}">

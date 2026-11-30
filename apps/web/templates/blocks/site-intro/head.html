@@ -1,7 +1,13 @@
-{#- The site-intro block (docs/skins.md, "Core blocks"): the site's name and description for a page head. The name is a paragraph, not a heading, so the page keeps its own heading (the screen-reader one of the home page, or the board head). data-hero-key is the key of these words, which the hero-dismiss module keeps when the reader closes the welcome. #}
+{#- The site-intro block (docs/skins.md, "Core blocks"): the site's name and description for a page head. The name is a paragraph, not a heading, so the page keeps its own heading (the screen-reader one of the home page, or the board head). data-hero-key is the key of these words, which the hero-dismiss module keeps when the reader closes the welcome. The welcome and the search field are optional (docs/skins.md, "Optional elements"), hidden unless a skin shows them, as Discourse's welcome banner greets the reader over a search field. #}
 <div class="site-intro{{ block.hooks() }}"{{ block.attribute()|safe }} data-hero-key="{{ data.key }}">
   <p class="site-intro__name" translate="no">{{ data.name }}</p>
+  <p class="site-intro__welcome" data-optional>{% if p.authenticated %}{{ p.t.block_site_intro_welcome_back(p.username.as_str()) }}{% else %}{{ p.t.block_site_intro_welcome(data.name.as_str()) }}{% endif %}</p>
   {%- if !data.description.is_empty() %}
   <p class="site-intro__desc">{{ data.description }}</p>
   {%- endif %}
+  <form class="site-intro__search" role="search" method="get" action="{{ crate::site::base() }}/search" data-optional>
+    <label class="sr-only" for="site-intro-query-{{ data.key }}">{{ p.t.frame_search_label() }}</label>
+    <input class="site-intro__query" id="site-intro-query-{{ data.key }}" type="search" name="q" placeholder="{{ p.t.frame_search_placeholder() }}" maxlength="{{ p.search_max_length() }}">
+    <button class="site-intro__submit" type="submit" aria-label="{{ p.t.frame_search_submit() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></button>
+  </form>
 </div>

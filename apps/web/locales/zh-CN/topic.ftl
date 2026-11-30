@@ -26,6 +26,14 @@ topic-summary-posters-label = { $count ->
    *[other] 参与者
 }
 topic-summary-posters = { $value_html } { $label_html }
+topic-summary-reading-label = { $count ->
+   *[other] 分钟阅读
+}
+topic-summary-reading = { $value_html } { $label_html }
+topic-summary-links-label = { $count ->
+   *[other] 链接
+}
+topic-summary-links = { $value_html } { $label_html }
 topic-summary-people = 发言最多的成员
 topic-author = 作者
 topic-quote = 引用
@@ -86,6 +94,11 @@ topic-error-sub-page = 子回复分页参数不正确
 topic-error-root-page = 当前页没有这一主楼
 topic-error-no-sub-page = 子回复页不存在
 topic-view-flat = 平铺
+topic-top-replies = 热门回复
+topic-top-all = 显示全部回复
+topic-top-note = { $count ->
+   *[other] 这里只显示点赞最多的 { $count } 条回复。
+}
 topic-view-nested = 嵌套
 topic-error-reply-target = 回应楼层不存在
 topic-error-reply-closed = 当前楼层不能继续回复

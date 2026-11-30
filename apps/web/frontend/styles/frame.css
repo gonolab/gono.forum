@@ -1031,6 +1031,24 @@ html[data-phone-header="title"] .masthead__inner > .masthead__find {
   font-variant-numeric: tabular-nums;
 }
 
+/* The footer at the end of the main column beside the side column (frame.colophon_column, docs/skins.md, "Built on
+   Gono Forum"), as Discourse writes "Powered by Discourse" under its lists: the main column's width, without the
+   band. It takes the grid's last column, so it stays under the content where the side column folds away. */
+.site-frame > .colophon {
+  grid-column: -2;
+  min-inline-size: 0;
+  border-block-start: 0;
+  background: none;
+}
+
+.site-frame > .colophon > .colophon__inner {
+  justify-content: flex-start;
+  max-inline-size: none;
+  margin: 0;
+  padding-inline: 0;
+  padding-block: 24px calc(24px + var(--safe-bottom));
+}
+
 .colophon__brand {
   color: var(--text);
   font-weight: 500;

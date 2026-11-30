@@ -211,3 +211,6 @@ layout-switch-skin = Use the new skin's layout
 layout-switch-site-skin = the site's skin
 layout-domain-link = Layout of this domain
 layout-domain-lead = Change the blocks of single places for this domain; the others follow the site.
+
+block-site-intro-welcome = Welcome to { $site }!
+block-site-intro-welcome-back = Welcome back, { $name }!

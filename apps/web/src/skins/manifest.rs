@@ -207,6 +207,11 @@ pub struct Frame {
     /// navigation outside the rail header. Left out while it is the default, `false`.
     #[serde(default, skip_serializing_if = "Frame::is_no")]
     pub side_foot: bool,
+    /// The footer, "Built on Gono Forum" with it, ends the main column beside the side column instead of spanning the
+    /// page under both (docs/skins.md, "Built on Gono Forum"). Only with side navigation. Left out while it is the
+    /// default, `false`.
+    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    pub colophon_column: bool,
 }
 
 impl Frame {
@@ -251,6 +256,7 @@ impl Default for Frame {
             thread_actions_foot: false,
             like_heart: false,
             side_foot: false,
+            colophon_column: false,
         }
     }
 }
@@ -506,6 +512,12 @@ impl Manifest {
         {
             error(Problem::ManifestValue {
                 field: "frame.side_foot".into(),
+            });
+        }
+        // The footer in the main column needs a side column beside it.
+        if self.frame.colophon_column && self.frame.nav != Nav::Side {
+            error(Problem::ManifestValue {
+                field: "frame.colophon_column".into(),
             });
         }
         if let Some(height) = &self.frame.masthead_height {
@@ -776,10 +788,10 @@ avatar_shape = "circle"
                 "{frame}"
             );
         }
-        // The thread's tools at its foot, the heart and the side column's foot are stored only when on; the foot needs
-        // a side column outside the rail header.
+        // The thread's tools at its foot, the heart, the side column's foot and the footer in the main column are
+        // stored only when on; the foot needs a side column outside the rail header, the footer a side column.
         let footed = Manifest::from_toml(&format!(
-            "{base}[frame]\nnav = \"side\"\nheader_boards = false\nthread_actions_foot = true\nlike_heart = true\nside_foot = true\n{side_nav}"
+            "{base}[frame]\nnav = \"side\"\nheader_boards = false\nthread_actions_foot = true\nlike_heart = true\nside_foot = true\ncolophon_column = true\n{side_nav}"
         ))
         .unwrap();
         assert_eq!(footed.check(Trust::External), []);
@@ -788,11 +800,17 @@ avatar_shape = "circle"
             r#""thread_actions_foot":true"#,
             r#""like_heart":true"#,
             r#""side_foot":true"#,
+            r#""colophon_column":true"#,
         ] {
             assert!(stored.contains(field), "{stored}");
         }
         let plain = Manifest::from_toml(base).unwrap().to_json();
-        for field in ["thread_actions_foot", "like_heart", "side_foot"] {
+        for field in [
+            "thread_actions_foot",
+            "like_heart",
+            "side_foot",
+            "colophon_column",
+        ] {
             assert!(!plain.contains(field), "{plain}");
         }
         for frame in [
@@ -809,6 +827,13 @@ avatar_shape = "circle"
                 "{frame}"
             );
         }
+        assert!(
+            matches!(
+                &problems(&format!("{base}[frame]\ncolophon_column = true\n"))[..],
+                [Problem::ManifestValue { field }] if field == "frame.colophon_column"
+            ),
+            "the footer in the main column without side navigation"
+        );
         // Behavior modules: only built-in ones, each once.
         assert_eq!(
             problems(&format!(

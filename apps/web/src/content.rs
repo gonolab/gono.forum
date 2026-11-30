@@ -1062,6 +1062,31 @@ fn post_select(index: &str) -> String {
         LEFT JOIN gonof_common_member member ON member.uid=p.authorid")
 }
 
+/// How many replies a thread page's most liked replies show ([`load_top_replies`]).
+pub const TOP_REPLIES: i64 = 20;
+
+/// A thread page's most liked replies (`?view=top`, as Discourse's "Top replies" filter): the replies with likes that
+/// count (neither hidden, withdrawn nor erased, nor under a hidden floor), at most [`TOP_REPLIES`] of the most liked
+/// (ties by floor), in floor order, nested replies among them as in the flat view. One statement over the thread's
+/// range of the post primary key `(tid, position)`, sorted by `reactions` (docs/queries.md, "Thread page").
+pub async fn load_top_replies(db: &Database, thread: &mut Thread) -> Result<()> {
+    let sql = format!(
+        "{} WHERE p.tid=? AND p.first=0 AND {} AND p.reactions>0 ORDER BY p.reactions DESC,p.position LIMIT {TOP_REPLIES}",
+        post_select("PRIMARY"),
+        post_visible("p")
+    );
+    let mut posts = crate::db::query(&sql)
+        .bind(i64::try_from(thread.id)?)
+        .fetch_all(db.executor())
+        .await?
+        .into_iter()
+        .map(decode_post)
+        .collect::<Result<Vec<_>>>()?;
+    posts.sort_by_key(|post| post.position);
+    thread.posts = posts;
+    Ok(())
+}
+
 pub async fn load_replies(
     db: &Database,
     thread: &mut Thread,
@@ -1900,6 +1925,8 @@ pub struct MemberPost {
     pub time: String,
     /// The post time as a timestamp, for the `datetime` of the shown time.
     pub dateline: u64,
+    /// The thread's board, for its `data-board` (docs/skins.md, "Board colors and glyphs").
+    pub fid: i64,
     pub forum_name: String,
     pub forum_slug: String,
     pub category: i64,
@@ -1939,7 +1966,7 @@ fn member_content_columns() -> String {
     "SELECT p.pid,p.position,p.tid,p.root_pid,p.root_position,p.sub_position,
             parent.root_position AS parent_root_position,p.dateline,p.message,
             t.subject,t.deleted_at,t.deleted_at AS first_deleted_at,
-            f.name AS forum_name,f.slug AS forum_slug,t.category,t.views,t.replies"
+            t.fid,f.name AS forum_name,f.slug AS forum_slug,t.category,t.views,t.replies"
         .into()
 }
 
@@ -2017,6 +2044,7 @@ fn decode_member_post(row: DbRow, paging: crate::urls::Paging) -> Result<MemberP
         message: decode_text(&row, "message")?,
         time: display_time(dateline)?,
         dateline,
+        fid: row.try_get("fid")?,
         forum_name: row.try_get("forum_name")?,
         forum_slug: row.try_get("forum_slug")?,
         category: row.try_get("category")?,

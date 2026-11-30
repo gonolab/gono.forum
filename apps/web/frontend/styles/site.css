@@ -425,3 +425,60 @@ button.page-jump-btn {
 .link-domain {
   font-family: var(--font-mono);
 }
+
+/* Error pages: the status over the message and the way home; a 404 offers a search, and the page-not-found page its
+   hot and latest threads in two columns under it, as Discourse's 404 does (errors/status.html). */
+.error-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+}
+
+.error-page__search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  box-sizing: border-box;
+  inline-size: min(100%, 560px);
+  margin-block-start: 8px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: var(--panel-alt);
+}
+
+.error-page__search-label {
+  font-weight: 500;
+}
+
+.error-page__search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.error-page__search-row > .control {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.error-page__topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  inline-size: 100%;
+  margin-block-start: 8px;
+}
+
+.error-page__topics > .panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .error-page__topics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

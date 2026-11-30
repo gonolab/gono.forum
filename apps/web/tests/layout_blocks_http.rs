@@ -273,7 +273,7 @@ async fn the_site_intro_block_shows_the_site_name_and_description() {
     assert!(key.bytes().all(|b| b.is_ascii_hexdigit()), "{key}");
     assert!(
         home.body[at + 12..].starts_with(&format!(
-            "\">\n  <p class=\"site-intro__name\" translate=\"no\">{name}</p>\n  <p class=\"site-intro__desc\">{}</p>\n</div>",
+            "\">\n  <p class=\"site-intro__name\" translate=\"no\">{name}</p>\n  <p class=\"site-intro__welcome\" data-optional>Welcome to {name}!</p>\n  <p class=\"site-intro__desc\">{}</p>\n  <form class=\"site-intro__search\" role=\"search\" method=\"get\" action=\"/search\" data-optional>",
             english.brand_site_description()
         )),
         "{}",

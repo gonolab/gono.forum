@@ -1,2 +1,13 @@
 {% extends "layout/base.html" %}
-{% block content %}<div class="panel"><h1 class="panel__title">{{ status }}</h1><p data-error-message>{{ message }}</p><a href="{{ crate::site::base() }}/">{{ p.t.common_back_home() }}</a></div>{% endblock %}
+{#- An error page. A 404 also offers a search, and the page-not-found page (an address the site does not have) the hot and latest threads under it, as Discourse's 404 does. #}
+{% block content %}<div class="panel error-page"><h1 class="panel__title">{{ status }}</h1><p data-error-message>{{ message }}</p><a class="error-page__home" href="{{ crate::site::base() }}/">{{ p.t.common_back_home() }}</a>
+{%- if status == 404 %}
+<form class="error-page__search" role="search" method="get" action="{{ crate::site::base() }}/search">
+  <label class="error-page__search-label" for="error-page-query">{{ p.t.common_error_search() }}</label>
+  <div class="error-page__search-row"><input class="control" id="error-page-query" type="search" name="q" maxlength="{{ p.search_max_length() }}"><button class="button" type="submit">{{ p.t.frame_search_submit() }}</button></div>
+</form>
+{%- if p.sidebar.is_some() %}
+<div class="error-page__topics">{% include "partials/sidebar.html" %}</div>
+{%- endif %}
+{%- endif %}
+</div>{% endblock %}

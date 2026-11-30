@@ -191,3 +191,6 @@ layout-switch-skin = 改用新皮肤的布局
 layout-switch-site-skin = 全站的皮肤
 layout-domain-link = 这个域名的布局
 layout-domain-lead = 可以逐个位置为这个域名换块，其余位置跟随全站。
+
+block-site-intro-welcome = 欢迎来到 { $site }！
+block-site-intro-welcome-back = 欢迎回来，{ $name }！

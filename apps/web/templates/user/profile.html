@@ -38,7 +38,7 @@
             {%- endif %}
             <p class="row-meta">
               {#- Shown only where the board chip at the row end is hidden (narrow screens). #}
-              <a class="profile__meta-board row-meta__board" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a>
+              <a class="profile__meta-board row-meta__board" href="{{ crate::site::base() }}/{{ row.forum_slug }}" data-board="{{ row.fid }}">{{ row.forum_name }}</a>
               <time class="row-meta__time" datetime="{{ crate::clock::iso(row.dateline as i64) }}">{{ row.time }}</time>
               {%- if row.position == 1 %}
               <span class="row-meta__replies"><span class="stat">{{ p.t.profile_reply_count(p.stat_compact(row.replies), p.stat_label(p.t.profile_reply_count_label(row.replies)))|safe }}</span></span>
@@ -47,7 +47,7 @@
               {%- endif %}
             </p>
           </div>
-          <span class="row-end"><a class="board-chip" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a></span>
+          <span class="row-end"><a class="board-chip" href="{{ crate::site::base() }}/{{ row.forum_slug }}" data-board="{{ row.fid }}">{{ row.forum_name }}</a></span>
         </li>
         {%- else %}
         <li class="empty">{% if view == "threads" %}{{ p.t.profile_no_threads() }}{% else if view == "posts" %}{{ p.t.profile_no_replies() }}{% else %}{{ p.t.profile_no_activity() }}{% endif %}</li>

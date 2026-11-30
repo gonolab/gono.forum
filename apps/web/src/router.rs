@@ -1293,6 +1293,12 @@ impl PageMeta<'_> {
         self.skin.manifest.frame.side_foot && self.side_column()
     }
 
+    /// The footer ends the main column beside the side column (`frame.colophon_column`): only where the page shows
+    /// the side column.
+    fn colophon_column(&self) -> bool {
+        self.skin.manifest.frame.colophon_column && self.side_column()
+    }
+
     /// `<html data-side-folded>`: a page with side navigation that leaves its column out, so the drawer takes its
     /// place at every width.
     fn side_folded(&self) -> bool {
@@ -1856,11 +1862,7 @@ async fn browse(
         if let Some(response) = forum_elsewhere(&state, &uri) {
             return response;
         }
-        return error_page(
-            &state,
-            StatusCode::NOT_FOUND,
-            crate::i18n::current().common_error_page_not_found(),
-        );
+        return page_not_found(&state).await;
     };
     if let PageRoute::Thread { id, page } = route {
         return topic(&state, &uri, &query, id, page, (&method, &headers)).await;
@@ -2558,6 +2560,17 @@ async fn interaction_errors(
 }
 
 fn error_page(state: &AppState, status: StatusCode, message: &str) -> Response {
+    error_page_with(state, status, message, None)
+}
+
+/// [`error_page`] with the hot and latest threads under the message (`errors/status.html`), for the page-not-found
+/// page.
+fn error_page_with(
+    state: &AppState,
+    status: StatusCode,
+    message: &str,
+    topics: Option<SidebarTopics>,
+) -> Response {
     if !state.frame.loaded {
         return plain_error(
             state,
@@ -2585,6 +2598,7 @@ fn error_page(state: &AppState, status: StatusCode, message: &str) -> Response {
     // Error pages do not apply the personal style sheet: even with broken styles, what went wrong stays
     // readable.
     page.custom_style.clear();
+    page.sidebar = topics;
     let mut response = render(&ErrorTemplate {
         p: page,
         status: status.as_u16(),
@@ -2706,10 +2720,55 @@ async fn not_found(
         Ok(state) => state,
         Err(response) => return response,
     };
-    error_page(
-        &state,
+    page_not_found(&state).await
+}
+
+/// The page for an address the site does not have: an unknown path, or one segment that names no board.
+async fn page_not_found(state: &AppState) -> Response {
+    let message = crate::i18n::current().common_error_page_not_found();
+    if !state.frame.loaded {
+        return error_page(state, StatusCode::NOT_FOUND, message);
+    }
+    // An address the site does not have offers the hot and latest threads under the search, as Discourse's 404 does:
+    // the lists of the sidebar (docs/queries.md, "Sidebars, the pinned block and feeds"), from the shared cache for
+    // visitors.
+    let viewer_uid = state.viewer.session.as_ref().map(|s| s.member.uid);
+    let forums = state
+        .frame
+        .listable_forums(&state.frame.forum_filters.timeline_excluded());
+    let blocked = match viewer_uid {
+        Some(uid) => match content::blocked_authors(&state.db, uid).await {
+            Ok(blocked) => blocked,
+            Err(error) => return database_error(state, error),
+        },
+        None => Vec::new(),
+    };
+    let overview = match content::layered_sidebar_for_viewer(
+        &state.db,
+        &state.global,
+        &state.timed_cache(),
+        content::ListViewer {
+            uid: viewer_uid,
+            forums: &forums,
+            blocked_uids: &blocked,
+        },
+        content::SidebarParams::from_settings(&state.frame.settings),
+        &content::ListScope::All,
+        &state.frame.statistics_fids(),
+    )
+    .await
+    {
+        Ok(overview) => overview,
+        Err(error) => return database_error(state, error),
+    };
+    error_page_with(
+        state,
         StatusCode::NOT_FOUND,
-        crate::i18n::current().common_error_page_not_found(),
+        message,
+        Some(SidebarTopics {
+            hot: overview.hot,
+            latest: overview.latest,
+        }),
     )
 }
 
@@ -2804,16 +2863,23 @@ impl SummaryLast {
     }
 }
 
-/// The optional thread summary's likes and its most active members, each with their avatar and name.
+/// The optional thread summary's likes, its most active members, each with their avatar and name, the minutes the
+/// thread takes to read and the links in its posts.
 struct SummaryPeople {
     likes: i64,
     people: Vec<(AvatarView, String)>,
+    minutes: i64,
+    links: i64,
+    liked_replies: i64,
 }
 
 impl SummaryPeople {
-    fn of(found: content::posters::Participants) -> Self {
+    fn of(found: content::posters::Participants, reading: content::posters::Reading) -> Self {
         Self {
             likes: found.likes,
+            minutes: reading.minutes(),
+            links: reading.links,
+            liked_replies: reading.liked_replies,
             people: found
                 .people
                 .into_iter()
@@ -2862,12 +2928,26 @@ struct TopicTemplate<'a> {
     tabs: Vec<Tab>,
     /// The floor this page counts as read up to ([`read_through`]), written on the replies section for site.js.
     read_through: usize,
+    /// The most liked replies (`?view=top`) on one page (`content::load_top_replies`).
+    top: bool,
+    /// Their address, and the thread's own address back from them.
+    top_href: String,
+    all_href: String,
 }
 
 /// The replies from which the thread summary comes again after the floors (docs/skins.md, "Optional elements").
 const FOOT_SUMMARY_REPLIES: usize = 10;
 
 impl TopicTemplate<'_> {
+    /// Where the summary's link to the most liked replies leads: to them, or back from them to all replies.
+    fn top_toggle(&self) -> &str {
+        if self.top {
+            &self.all_href
+        } else {
+            &self.top_href
+        }
+    }
+
     /// The summary comes again after the floors: a thread with [`FOOT_SUMMARY_REPLIES`] replies or more.
     fn foot_summary(&self) -> bool {
         self.thread.reply_count >= FOOT_SUMMARY_REPLIES
@@ -3108,14 +3188,16 @@ async fn topic_response(
     {
         return forum_filters::forum_blocked_page(state, forum, uri.path());
     }
-    if !["", "flat"].contains(&query.view.as_str()) {
+    if !["", "flat", "top"].contains(&query.view.as_str()) {
         return error_page(
             state,
             StatusCode::BAD_REQUEST,
             crate::i18n::current().topic_error_view(),
         );
     }
-    let flat = query.view == "flat";
+    // The most liked replies (`?view=top`): one page of them, shown as the flat view shows its floors.
+    let top = query.view == "top";
+    let flat = query.view == "flat" || top;
     let sub_page = query.sub_page.unwrap_or(1);
     if query.sub_page.is_some() && query.sub_root.is_none() || sub_page == 0 {
         return error_page(
@@ -3124,13 +3206,24 @@ async fn topic_response(
             crate::i18n::current().topic_error_sub_page(),
         );
     }
-    let page_count = (if flat {
-        thread.reply_count
+    let page_count = if top {
+        1
     } else {
-        thread.root_replies
-    })
-    .div_ceil(paging.replies)
-    .max(1);
+        (if flat {
+            thread.reply_count
+        } else {
+            thread.root_replies
+        })
+        .div_ceil(paging.replies)
+        .max(1)
+    };
+    if top && query.sub_root.is_some() {
+        return error_page(
+            state,
+            StatusCode::BAD_REQUEST,
+            crate::i18n::current().topic_error_sub_page(),
+        );
+    }
     if page == 0 || page > page_count {
         return error_page(
             state,
@@ -3138,18 +3231,22 @@ async fn topic_response(
             crate::i18n::current().common_error_no_such_page(),
         );
     }
-    if let Err(error) = content::cached_replies_for_viewer(
-        &state.db,
-        &state.timed_cache(),
-        &mut thread,
-        page,
-        flat,
-        query.sub_root,
-        sub_page,
-        (state.viewer.session.as_ref().map(|s| s.member.uid), paging),
-    )
-    .await
-    {
+    let loaded = if top {
+        content::load_top_replies(&state.db, &mut thread).await
+    } else {
+        content::cached_replies_for_viewer(
+            &state.db,
+            &state.timed_cache(),
+            &mut thread,
+            page,
+            flat,
+            query.sub_root,
+            sub_page,
+            (state.viewer.session.as_ref().map(|s| s.member.uid), paging),
+        )
+        .await
+    };
+    if let Err(error) = loaded {
         return database_error(state, error);
     }
     if let Err(error) = content::apply_blocks(
@@ -3238,7 +3335,11 @@ async fn topic_response(
         .iter()
         .filter(|p| flat || p.root_pid.is_none())
         .collect();
-    let mut path = urls::thread(id, page, flat);
+    let mut path = if top {
+        format!("{}?view=top", urls::thread(id, 1, false))
+    } else {
+        urls::thread(id, page, flat)
+    };
     if let Some(root) = query.sub_root {
         let Some(post) = visible
             .iter()
@@ -3315,9 +3416,17 @@ async fn topic_response(
         }
         Err(error) => return database_error(state, error),
     };
-    let highlights = match highlights::load_with_reactions(state, thread, flat, &reactions).await {
-        Ok(value) => value,
-        Err(error) => return database_error(state, error),
+    // The most liked replies are what the highlights pick from, so their page leaves the highlights empty.
+    let highlights = if top {
+        highlights::Section {
+            rows: vec![],
+            oob: false,
+        }
+    } else {
+        match highlights::load_with_reactions(state, thread, flat, &reactions).await {
+            Ok(value) => value,
+            Err(error) => return database_error(state, error),
+        }
     };
     let mut rows: Vec<Reply<'_>> = visible
         .iter()
@@ -3391,7 +3500,7 @@ async fn topic_response(
             href: target
                 .map(|p| post_location(state, thread, p, is_flat))
                 .unwrap_or_else(|| urls::thread(id, 1, is_flat)),
-            active: is_flat == flat,
+            active: is_flat == flat && !top,
         })
         .collect();
     let Some(forum) = state.frame.forum_by_fid(thread.fid) else {
@@ -3504,7 +3613,12 @@ async fn topic_response(
         Ok(value) => value,
         Err(error) => return database_error(state, error),
     };
-    let read_position = read_through(thread, &rows, flat, (page, page_count));
+    // The most liked replies leave floors out, so they read through nothing past the opening post.
+    let read_position = if top {
+        1
+    } else {
+        read_through(thread, &rows, flat, (page, page_count))
+    };
     let page_meta = {
         // Kept consistent with the condition for rendering editor/form.html in topic/detail.html.
         // The description takes the first 160 characters of the first post's plain text: inserting the Markdown
@@ -3542,12 +3656,19 @@ async fn topic_response(
         );
         // The thread page's canonical and structured data point to the canonical domain of its forum (multi-domain
         // sites).
-        let top = state
+        // The most liked replies have the thread's own address as their canonical one.
+        let forum_top = state
             .frame
             .any_forum_by_fid(thread.fid)
             .map(|forum| forum.parent_fid.unwrap_or(forum.fid));
-        p.canonical = canonical_url(state, top, &path);
-        let base = crate::site::canonical_base(top).unwrap_or_else(|| state.site_url().to_owned());
+        let canonical = if top {
+            urls::thread(id, 1, false)
+        } else {
+            path.clone()
+        };
+        p.canonical = canonical_url(state, forum_top, &canonical);
+        let base =
+            crate::site::canonical_base(forum_top).unwrap_or_else(|| state.site_url().to_owned());
         if public && !thread.withdrawn && !thread.erased {
             let base = base.trim_end_matches('/');
             let url = format!("{base}{}", urls::thread(id, 1, false));
@@ -3593,8 +3714,11 @@ async fn topic_response(
     let summary_people = if page_meta.skin.manifest.frame.thread_participants
         && (!fragment || thread.reply_count >= FOOT_SUMMARY_REPLIES)
     {
-        match content::posters::participants(&state.db, id as i64, viewer_uid.unwrap_or(0)).await {
-            Ok(found) => Some(SummaryPeople::of(found)),
+        match tokio::try_join!(
+            content::posters::participants(&state.db, id as i64, viewer_uid.unwrap_or(0)),
+            content::posters::reading(&state.db, id as i64),
+        ) {
+            Ok((found, reading)) => Some(SummaryPeople::of(found, reading)),
             Err(error) => return database_error(state, error),
         }
     } else {
@@ -3674,15 +3798,22 @@ async fn topic_response(
         forums,
         attachments: vec![],
         forum_scope_note: "",
-        pages: page_window(page, page_count)
-            .map(|number| PageLink {
-                number,
-                href: urls::thread(id, number, flat),
-                active: page == number,
-            })
-            .collect(),
+        pages: if top {
+            vec![]
+        } else {
+            page_window(page, page_count)
+                .map(|number| PageLink {
+                    number,
+                    href: urls::thread(id, number, flat),
+                    active: page == number,
+                })
+                .collect()
+        },
         tabs,
         read_through: read_position,
+        top,
+        top_href: format!("{}?view=top", urls::thread(id, 1, false)),
+        all_href: urls::thread(id, 1, false),
     };
     if fragment {
         match template.as_reply_fragment().render() {

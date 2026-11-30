@@ -184,7 +184,8 @@ anything unread, which decides whether "Mark all as read" is shown, is one `LIMI
 The asides of the home and board pages show hot and latest threads as `threads` blocks of their layout ([data.md](data.md);
 [skins.md](skins.md), "Places and blocks"), read by `content::sources` with the statements below and cached in
 `data-threads`; the member area and the other pages with these two cards keep `content::layered_sidebar_for_viewer`
-(`sidebar-topics`).
+(`sidebar-topics`), and so does the page for an address the site does not have, which lists them under its search
+(`errors/status.html`; from the shared cache for visitors, so a stream of unknown addresses reads nothing more).
 
 - **Hot threads** (`content::hot_topics`): `gonof_thread_global_active` takes the range `lastpost >= now − hot days`,
   filters `displayorder >= 0`, `replies > 0`, the scope and the viewer in the index, then sorts by `replies DESC,
@@ -314,7 +315,13 @@ every visitor. `members.recent`, `moderators`, `site.stats` and `site.links` rea
   thread row by primary key: the likes as `SUM(reactions)` over the thread's floors that count, a range of the post
   primary key `(tid, position)`, and the people from the thread's rows of `gonof_forum_thread_poster` (primary key
   `(tid, uid)`), each joined to its member by primary key and checked against the reader's blocks by primary key,
-  sorted by their posts and cut to five in a derived table.
+  sorted by their posts and cut to five in a derived table. Alongside it `content::posters::reading` reads, over the
+  same range of the post primary key, the characters of the floors that count (`CHAR_LENGTH`, SQLite's `length`, for
+  the reading time), their addresses (each `://`) and their replies with likes, in one statement whose SQLite text is
+  written at the call site.
+- **Most liked replies** (`?view=top`): `content::load_top_replies` reads, in place of a page of floors, the thread's
+  replies that count with likes over the range of the post primary key `(tid, position)`, sorted by `reactions` and
+  cut to 20, with the same joins as a page of floors; never from the floor cache. The page has no highlights to rank.
 - **Thread foot**: a `threads` block in `thread.foot` reads as it would in the aside ("Data sources"), and the page's
   own thread is dropped from its rows in code.
 

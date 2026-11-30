@@ -72,6 +72,60 @@ pub async fn participants(database: &Database, tid: i64, reader: i64) -> Result<
     Ok(found)
 }
 
+/// How much a thread holds to read, for the thread summary's reading time and link count under a skin with
+/// `frame.thread_participants` (docs/skins.md, "Optional elements").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Reading {
+    /// The characters of the floors that count (neither hidden, withdrawn nor erased, nor under a hidden floor), in
+    /// their Markdown source.
+    pub characters: i64,
+    /// The addresses in those floors: each `://` of their source.
+    pub links: i64,
+    /// The replies among them with likes, which the most liked replies show (`content::load_top_replies`, at most
+    /// `content::TOP_REPLIES` of them).
+    pub liked_replies: i64,
+}
+
+/// The characters read in a minute for the summary's reading time: between English (some 230 words, about 1,200
+/// characters) and Chinese (about 400 characters), as Discourse estimates a topic's reading time from its length.
+pub const CHARACTERS_PER_MINUTE: i64 = 500;
+
+impl Reading {
+    /// The whole minutes the thread takes to read, rounded up; 0 for a thread without words.
+    pub fn minutes(self) -> i64 {
+        (self.characters.max(0) + CHARACTERS_PER_MINUTE - 1) / CHARACTERS_PER_MINUTE
+    }
+}
+
+/// The length, the links and the liked replies of a thread's floors that count, in one statement over the thread's
+/// range of the post primary key `(tid, position)` (docs/queries.md, "Thread page"). MySQL's `LENGTH` counts bytes
+/// and SQLite's characters, so the SQLite text is written here: `CHAR_LENGTH` on MySQL, `length` on SQLite.
+pub async fn reading(database: &Database, tid: i64) -> Result<Reading> {
+    let visible = super::post_visible("p");
+    let mysql = format!(
+        "SELECT COALESCE(CAST(SUM(CHAR_LENGTH(p.message)) AS SIGNED),0) AS characters,\
+         COALESCE(CAST(SUM((CHAR_LENGTH(p.message)-CHAR_LENGTH(REPLACE(p.message,'://',''))) DIV 3) AS SIGNED),0) AS links,\
+         COALESCE(CAST(SUM(CASE WHEN p.first=0 AND p.reactions>0 THEN 1 ELSE 0 END) AS SIGNED),0) AS liked_replies \
+         FROM gonof_forum_post p WHERE p.tid=? AND {visible}"
+    );
+    let sqlite = format!(
+        "SELECT COALESCE(CAST(SUM(length(p.message)) AS INTEGER),0) AS characters,\
+         COALESCE(CAST(SUM((length(p.message)-length(replace(p.message,'://','')))/3) AS INTEGER),0) AS links,\
+         COALESCE(CAST(SUM(CASE WHEN p.first=0 AND p.reactions>0 THEN 1 ELSE 0 END) AS INTEGER),0) AS liked_replies \
+         FROM gonof_forum_post p WHERE p.tid=? AND {visible}"
+    );
+    let row = db::query(&mysql)
+        .sqlite(&sqlite)
+        .bind(tid)
+        .fetch_one(database.executor())
+        .await?;
+    Ok(Reading {
+        characters: row.try_get::<i64, _>("characters")?.max(0),
+        links: row.try_get::<i64, _>("links")?.max(0),
+        liked_replies: row.try_get::<i64, _>("liked_replies")?.max(0),
+    })
+}
+
 /// A member who wrote one of a thread's latest floors.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Poster {

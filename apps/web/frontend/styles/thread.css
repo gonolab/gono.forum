@@ -959,3 +959,14 @@ summary.mod-tools__link::-webkit-details-marker {
     font-size: 17px;
   }
 }
+
+/* The note over the top replies (?view=top), with the way back to all of them. */
+.replies-top-note {
+  margin-block: 12px;
+  padding-block: 10px;
+  padding-inline: 14px;
+  border-radius: var(--r);
+  background: var(--panel-alt);
+  color: var(--text-muted);
+  font-size: 14px;
+}

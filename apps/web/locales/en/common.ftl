@@ -48,6 +48,8 @@ common-role-intern = Trainee moderator
 common-role-reviewer = Reviewer
 common-role-member = Member
 common-error-page-not-found = Page not found
+# The search on the page-not-found page, as Discourse's 404 offers one.
+common-error-search = Try searching instead?
 # The page title from page 2 on; $name is the page's own title.
 common-paged-title = { $name } - Page { $page }
 # The whole response when a page template fails to render.

@@ -2,6 +2,14 @@
 {% block content %}
 {#- Each count is split into .stat__value and .stat__label for skins (docs/skins.md, "Counts"); rows carry data-board, so the board variables reach them ("Board colors and glyphs"). #}
 <div class="layout reader-layout"><div class="layout__main"><div class="pane">
+  {#- Optional, hidden unless a skin shows it (docs/skins.md, "Optional elements"): the home page's sort tabs with the directory as the current one, as Discourse's categories page keeps the topic list's navigation. #}
+  <nav class="tabs forum-directory__tabs" aria-label="{{ p.t.home_thread_sort() }}" data-optional>
+    <a class="tabs__item" href="{{ crate::site::href("/") }}">{{ crate::urls::Sort::Latest.label() }}</a>
+    <a class="tabs__item" href="{{ crate::site::href("/?sort=created") }}">{{ crate::urls::Sort::Created.label() }}</a>
+    <a class="tabs__item" href="{{ crate::site::href("/?sort=pinned") }}">{{ crate::urls::Sort::Pinned.label() }}</a>
+    <a class="tabs__item" href="{{ crate::site::href("/?sort=featured") }}">{{ crate::urls::Sort::Featured.label() }}</a>
+    <a class="tabs__item tabs__item--boards" href="{{ crate::site::href("/forums") }}" aria-current="page">{{ p.t.frame_all_forums() }}</a>
+  </nav>
   <article class="reader">
     <header class="reader__head"><h1>{{ p.t.frame_all_forums() }}</h1><p class="reader__lede">{{ p.t.site_forums_lede() }}{% if statistics %}{{ p.t.site_forums_statistics() }}{% endif %}</p></header>
     <div class="reader__body">

@@ -1372,6 +1372,8 @@ struct UserRow {
     time: String,
     /// The post time as a timestamp, for the `datetime` of the shown time.
     dateline: u64,
+    /// The thread's board, for its `data-board` (docs/skins.md, "Board colors and glyphs").
+    fid: i64,
     forum_name: String,
     forum_slug: String,
     category: &'static str,
@@ -1592,6 +1594,7 @@ async fn member_space(state: &AppState, path: &str) -> Response {
             },
             time: post.time,
             dateline: post.dateline,
+            fid: post.fid,
             forum_name: post.forum_name,
             forum_slug: post.forum_slug,
             category: content::category_label(post.category),
