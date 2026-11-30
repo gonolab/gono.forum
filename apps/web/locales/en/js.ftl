@@ -188,6 +188,13 @@ js-post-link = Copy the link to this post
 js-post-link-copied = Link copied
 js-head-menu-member = More actions
 js-head-menu-board = Follow and filter this forum
+js-code-copy = Copy the code
+js-code-copied = Code copied
+js-code-copy-failed = The code could not be copied; select it to copy it
+js-image-viewer = Image
+js-image-viewer-open = Open the image: { $alt }
+js-image-viewer-close = Close the image
+js-last-visit = Last visit
 # The side-nav-toggle behavior module's button at the start of the header, which hides and shows the side navigation.
 js-side-nav-hide = Hide the side navigation
 js-side-nav-show = Show the side navigation

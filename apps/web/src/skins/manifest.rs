@@ -293,6 +293,9 @@ pub const BEHAVIORS: &[&str] = &[
     "short-dates",
     "post-menu",
     "head-menus",
+    "code-copy",
+    "image-viewer",
+    "last-visit",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

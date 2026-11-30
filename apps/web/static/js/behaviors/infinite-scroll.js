@@ -3,7 +3,8 @@
 // The page links stay, updated to the furthest page added, so the reader can still jump; without JavaScript, or when
 // a page fails to load, they are the way on as before. The pages are fetched as HTMX requests (so a thread page
 // fetched this way is not counted as a view) and added with htmx.swap, which processes the new rows and fires the
-// usual htmx:afterSettle, so unread marks and the other scripts reach them.
+// usual htmx:afterSettle, so unread marks and the other scripts reach them. A list's last page brings its end
+// (p.list-end) along.
 (() => {
   if (window.gonofBehaviorInfiniteScroll) return;
   window.gonofBehaviorInfiniteScroll = true;
@@ -11,7 +12,7 @@
   const enabled = () => (root.dataset.behaviors || '').split(' ').includes('infinite-scroll');
   // What a page adds: its rows, and the page links after them.
   const KINDS = [
-    { list: '[data-scroll-list]', rows: '[data-scroll-list] > li[data-thread-id]', pager: '.listing__main > .pager' },
+    { list: '[data-scroll-list]', rows: '[data-scroll-list] > li[data-thread-id]', pager: '.listing__main > .pager', end: '.listing__main > .list-end' },
     { list: '#topic-replies .rows--posts', rows: '#topic-replies .rows--posts > li.floor', pager: '#topic-replies .replies-pane__pager > .pager' },
   ];
   let observer = null;
@@ -56,6 +57,9 @@
       } else {
         pager.remove();
       }
+      // The list's end, which its last page carries (docs/skins.md, "Optional elements").
+      const end = kind.end && page.querySelector(kind.end);
+      if (end && !document.querySelector(kind.end)) list.closest('.listing__main')?.append(document.adoptNode(end));
     } catch {
       // The page links stay as they were; the reader can follow them.
       observer?.disconnect();
