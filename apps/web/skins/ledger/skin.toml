@@ -26,11 +26,13 @@ home = "threads"
 header = "compact"
 # The thread summary names the likes, the members who posted and the most active of them, as Discourse's topic map.
 thread_participants = true
-# As Discourse: the thread's tools after the last floor, a heart for likes, and the side column ending with a "More"
-# menu of the footer's links and the theme switch.
+# As Discourse: the thread's tools after the last floor, a heart for likes, the side column ending with a "More"
+# menu of the footer's links and the theme switch, and the footer at the end of the main column.
 thread_actions_foot = true
 like_heart = true
 side_foot = true
+# As Discourse writes "Powered by Discourse" under its lists: the footer ends the main column.
+colophon_column = true
 
 # The side column holds the site's own destinations, the board tree and the header's navigation entries (which the
 # header leaves out here; while the site has no navigation document they would be the boards again, and nav-links
@@ -43,6 +45,11 @@ side_foot = true
   { id = "side-site", source = "nav-site" },
   { id = "side-boards", source = "nav-boards" },
   { id = "side-links", source = "nav-links" },
+]
+# The home page opens with a welcome over a search field, as Discourse's welcome banner: the site-intro block with its
+# optional welcome and search shown (skin.css).
+"page.head.home" = [
+  { id = "welcome", source = "site-intro" },
 ]
 "home.aside" = []
 "board.aside" = []
@@ -75,4 +82,5 @@ enabled = [
   "floor-position",
   "inline-replies",
   "user-card",
+  "short-dates",
 ]

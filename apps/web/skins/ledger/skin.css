@@ -28,6 +28,14 @@ html:not([data-composer-dock="open"]) .reply-box,
   box-shadow: none;
 }
 
+/* Numbers in the body font, as Discourse sets them: the core's mono figures (counts, levels, ranks, floor numbers and
+   page links) keep only their even widths. */
+:is(.tally__value, .tag--level, .row-stat, .row-rank, .row-pages > a, .pager__item, .floor__number,
+  .site-stats__item > dd, .signin-stats dd, .today-gains dd, .directory-count) {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Controls: small square corners. */
 .button,
 .icon-button,
@@ -300,6 +308,42 @@ html:not([data-composer-dock="open"]) .reply-box,
   color: var(--accent);
 }
 
+/* The forum directory is one more sort tab, as Discourse's "Categories" beside "Latest"; on the directory the same
+   tabs open the page, which keeps its heading for screen readers only. */
+.tabs__item--boards {
+  display: inline-flex;
+}
+
+.forum-directory__tabs {
+  display: flex;
+  margin-block-end: 16px;
+}
+
+.forum-directory__tabs > .tabs__item {
+  min-block-size: 44px;
+  padding-inline: 12px;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.forum-directory__tabs > .tabs__item:hover,
+.forum-directory__tabs > .tabs__item[aria-current] {
+  color: var(--accent);
+}
+
+.reader:has(> .reader__body > [data-forum-directory]) > .reader__head {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.reader:has(> .reader__body > [data-forum-directory]) > .reader__body {
+  margin-block-start: 0;
+}
+
 /* Board pages: every row's badge would name the page's own board, so only rows of another board keep it (a child
    board's thread in its parent's list and the cross-forum pins, the rows with a .row-meta__board). The head of the
    search results is the same block without a board, and their rows keep every badge. */
@@ -360,7 +404,7 @@ html:not([data-composer-dock="open"]) .reply-box,
 }
 
 /* The forum directory (/forums) as Discourse lays out its categories: boxes three to a row, the page at full width.
-   Each box has a top edge in the board's color, the board's name after a square in its color, its description and
+   Each box has a start edge in the board's color, the board's name after a square in its color, its description and
    its child boards as one wrapping line of names, each after a smaller square in its own color; the box's counts
    close it. */
 .reader:has(> .reader__body > [data-forum-directory]) {
@@ -386,7 +430,7 @@ html:not([data-composer-dock="open"]) .reply-box,
   padding-block: 14px 16px;
   padding-inline: 16px;
   border: 1px solid var(--line);
-  border-block-start: 3px solid var(--board-color, var(--line-strong));
+  border-inline-start: 3px solid var(--board-color, var(--line-strong));
 }
 
 [data-forum-directory] > .rows__item:hover {
@@ -469,6 +513,208 @@ html:not([data-composer-dock="open"]) .reply-box,
 
 .layout.profile > .layout__aside {
   display: none;
+}
+
+/* The home page's welcome, as Discourse's welcome banner: a greeting centered over the site's description and a
+   wide search field. The site's name is in the greeting, so its own line is left out. */
+.site-intro {
+  justify-items: center;
+  gap: 10px;
+  padding-block: 20px 26px;
+  text-align: center;
+}
+
+.site-intro__name {
+  display: none;
+}
+
+.site-intro__welcome {
+  display: block;
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.site-intro__search {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: min(100%, 560px);
+  margin-block-start: 6px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--r-sm);
+  background: var(--input-bg);
+}
+
+.site-intro__search:focus-within {
+  border-color: var(--accent);
+}
+
+.site-intro__query {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.site-intro__submit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.site-intro__submit svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+/* The way home from an error page is a button, as Discourse's 404 has it. */
+.error-page__home {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 34px;
+  padding-inline: 14px;
+  border-radius: var(--r-xs);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.error-page__home:hover {
+  background: var(--primary-hover);
+  color: var(--primary-text);
+  text-decoration: none;
+}
+
+/* No aside on the member center and the other pages that bring their own (ranks, friend links, verified members,
+   member search), as Discourse has none: the member center's card becomes a head above the page, the avatar and name
+   with the shortcut icons, and its links a row of tabs under them, as Discourse's user page puts its navigation. */
+.layout--stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout--stack:not(:has(> .layout__aside > .person-card > .person-card__nav)) > .layout__aside,
+.layout--stack > .layout__aside > :not(.person-card:has(> .person-card__nav)) {
+  display: none;
+}
+
+.layout--stack > .layout__aside:has(> .person-card > .person-card__nav) {
+  order: -1;
+  position: static;
+  max-inline-size: none;
+}
+
+.layout--stack .person-card:has(> .person-card__nav) {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+}
+
+.layout--stack .person-card:has(> .person-card__nav) > .person {
+  align-items: center;
+  gap: 14px;
+}
+
+.layout--stack .person-card:has(> .person-card__nav) .person__avatar {
+  inline-size: 56px;
+  block-size: 56px;
+}
+
+.layout--stack .person-card:has(> .person-card__nav) .person__name {
+  color: var(--text-strong);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.layout--stack .person-card__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-block-end: 1px solid var(--line);
+}
+
+.layout--stack .person-card__link {
+  padding-block: 8px 9px;
+  padding-inline: 14px;
+  border-radius: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.layout--stack .person-card__link:hover {
+  background: none;
+  color: var(--text);
+}
+
+.layout--stack .person-card__link[aria-current] {
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--accent);
+  color: var(--accent);
+}
+
+/* A member's activity as Discourse lists it: the title in the link color, under it the board's glyph and name with
+   the time, then the words; no board chip at the row's end. */
+.rows__item[data-member-pid] > .row-end {
+  display: none;
+}
+
+.rows__item[data-member-pid] > .row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rows__item[data-member-pid] > .row-body > .row-meta {
+  order: 1;
+}
+
+.rows__item[data-member-pid] > .row-body > .row-excerpt {
+  order: 2;
+  color: var(--text);
+}
+
+.rows__item[data-member-pid] .row-title {
+  color: var(--link);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.rows__item[data-member-pid] .row-title:hover {
+  color: var(--link-hover);
+}
+
+.rows__item[data-member-pid] .row-meta > .profile__meta-board {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.rows__item[data-member-pid] .row-meta > .profile__meta-board::before {
+  content: "";
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: var(--r-xs);
+  background: var(--board-color, var(--line-strong));
+  mask: var(--board-glyph) center / contain no-repeat;
 }
 
 /* Member pages: the head is part of the page, as on Discourse: no card, a 96px avatar and the name large beside it,
@@ -1049,6 +1295,51 @@ html:not([data-composer-dock="open"]) .reply-box,
   white-space: nowrap;
 }
 
+/* The reading time and the top replies at the summary's end, as Discourse's topic map has them before its filter. */
+.thread-summary__reading {
+  order: 1;
+  margin-inline-start: auto;
+}
+
+.thread-summary__top {
+  display: inline-flex;
+  order: 2;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  padding-block: 5px;
+  padding-inline: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.thread-summary__top:hover {
+  background: var(--panel-hover);
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.thread-summary__top--on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.thread-summary__top svg {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+.thread-summary__switch {
+  order: 3;
+}
+
+.thread-summary:has(> .thread-summary__reading) > .thread-summary__switch {
+  margin-inline-start: 0;
+}
+
 /* The summary again after the floors of a long thread, as Discourse closes a long topic with its map. */
 .thread-summary--foot {
   padding-block-start: 14px;
@@ -1086,6 +1377,119 @@ html[data-composer-dock="closed"]:not([data-composer-draft]) .composer-dock {
 html:not([data-composer-dock="open"]) .reply-box {
   border-block-start: 1px solid var(--line);
 }
+
+/* The docked box as Discourse's composer: as wide as the main column's measure, a heavier top rule, the head in one
+   line and Cancel as a plain link after the post button. A new thread's title and board share a row. */
+html[data-composer-dock="open"] [data-composer-box] {
+  inline-size: min(100%, 1000px);
+  padding-block-start: 14px;
+  border-block-start: 3px solid var(--accent);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.composer-dock__head > .reply-box__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+[data-composer-box] .form-actions {
+  align-items: center;
+}
+
+.composer-dock__cancel.button {
+  border-color: transparent;
+  background: none;
+  color: var(--text-muted);
+}
+
+.composer-dock__cancel.button:hover {
+  background: none;
+  color: var(--danger-text);
+}
+
+/* A new thread's title and board share the first row, as Discourse's composer puts the title beside the category, and
+   their labels are read from the fields' names. */
+#thread-editor .editor {
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 30%);
+  gap: 12px;
+}
+
+#thread-editor .editor > * {
+  grid-column: 1 / -1;
+}
+
+#thread-editor .editor > :is(.form-feedback, .conflict-note) {
+  order: -3;
+}
+
+#thread-editor .editor > .field:has(> #editor-title) {
+  grid-column: 1;
+  order: -2;
+}
+
+#thread-editor .editor > .field:has(> #editor-fid) {
+  grid-column: 2;
+  order: -2;
+}
+
+#thread-editor .editor > .field:has(> :is(#editor-title, #editor-fid)) > .field__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#thread-editor .composer-shell {
+  margin-block: 0;
+}
+
+/* The preview stands beside the field, as Discourse's composer shows it; the docked-composer module turns it on when
+   the box opens. At 900px and down it goes back under the field and stays off until the reader turns it on. */
+[data-composer-box] {
+  --composer-preview: beside;
+}
+
+[data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+[data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) > * {
+  grid-column: 1;
+}
+
+/* The preview fills the rows of the toolbar and the field without making them taller. */
+[data-composer-box] .composer-shell > .write-preview:not([hidden]) {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  box-sizing: border-box;
+  block-size: 0;
+  min-block-size: 100%;
+  margin: 0;
+  overflow: auto;
+  border-radius: var(--r-xs);
+}
+
+@media (max-width: 900px) {
+  [data-composer-box] {
+    --composer-preview: below;
+  }
+
+  [data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) {
+    display: block;
+  }
+
+  [data-composer-box] .composer-shell > .write-preview:not([hidden]) {
+    block-size: auto;
+    min-block-size: 0;
+    margin-block-start: 8px;
+  }
+}
+
 
 /* Floors: a 48px round avatar beside each post, a rule above it, the time on the end side. */
 .floor:not(.floor--sub) {

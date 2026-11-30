@@ -10,7 +10,7 @@ use serde_json::json;
 use site::Site;
 
 /// Ledger's behavior modules, in the order of its manifest.
-const MODULES: [&str; 18] = [
+const MODULES: [&str; 19] = [
     "timeline",
     "progress",
     "header-title",
@@ -29,6 +29,7 @@ const MODULES: [&str; 18] = [
     "floor-position",
     "inline-replies",
     "user-card",
+    "short-dates",
 ];
 
 /// Makes Ledger the site's skin, with `palette` or its default one.
@@ -569,5 +570,146 @@ async fn ledger_ends_threads_and_the_side_column_as_discourse_does() {
     // The footer keeps its list, which the stylesheet hides while the column shows, and the Built on line.
     assert_eq!(thread.body.matches("href=\"/rules\"").count(), 2);
     assert!(thread.body.contains("<p class=\"colophon__legal\""));
+    site.services.cleanup().await.unwrap();
+}
+
+#[tokio::test]
+async fn ledger_welcomes_lists_and_ends_pages_as_discourse_does() {
+    let site = Site::new(true).await;
+    // Under the default skin the new optional elements are in the page, hidden, and the footer follows the page.
+    let plain = site.get("/", None).await;
+    assert!(plain.body.contains(
+        "<a class=\"tabs__item tabs__item--boards\" href=\"/forums\" data-optional>All forums</a>"
+    ));
+    assert!(plain.body.contains("</footer>\n</body>"));
+    // A thread with ten replies or more, one of them liked.
+    let tid = site
+        .scalar("SELECT tid FROM gonof_forum_thread WHERE replies>=10 AND displayorder>=0 ORDER BY tid LIMIT 1")
+        .await;
+    site.execute(&format!(
+        "UPDATE gonof_forum_post SET reactions=5 WHERE tid={tid} AND position=2"
+    ))
+    .await;
+
+    use_ledger(&site, None).await;
+    // The home page's welcome with its search, for visitors and members.
+    let home = site.get("/", None).await;
+    let intro = part(&home.body, "<div class=\"site-intro", "</form>");
+    assert!(
+        intro.contains("<p class=\"site-intro__welcome\" data-optional>Welcome to "),
+        "{intro}"
+    );
+    assert!(
+        intro.contains("<form class=\"site-intro__search\" role=\"search\" method=\"get\" action=\"/search\" data-optional>"),
+        "{intro}"
+    );
+    let mine = site.get("/", Some(&site.member)).await;
+    assert!(
+        mine.body
+            .contains("<p class=\"site-intro__welcome\" data-optional>Welcome back, tester-")
+    );
+    // The forum directory is a tab of the list, and the directory opens with the tabs.
+    let forums = site.get("/forums", None).await;
+    assert!(
+        forums.body.contains(
+            "<nav class=\"tabs forum-directory__tabs\" aria-label=\"Sort threads\" data-optional>"
+        ),
+        "{}",
+        part(&forums.body, "<div class=\"pane\">", "<article")
+    );
+    assert!(forums.body.contains(
+        "<a class=\"tabs__item tabs__item--boards\" href=\"/forums\" aria-current=\"page\">All forums</a>"
+    ));
+    // The footer ends the main column, inside the frame with the side column.
+    assert!(home.body.contains("</main>\n<footer class=\"colophon\">"));
+    assert!(home.body.contains("</footer>\n</div>\n</body>"));
+    assert_eq!(home.body.matches("<p class=\"colophon__legal\"").count(), 1);
+
+    // The summary's reading time and the way to the most liked replies.
+    let thread = site
+        .get(&format!("/thread-{tid}"), Some(&site.member))
+        .await;
+    assert_eq!(thread.status, StatusCode::OK);
+    let summary = part(
+        &thread.body,
+        "<div class=\"thread-summary\" data-optional>",
+        "</nav>",
+    );
+    assert!(
+        summary.contains("<div class=\"thread-summary__item thread-summary__reading\">"),
+        "{summary}"
+    );
+    let link = format!(
+        "<a class=\"thread-summary__item thread-summary__top\" href=\"/thread-{tid}?view=top\" data-optional>"
+    );
+    assert!(summary.contains(&link), "{summary}");
+    let top = site
+        .get(&format!("/thread-{tid}?view=top"), Some(&site.member))
+        .await;
+    assert_eq!(top.status, StatusCode::OK);
+    assert!(
+        top.body
+            .contains("<p class=\"replies-top-note\">Showing the most liked reply of this thread.")
+    );
+    assert!(top.body.contains(&format!(
+        "<a class=\"thread-summary__item thread-summary__top thread-summary__top--on\" href=\"/thread-{tid}\" data-optional>"
+    )));
+    let floors = part(&top.body, "<ol class=\"rows rows--posts\">", "</ol>");
+    assert_eq!(
+        floors
+            .matches("<li class=\"floor floor-card\" id=\"floor-")
+            .count(),
+        1,
+        "{floors}"
+    );
+    assert!(floors.contains("id=\"floor-2\""), "{floors}");
+    // The canonical address is the thread's own, and the view has no second page.
+    let canonical = part(&top.body, "<link rel=\"canonical\" href=\"", ">");
+    assert!(
+        canonical.ends_with(&format!("/thread-{tid}\"")),
+        "{canonical}"
+    );
+    let second = site
+        .get(&format!("/thread-{tid}-2?view=top"), Some(&site.member))
+        .await;
+    assert_eq!(second.status, StatusCode::NOT_FOUND);
+
+    // A member's activity names each row's board with its data-board.
+    let uid = site
+        .scalar(&format!(
+            "SELECT authorid FROM gonof_forum_post WHERE tid={tid} AND position=2"
+        ))
+        .await;
+    let space = site.get(&format!("/space/{uid}"), None).await;
+    assert!(
+        space
+            .body
+            .contains("<a class=\"profile__meta-board row-meta__board\" href=\"/"),
+        "{}",
+        space.body
+    );
+    let meta = part(
+        &space.body,
+        "<a class=\"profile__meta-board row-meta__board\"",
+        "</a>",
+    );
+    assert!(meta.contains(" data-board=\""), "{meta}");
+
+    // An address the site does not have: the search and the hot and latest threads; a missing thread: the search.
+    let lost = site.get("/no-such-place/at-all", None).await;
+    assert_eq!(lost.status, StatusCode::NOT_FOUND);
+    assert!(
+        lost.body
+            .contains("<form class=\"error-page__search\" role=\"search\"")
+    );
+    let topics = part(&lost.body, "<div class=\"error-page__topics\">", "</main>");
+    assert!(topics.contains("<ol class=\"mini-list\">"), "{topics}");
+    let unknown = site.get("/no-such-board", None).await;
+    assert_eq!(unknown.status, StatusCode::NOT_FOUND);
+    assert!(unknown.body.contains("<div class=\"error-page__topics\">"));
+    let missing = site.get("/thread-999999", None).await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+    assert!(missing.body.contains("<form class=\"error-page__search\""));
+    assert!(!missing.body.contains("error-page__topics"));
     site.services.cleanup().await.unwrap();
 }

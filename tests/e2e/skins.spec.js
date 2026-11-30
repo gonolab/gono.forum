@@ -595,6 +595,96 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
     });
 
     // Ledger's floor-position module: on a phone a button shows the floor being read and opens the timeline.
+    // Ledger's reply box is Discourse's composer: a head naming the thread with the full-height and close buttons,
+    // the live preview beside the field, a grip that sizes the field and Cancel, which asks before discarding words.
+    test('ledger: the reply box has a head, a grip, the preview beside it and Cancel', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-104`);
+      const html = page.locator('html');
+      await page.locator('.thread-actions .thread-head__reply').click();
+      await expect(html).toHaveAttribute('data-composer-dock', 'open');
+      const box = page.locator('#reply-editor');
+      const head = box.locator('.composer-dock__head');
+      await expect(head.locator('#reply-editor-title')).toBeVisible();
+      const title = (await page.locator('#thread-title').textContent()).trim();
+      await expect(head.locator('.composer-dock__target')).toHaveText(title);
+      await expect(page.locator('div[data-composer-dock]')).toBeHidden();
+      const field = box.locator('textarea[name="body"]');
+      await expect(field).toBeFocused();
+      const shown = box.locator('[data-editor-preview]');
+      await expect(shown).toBeVisible();
+      const sides = await box.evaluate((element) => {
+        const area = element.querySelector('textarea[name="body"]').getBoundingClientRect();
+        const shown = element.querySelector('[data-editor-preview]').getBoundingClientRect();
+        return { field: area.right, preview: shown.left };
+      });
+      expect(sides.preview).toBeGreaterThan(sides.field);
+      await field.fill('**bold words**');
+      await expect(shown.locator('strong')).toHaveText('bold words');
+      // The grip sizes the field from the keyboard.
+      const grip = box.locator('.composer-dock__grip');
+      await expect(grip).toHaveAttribute('role', 'separator');
+      const before = await field.evaluate((element) => element.offsetHeight);
+      await grip.focus();
+      await page.keyboard.press('ArrowUp');
+      await expect.poll(() => field.evaluate((element) => element.offsetHeight)).toBe(before + 24);
+      // The full-height button and back.
+      const full = head.locator('.composer-dock__full');
+      await full.click();
+      await expect(html).toHaveAttribute('data-composer-full', '');
+      await expect(full).toHaveAttribute('aria-pressed', 'true');
+      await full.click();
+      await expect(html).not.toHaveAttribute('data-composer-full', '');
+      // Closing keeps the words, and the bar comes back for them.
+      await head.locator('.composer-dock__collapse').click();
+      await expect(html).toHaveAttribute('data-composer-dock', 'closed');
+      const bar = page.locator('div[data-composer-dock] > button');
+      await expect(bar).toBeVisible();
+      await bar.click();
+      await expect(field).toHaveValue('**bold words**');
+      // Cancel asks, then discards and closes.
+      page.once('dialog', (dialog) => dialog.accept());
+      await box.locator('.composer-dock__cancel').click();
+      await expect(html).toHaveAttribute('data-composer-dock', 'closed');
+      await expect(field).toHaveValue('');
+      await expect(bar).toBeHidden();
+    });
+
+    test('ledger: a new thread opens in the docked box over the list', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      await page.locator('a.list-toolbar__compose').click();
+      const html = page.locator('html');
+      await expect(html).toHaveAttribute('data-composer-dock', 'open');
+      await expect(page).toHaveURL(`${instance.origin}/`);
+      const box = page.locator('section#thread-editor');
+      await expect(box).toHaveAttribute('data-composer-box', 'thread');
+      const title = box.locator('input[name="title"]');
+      await expect(title).toBeFocused();
+      await expect(box.locator('select[name="fid"]')).toBeVisible();
+      // The editor script mounted the form: its toolbar and the preview beside the field.
+      await expect(box.locator('.write-toolbar')).toBeVisible();
+      await expect(box.locator('[data-editor-preview]')).toBeVisible();
+      await expect(box.locator('form[data-composer]')).toHaveAttribute('hx-target', '#thread-editor');
+      await title.fill('A title kept while the box is closed');
+      await page.keyboard.press('Escape');
+      await expect(html).toHaveAttribute('data-composer-dock', 'closed');
+      await page.locator('div[data-composer-dock] > button').click();
+      await expect(title).toHaveValue('A title kept while the box is closed');
+    });
+
+    test('ledger: times are short and keep their words in the title', async ({ page }) => {
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/`);
+      const time = page.locator('.rows--topics time[data-short-date] >> visible=true').first();
+      await expect(time).toBeVisible();
+      const title = await time.getAttribute('title');
+      expect(title).toBeTruthy();
+      expect((await time.textContent()).trim()).not.toBe(title.trim());
+    });
+
     test('ledger: a phone shows the floor being read and opens the timeline', async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await preview(page, instance, 'ledger');
