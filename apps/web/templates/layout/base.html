@@ -90,8 +90,12 @@
   <div class="banner banner--split container">
     <p class="banner__text">{{ text }}</p>
     <ul class="banner__actions">
+      {%- if p.preview_visitor %}
+      <li><a class="button button--small button--secondary" href="{{ crate::site::base() }}/skin-preview/end" hx-boost="false">{{ p.t.skin_preview_visitor_end() }}</a></li>
+      {%- else %}
       <li><form method="post" action="{{ crate::site::base() }}/manage/skins/preview/publish" hx-boost="false"><input type="hidden" name="_csrf" value="{{ p.csrf }}"><button class="button button--small" type="submit">{{ p.t.skin_preview_publish() }}</button></form></li>
       <li><form method="post" action="{{ crate::site::base() }}/manage/skins/preview/exit" hx-boost="false"><input type="hidden" name="_csrf" value="{{ p.csrf }}"><button class="button button--small button--secondary" type="submit">{{ p.t.skin_preview_exit() }}</button></form></li>
+      {%- endif %}
     </ul>
   </div>
 </div>

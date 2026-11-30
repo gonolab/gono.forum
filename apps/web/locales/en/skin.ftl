@@ -162,6 +162,18 @@ skin-preview-bar = Previewing { $name }. Only you see it.
 skin-preview-colors-bar = Previewing new colors on { $name }. Only you see them.
 skin-preview-publish = Publish
 skin-preview-exit = Exit preview
+# Someone signed out who opened a visitor preview's link; $name is the skin's name.
+skin-preview-visitor-bar = Previewing { $name } as visitors see it. The site has not changed.
+skin-preview-visitor-end = End the preview
+
+## A visitor preview's link (/manage/skins): whoever opens it signed out sees a skin as a visitor would.
+skin-visitor-submit = Visitor link
+# $name is the skin's name.
+skin-visitor-heading = Visitor preview of { $name }
+skin-visitor-lead = Open this address signed out, in a private window or another browser, to see { $name } as visitors would. It works for eight hours, for whoever opens it, and changes nothing for anyone else.
+skin-visitor-field = Preview address
+skin-visitor-error-link = This preview link has expired or is not valid.
+skin-visitor-error-signed-in = Members never see a visitor preview. Open the link signed out, in a private window or another browser.
 
 ## Appearance › Colors (/manage/appearance/colors): two seed colors from which the colors of the skin are derived.
 skin-colors-page-title = Colors

@@ -175,6 +175,7 @@ pub(crate) const RESERVED_SEGMENTS: &[&str] = &[
     "search",
     "settings",
     "skin",
+    "skin-preview",
     "space",
     "static",
     "terms",

@@ -73,6 +73,8 @@ pub(super) struct SiteFrame {
     pub preview_colors: bool,
     /// The preview is one of a layout draft (docs/skins.md, "Editing a layout"): its places replace the published ones.
     pub preview_layout: bool,
+    /// The preview is a visitor preview, which someone signed out opened from a link (docs/skins.md, "Preview").
+    pub preview_visitor: bool,
     /// The board stylesheet (docs/skins.md, "Board colors and glyphs"); empty when no board has a color or glyph.
     pub board_style: Arc<crate::organization::style::BoardStyle>,
     /// The places the site's layout document sets, or the administrator's draft of them while previewing it
@@ -119,6 +121,7 @@ impl Default for SiteFrame {
             preview: false,
             preview_colors: false,
             preview_layout: false,
+            preview_visitor: false,
             board_style: Arc::default(),
             site_places: None,
             domain_places: None,
@@ -276,7 +279,7 @@ impl SiteFrame {
         super::nav_fit::fit(&mut navigation, &header);
         let mut directory = directory_link();
         super::nav_fit::fit_tail(&navigation, &mut directory, &header);
-        let (skin, palette, preview, preview_colors, draft) =
+        let (skin, palette, preview, preview_colors, draft, preview_visitor) =
             skin(state, &block, viewer_uid, ttl).await;
         let side_navigation = (skin.manifest.frame.nav == crate::skins::manifest::Nav::Side
             && skin.manifest.frame.header_boards)
@@ -362,6 +365,7 @@ impl SiteFrame {
             preview,
             preview_colors,
             preview_layout,
+            preview_visitor,
             board_style,
             site_places,
             domain_places,
@@ -443,10 +447,10 @@ impl SiteFrame {
 }
 
 /// The skin (with the seed colors in use, docs/styles.md, "Seed colors"), its palette and whether it comes from a
-/// preview of a skin or of colors. A broken skin never fails the page: the catalog failing to load, or the chosen
-/// skin being unusable (deleted, shadowed, failing its checks after an upgrade), falls back to the built-in default
-/// and logs an error (at most once a minute per skin, so a busy site does not flood the log); without a catalog the
-/// default has no seed colors either.
+/// preview of a skin or of colors, a layout draft it previews, and whether the preview is a visitor preview. A broken
+/// skin never fails the page: the catalog failing to load, or the chosen skin being unusable (deleted, shadowed,
+/// failing its checks after an upgrade), falls back to the built-in default and logs an error (at most once a minute
+/// per skin, so a busy site does not flood the log); without a catalog the default has no seed colors either.
 async fn skin(
     state: &AppState,
     block: &crate::cache::SettingsBlock,
@@ -458,6 +462,7 @@ async fn skin(
     bool,
     bool,
     Option<crate::identity::LayoutDraft>,
+    bool,
 ) {
     let domain = crate::site::other(|row| row.domain_id).and_then(|id| {
         block
@@ -478,6 +483,19 @@ async fn skin(
             state
                 .identity
                 .open_skin_preview(&state.viewer.skin_preview, uid)
+        })
+        // Someone signed out who opened a visitor preview's link (docs/skins.md, "Preview").
+        .or_else(|| {
+            state
+                .viewer
+                .session
+                .is_none()
+                .then(|| {
+                    state
+                        .identity
+                        .open_visitor_preview(&state.viewer.skin_preview)
+                })
+                .flatten()
         });
     // A preview of one domain's colors shows on that domain's address only; elsewhere the page keeps its own (the
     // preview bar still says a preview is on).
@@ -522,7 +540,15 @@ async fn skin(
         .as_ref()
         .is_some_and(|preview| !preview.colors.inherits() || preview.domain.is_some());
     let draft = preview.as_ref().and_then(|preview| preview.layout);
-    (skin, palette, preview.is_some(), preview_colors, draft)
+    let visitor = preview.as_ref().is_some_and(|preview| preview.visitor);
+    (
+        skin,
+        palette,
+        preview.is_some(),
+        preview_colors,
+        draft,
+        visitor,
+    )
 }
 
 /// Logs that a chosen skin cannot be used, at most once a minute per skin id.

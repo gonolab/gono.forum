@@ -624,8 +624,11 @@ struct PageMeta<'a> {
     /// default, so a skin that breaks the page can still be switched back there.
     skin: Arc<crate::skins::Skin>,
     palette: String,
-    /// While the administrator previews a skin or colors: the text of the bar at the top of every page.
+    /// While the administrator previews a skin or colors, or someone signed out a visitor preview: the text of the bar
+    /// at the top of every page.
     skin_preview: Option<String>,
+    /// The preview is a visitor preview: its bar offers to end it instead of publishing (docs/skins.md, "Preview").
+    preview_visitor: bool,
     /// The address of the member's personal style sheet; empty when there is none, it is not the member's own, or
     /// this page does not apply it.
     custom_style: String,
@@ -1247,7 +1250,9 @@ fn meta<'a>(
         skin_preview: state.frame.preview.then(|| {
             let t = crate::i18n::current();
             let name = state.frame.skin.name(t);
-            if state.frame.preview_layout {
+            if state.frame.preview_visitor {
+                t.skin_preview_visitor_bar(name)
+            } else if state.frame.preview_layout {
                 t.layout_preview_bar().to_owned()
             } else if state.frame.preview_colors {
                 t.skin_preview_colors_bar(name)
@@ -1255,6 +1260,7 @@ fn meta<'a>(
                 t.skin_preview_bar(name)
             }
         }),
+        preview_visitor: state.frame.preview_visitor,
         custom_style: custom_style::href(state, path),
         places: blocks::Placed::default(),
         side,

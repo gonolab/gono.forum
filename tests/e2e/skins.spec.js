@@ -847,3 +847,48 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
     });
   });
 }
+
+// A visitor preview (docs/skins.md, "Preview"): the administrator makes a link at /manage/skins, and a browser that is
+// signed out opens it and sees the skin as visitors do, with a bar that ends the preview; the site keeps its skin.
+for (const instance of instances().filter((instance) => instance.content === 'fixture')) {
+  test.describe(`visitor preview (${instance.language})`, () => {
+    test.use({ storageState: instance.adminState });
+
+    test('a visitor link shows Ledger to someone signed out until they end it', async ({ page, browser }) => {
+      const manage = await (await page.request.get(`${instance.origin}/manage/skins`)).text();
+      const csrf = manage.match(/name="_csrf" value="([^"]+)"/)[1];
+      const made = await page.request.post(`${instance.origin}/manage/skins/visitor`, {
+        headers: { origin: instance.origin },
+        form: { _csrf: csrf, choice: 'ledger:' },
+      });
+      expect(made.status()).toBe(200);
+      const link = (await made.text()).match(/\/skin-preview\?k=[^"]+/)[0];
+
+      const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      const errors = [];
+      const tab = await visitor.newPage();
+      tab.on('pageerror', (error) => errors.push(String(error)));
+      tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+      await tab.goto(`${instance.origin}${link}`);
+      const html = tab.locator('html');
+      await expect(html).toHaveAttribute('data-skin', 'ledger');
+      const bar = tab.locator('[data-skin-preview]');
+      await expect(bar).toBeVisible();
+      // The page is a visitor's: the sign-in buttons, and Ledger's modules started.
+      await expect(tab.locator('a[href="/login"]').first()).toBeAttached();
+      await expect(html).toHaveAttribute('data-behaviors', /short-dates/);
+      await tab.goto(`${instance.origin}/thread-104`);
+      await expect(html).toHaveAttribute('data-skin', 'ledger');
+      await expect(tab.locator('time[data-short-date]').first()).toBeAttached();
+      await bar.getByRole('link').click();
+      await expect(html).not.toHaveAttribute('data-skin', 'ledger');
+      await expect(tab.locator('[data-skin-preview]')).toHaveCount(0);
+      expect(errors).toEqual([]);
+      await visitor.close();
+
+      // The administrator never saw it.
+      await page.goto(`${instance.origin}/`);
+      await expect(page.locator('html')).not.toHaveAttribute('data-skin', 'ledger');
+    });
+  });
+}

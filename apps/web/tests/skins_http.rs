@@ -929,6 +929,104 @@ async fn a_preview_is_only_seen_by_the_administrator_who_started_it() {
     site.services.cleanup().await.unwrap();
 }
 
+/// A visitor preview (docs/skins.md, "Preview"): an administrator makes a link for a skin, and whoever opens it signed
+/// out sees that skin, with a bar that ends it; members never do, and the site's choice stays as it was.
+#[tokio::test]
+async fn a_visitor_preview_link_shows_a_skin_to_visitors_only() {
+    let site = Site::new(&[("ruled", &ruled_dir())]).await;
+    let made = site
+        .post(
+            "/manage/skins/visitor",
+            &site.admin,
+            &[("choice", "ruled:")],
+        )
+        .await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.html);
+    assert!(made.html.contains("data-skin-visitor"), "{}", made.html);
+    let start = made.html.find("/skin-preview?k=").expect("the link");
+    let link = &made.html[start..start + made.html[start..].find('"').unwrap()];
+    // Nothing changed for anyone yet.
+    assert!(html_tag(&site.get("/", None).await.html).contains("data-skin=\"default\""));
+
+    let opened = site.get(link, None).await;
+    assert_eq!(opened.status, StatusCode::SEE_OTHER, "{}", opened.html);
+    assert_eq!(opened.location, "/");
+    let cookie = opened
+        .cookies
+        .iter()
+        .find(|cookie| cookie.starts_with("gonof_skin_visitor__port58833="))
+        .expect("the visitor preview cookie")
+        .split(';')
+        .next()
+        .unwrap()
+        .to_owned();
+    let visitor = site
+        .get_on(TEST_SITE_URL, "/", std::slice::from_ref(&cookie))
+        .await;
+    assert!(
+        html_tag(&visitor.html).contains("data-skin=\"ruled\" data-skin-source=\"instance\""),
+        "{}",
+        html_tag(&visitor.html)
+    );
+    assert!(visitor.html.contains("data-skin-preview"));
+    assert!(visitor.html.contains("/skin-preview/end"));
+    assert!(!visitor.html.contains("/manage/skins/preview/publish"));
+    assert_eq!(visitor.cache, "private, no-store");
+    // A member with the same cookie sees the site's skin, and opening the link signed in is refused.
+    let member = site
+        .get_on(
+            TEST_SITE_URL,
+            "/",
+            &[
+                format!("gonof_session__port58833={}", site.member.0),
+                cookie.clone(),
+            ],
+        )
+        .await;
+    assert!(html_tag(&member.html).contains("data-skin=\"default\""));
+    assert!(!member.html.contains("data-skin-preview"));
+    assert_eq!(
+        site.get(link, Some(&site.member)).await.status,
+        StatusCode::CONFLICT
+    );
+    // An administrator's own preview cookie holding a visitor preview does nothing for them.
+    let value = cookie.split_once('=').unwrap().1;
+    let admin = site
+        .get_on(
+            TEST_SITE_URL,
+            "/",
+            &[
+                format!("gonof_session__port58833={}", site.admin.0),
+                format!("gonof_skin_preview__port58833={value}"),
+            ],
+        )
+        .await;
+    assert!(html_tag(&admin.html).contains("data-skin=\"default\""));
+    // A link that was not sealed here is not found; ending the preview clears the cookie.
+    assert_eq!(
+        site.get("/skin-preview?k=made-up", None).await.status,
+        StatusCode::NOT_FOUND
+    );
+    let ended = site
+        .get_on(
+            TEST_SITE_URL,
+            "/skin-preview/end",
+            std::slice::from_ref(&cookie),
+        )
+        .await;
+    assert_eq!(ended.status, StatusCode::SEE_OTHER);
+    assert!(
+        ended
+            .cookies
+            .iter()
+            .any(|c| c.starts_with("gonof_skin_visitor__port58833=;") && c.contains("Max-Age=0")),
+        "{:?}",
+        ended.cookies
+    );
+    assert!(html_tag(&site.get("/", None).await.html).contains("data-skin=\"default\""));
+    site.services.cleanup().await.unwrap();
+}
+
 #[tokio::test]
 async fn only_administrators_manage_skins() {
     let site = Site::new(&[]).await;

@@ -1,7 +1,7 @@
 //! Skins (docs/skins.md): the stylesheet of each usable skin at `/skin/<id>.css`, the admin page Appearance › Skins
 //! (`/manage/skins`: list, choose, preview, import, delete, rescan) and a domain's own choice on its page. Every
 //! action is a plain form, so the page works without JavaScript. Administrators only (docs/roles.md, "Staff roles").
-use super::extract::{AdminPage, CsrfForm, csrf_forms};
+use super::extract::{AdminPage, CsrfForm, Page, csrf_forms};
 use super::*;
 use crate::css_check::Finding;
 use crate::skins::{self, Listed, Source, Status};
@@ -11,6 +11,8 @@ use sha2::{Digest, Sha256};
 
 /// The cookie holding an administrator's preview (sealed, see `identity::skin_preview`).
 pub(super) const PREVIEW_COOKIE: &str = "gonof_skin_preview";
+/// The cookie holding a visitor preview someone signed out opened from its link (sealed the same way).
+pub(super) const VISITOR_PREVIEW_COOKIE: &str = "gonof_skin_visitor";
 const PATH: &str = "/manage/skins";
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
@@ -23,6 +25,9 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route("/manage/skins/preview", post(preview))
         .route("/manage/skins/preview/exit", post(exit_preview))
         .route("/manage/skins/preview/publish", post(publish))
+        .route("/manage/skins/visitor", post(visitor_link))
+        .route("/skin-preview", get(open_visitor_preview))
+        .route("/skin-preview/end", get(end_visitor_preview))
         .route("/manage/skins/{id}/delete", post(delete))
         .route("/manage/domains/{id}/skin", post(domain_select))
         // A pack is at most 1 MiB; form-encoded for the confirmation step it can grow about threefold.
@@ -111,7 +116,20 @@ async fn stylesheet(
                         }
                 },
             )
-            .await;
+            .await
+            .or_else(|| {
+                // A visitor preview, which shows the skin with the seeds a page has anyway.
+                super::auth::visitor_skin_preview(
+                    &state,
+                    request.headers(),
+                    request.uri(),
+                    request.extensions(),
+                    |preview| {
+                        preview.skin == id
+                            && in_use.iter().any(|(_, colors)| *colors == Some(seeds))
+                    },
+                )
+            });
             match previewed {
                 Some(_) => {
                     let (catalog, skin) = (catalog.clone(), base.clone());
@@ -329,6 +347,13 @@ struct SkinsPage<'a> {
     refused: Vec<String>,
     confirm: Option<Confirm>,
     dir: String,
+    /// A visitor preview's link just made for a skin (docs/skins.md, "Preview").
+    visitor: Option<VisitorLink>,
+}
+
+struct VisitorLink {
+    name: String,
+    url: String,
 }
 
 #[derive(Default, Deserialize)]
@@ -373,6 +398,18 @@ async fn view(
     refused: Vec<String>,
     confirm: Option<Confirm>,
     status: StatusCode,
+) -> Response {
+    view_with(state, message, success, refused, confirm, status, None).await
+}
+
+async fn view_with(
+    state: &AppState,
+    message: String,
+    success: bool,
+    refused: Vec<String>,
+    confirm: Option<Confirm>,
+    status: StatusCode,
+    visitor: Option<VisitorLink>,
 ) -> Response {
     let t = crate::i18n::current();
     let (catalog, block, domains) = match tokio::try_join!(
@@ -434,6 +471,7 @@ async fn view(
             .unwrap_or_else(|_| state.skins_dir.to_path_buf())
             .display()
             .to_string(),
+        visitor,
     });
     *response.status_mut() = status;
     response
@@ -742,6 +780,84 @@ async fn preview(AdminPage(state): AdminPage, CsrfForm(form): CsrfForm<ChoiceFor
         }
         Err(error) => auth::identity_error(&state, error),
     }
+}
+
+/// Makes a visitor preview's link for a skin and palette and shows it on the page: whoever opens it signed out sees
+/// the skin as a visitor would, for as long as an administrator's preview lasts (docs/skins.md, "Preview"). Nothing is
+/// stored; the link carries the sealed preview.
+async fn visitor_link(
+    AdminPage(state): AdminPage,
+    CsrfForm(form): CsrfForm<ChoiceForm>,
+) -> Response {
+    let (skin, palette) = match chosen(&state, &form.choice).await {
+        Ok(found) => found,
+        Err(error) => return failed(&state, error).await,
+    };
+    let actor = actor(&state);
+    let sealed = match state
+        .identity
+        .seal_visitor_preview(actor.uid, skin.id(), &palette)
+    {
+        Ok(sealed) => sealed,
+        Err(error) => return auth::identity_error(&state, error),
+    };
+    let token: String = url::form_urlencoded::byte_serialize(sealed.as_bytes()).collect();
+    let t = crate::i18n::current();
+    view_with(
+        &state,
+        String::new(),
+        false,
+        Vec::new(),
+        None,
+        StatusCode::OK,
+        Some(VisitorLink {
+            name: skin.name(t),
+            url: format!(
+                "{}/skin-preview?k={token}",
+                state.site_url().trim_end_matches('/')
+            ),
+        }),
+    )
+    .await
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct VisitorQuery {
+    k: String,
+}
+
+/// Opens a visitor preview's link: the preview goes into a cookie of this browser and the home page opens with it.
+/// A link that expired or was not sealed by this site is not found; someone signed in is asked to open it signed out,
+/// since members never see a visitor preview.
+async fn open_visitor_preview(Page(state): Page, Query(query): Query<VisitorQuery>) -> Response {
+    let t = crate::i18n::current();
+    let Some(preview) = state.identity.open_visitor_preview(&query.k) else {
+        return error_page(&state, StatusCode::NOT_FOUND, t.skin_visitor_error_link());
+    };
+    if state.viewer.session.is_some() {
+        return error_page(
+            &state,
+            StatusCode::CONFLICT,
+            t.skin_visitor_error_signed_in(),
+        );
+    }
+    let mut response = auth::redirect("/");
+    auth::auxiliary_set_cookie(
+        &mut response,
+        &state.viewer,
+        VISITOR_PREVIEW_COOKIE,
+        &query.k,
+        (preview.expires_at - crate::identity::now()).max(0),
+    );
+    response
+}
+
+/// Ends a visitor preview in this browser. Ending it is all this does, so a plain link (no form) is enough.
+async fn end_visitor_preview(Page(state): Page) -> Response {
+    let mut response = auth::redirect("/");
+    auth::auxiliary_set_cookie(&mut response, &state.viewer, VISITOR_PREVIEW_COOKIE, "", 0);
+    response
 }
 
 async fn exit_preview(AdminPage(state): AdminPage, CsrfForm(_): CsrfForm<CsrfOnly>) -> Response {

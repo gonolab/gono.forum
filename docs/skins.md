@@ -1444,6 +1444,19 @@ by shared caches (`private, no-store`) and the anonymous caches are not used for
 page uses is served `private`, and that of previewed colors only to the administrator previewing them, `private` too
 (see "The stylesheet of a skin").
 
+**Visitor preview.** Members never see what a visitor sees (the sign-in buttons, no member card, the blocks shown to
+`guests`), so an administrator can also make a link that shows a skin as visitors see it: **Visitor link** beside a
+skin at `/manage/skins`, or under "Skin of the site" for a chosen palette, shows the address
+`/skin-preview?k=<sealed>`. Nothing is stored; the link carries the skin, the palette, the administrator and the
+expiry, sealed with the cookie key, and lasts as long as an administrator's preview. Whoever opens it signed out (a
+private window, another browser) gets the cookie `gonof_skin_visitor` and the home page, and sees the skin with the
+colors the page has anyway on every page, under a bar saying so with **End the preview**
+(`/skin-preview/end`, which clears the cookie). Someone signed in who opens it is told to open it signed out, a
+member's requests ignore the cookie, and an administrator's own preview cookie never applies a visitor preview. The
+stylesheet of the skin with the seeds a page of the site uses is compiled for a request that carries the visitor
+preview, as for an administrator's preview of that skin. Pages are `private, no-store` like every page, and the
+anonymous caches hold data only, never a page's skin, so a visitor preview reaches nobody else.
+
 ## The hooks
 
 The hooks are a contract: renaming or removing one needs a reason and an update of this document, and new hooks are

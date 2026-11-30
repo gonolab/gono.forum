@@ -122,6 +122,15 @@ skin-preview-bar = 正在预览 { $name }，只有你能看到。
 skin-preview-colors-bar = 正在 { $name } 上预览新的配色，只有你能看到。
 skin-preview-publish = 发布
 skin-preview-exit = 退出预览
+skin-preview-visitor-bar = 正在以访客身份预览 { $name }，站点本身没有改变。
+skin-preview-visitor-end = 结束预览
+
+skin-visitor-submit = 访客链接
+skin-visitor-heading = { $name } 的访客预览
+skin-visitor-lead = 在未登录的状态下（无痕窗口或另一个浏览器）打开这个地址，就能以访客的样子看到 { $name }。链接八小时内有效，谁打开都能看，不影响其他人。
+skin-visitor-field = 预览地址
+skin-visitor-error-link = 这个预览链接已过期或无效。
+skin-visitor-error-signed-in = 会员看不到访客预览。请在未登录的状态下打开链接，例如无痕窗口或另一个浏览器。
 
 skin-colors-page-title = 配色
 skin-colors-page-description = 选一个主色和一个次色，皮肤的全部颜色都由它们推导出来，浅色、深色各一套。

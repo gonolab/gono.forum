@@ -63,8 +63,9 @@ pub(super) struct Viewer {
     /// The origin derived from this request (`http(s)://Host`); the page frame uses it as the site URL when the
     /// forum URL is empty. `None` when no usable `Host` was sent. See [`request_origin`].
     pub(super) origin: Option<String>,
-    /// The sealed skin preview cookie of a signed-in member (docs/skins.md, "Preview"); the page frame opens it and
-    /// applies it only to the administrator who started it. Empty without one.
+    /// The sealed skin preview cookie of a signed-in member, or a signed-out visitor's visitor preview (docs/skins.md,
+    /// "Preview"); the page frame opens it and applies a member's only to the administrator who started it. Empty
+    /// without one.
     pub(super) skin_preview: String,
     /// The reader widened the start rail (the rail-expand module's cookie, [`RAIL_COOKIE`] = `wide`).
     pub(super) rail_wide: bool,
@@ -562,15 +563,17 @@ pub(super) async fn context(
     } else {
         None
     };
-    let skin_preview = if session.is_some() {
-        auxiliary_cookie(
-            request.headers(),
-            &plain_cookie(super::skins::PREVIEW_COOKIE),
-        )
-        .unwrap_or_default()
-    } else {
-        String::new()
-    };
+    // A member's own preview (administrators only, checked by the page frame), or a visitor preview for someone
+    // signed out (docs/skins.md, "Preview").
+    let skin_preview = auxiliary_cookie(
+        request.headers(),
+        &plain_cookie(if session.is_some() {
+            super::skins::PREVIEW_COOKIE
+        } else {
+            super::skins::VISITOR_PREVIEW_COOKIE
+        }),
+    )
+    .unwrap_or_default();
     let rail_wide =
         auxiliary_cookie(request.headers(), &plain_cookie(RAIL_COOKIE)).as_deref() == Some("wide");
     let hero_dismissed = auxiliary_cookie(request.headers(), &plain_cookie(HERO_COOKIE))
@@ -1894,13 +1897,34 @@ pub(super) async fn own_skin_preview(
         &cookie_name("", super::skins::PREVIEW_COOKIE, origin.as_deref()),
     )?;
     let preview = state.identity.sealed_skin_preview(&raw)?;
-    if !wanted(&preview) {
+    if preview.visitor || !wanted(&preview) {
         return None;
     }
     let secure = secure_transport(headers, extensions, state.config.listen);
     let raw_sid = session_cookie(headers, &session_name(secure, origin.as_deref(), true))?;
     let session = state.identity.session(&raw_sid).await.ok()??;
     (session.member.is_admin && session.member.uid == preview.uid).then_some(preview)
+}
+
+/// The visitor preview a request carries to a route this middleware does not see (the skin stylesheet), when `wanted`
+/// accepts it (docs/skins.md, "Preview"). It needs no database; pages show it only to someone signed out, and what it
+/// unlocks here (the stylesheet of a skin with the colors a page of the site has) is the same for everyone.
+pub(super) fn visitor_skin_preview(
+    state: &AppState,
+    headers: &HeaderMap,
+    uri: &axum::http::Uri,
+    extensions: &axum::http::Extensions,
+    wanted: impl FnOnce(&crate::identity::SkinPreview) -> bool,
+) -> Option<crate::identity::SkinPreview> {
+    let origin = request_origin(headers, uri, extensions, state.config.listen);
+    let raw = auxiliary_cookie(
+        headers,
+        &cookie_name("", super::skins::VISITOR_PREVIEW_COOKIE, origin.as_deref()),
+    )?;
+    state
+        .identity
+        .open_visitor_preview(&raw)
+        .filter(|preview| wanted(preview))
 }
 
 /// Writes one of the cookies that carry no credential (`gonof_return`, `gonof_published`, the skin preview); the name
