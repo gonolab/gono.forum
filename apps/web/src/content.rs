@@ -1062,6 +1062,48 @@ fn post_select(index: &str) -> String {
         LEFT JOIN gonof_common_member member ON member.uid=p.authorid")
 }
 
+/// How many quoted posts a thread page names at most ([`quote_heads`]).
+pub const QUOTE_HEADS: usize = 100;
+
+/// The author and floor of the posts among `pids` that belong to thread `tid` and count (neither hidden, withdrawn
+/// nor erased, nor under a hidden floor), for the heads of the quotes on its page (`markdown::quote_heads`, docs/
+/// queries.md, "Thread page"): one statement by the post's unique `pid`, each joined to its member by primary key; a
+/// deleted account is named as deleted. A quote of another thread's post keeps its generic label. At most
+/// [`QUOTE_HEADS`] posts are read; no statement without quotes.
+pub async fn quote_heads(
+    db: &Database,
+    tid: u64,
+    pids: &[i64],
+) -> Result<std::collections::BTreeMap<i64, (String, usize)>> {
+    let pids: Vec<i64> = pids.iter().copied().take(QUOTE_HEADS).collect();
+    let mut heads = std::collections::BTreeMap::new();
+    if pids.is_empty() {
+        return Ok(heads);
+    }
+    let sql = format!(
+        "SELECT p.pid,p.position,m.username,m.account_state FROM gonof_forum_post p \
+         LEFT JOIN gonof_common_member m ON m.uid=p.authorid WHERE p.tid=? AND p.pid IN ({}) AND {}",
+        vec!["?"; pids.len()].join(","),
+        post_visible("p")
+    );
+    let mut query = crate::db::query(&sql).bind(i64::try_from(tid)?);
+    for pid in &pids {
+        query = query.bind(*pid);
+    }
+    for row in query.fetch_all(db.executor()).await? {
+        let state = row.try_get::<Option<String>, _>("account_state")?;
+        let name = match row.try_get::<Option<String>, _>("username")? {
+            Some(name) if state.as_deref() != Some("deleted") => name,
+            _ => crate::i18n::current().common_deleted_user().to_owned(),
+        };
+        heads.insert(
+            row.try_get::<i64, _>("pid")?,
+            (name, usize::try_from(row.try_get::<i64, _>("position")?)?),
+        );
+    }
+    Ok(heads)
+}
+
 /// How many replies a thread page's most liked replies show ([`load_top_replies`]).
 pub const TOP_REPLIES: i64 = 20;
 

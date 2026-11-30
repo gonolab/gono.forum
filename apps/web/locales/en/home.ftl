@@ -124,3 +124,4 @@ home-directory-title = Forums
 # Read by screen readers before the title of a board's latest thread in the home page's board directory.
 home-directory-latest = Latest thread:
 home-directory-none = No threads yet
+home-list-end = There are no more threads. Browse { $forums_html } or see { $latest_html }.

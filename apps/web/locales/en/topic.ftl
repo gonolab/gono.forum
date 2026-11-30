@@ -203,5 +203,7 @@ topic-tombstone-withdrawn = This reply was withdrawn. The discussion stays.
 topic-reply-to = Reply to { $author } · #{ $position }
 # The link text of a quoted post in a body.
 topic-quoted-post = Quoted post
+topic-quote-head = { $name } · #{ $position }
 # A top reply whose text has no excerpt (only images, for example).
 topic-highlight-fallback = View the reply
+topic-read-more = Want to read more? Browse other threads in { $board_html } or see { $latest_html }.

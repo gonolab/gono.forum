@@ -764,6 +764,54 @@ pub struct TopicCard {
     pub excerpt: String,
 }
 
+/// Marks each paragraph that holds only a quote link (`[…](post:N)`, which the renderer writes as "Quoted post" to
+/// `/posts/N`) right before a block quote as the head of that quote, `p.post-quote__head` (docs/skins.md, "Optional
+/// elements"), and names the quoted post where `labels` has it ("name · #3"). It runs on sanitized HTML: a paragraph
+/// a member wrote by hand in the same form is a quote as much as the syntax makes one, and the label comes from the
+/// server either way.
+pub fn quote_heads(html: &str, labels: &BTreeMap<i64, String>) -> String {
+    const OPEN: &str = "<p><a href=\"";
+    let generic = escape(crate::i18n::current().topic_quoted_post());
+    let tail = format!("\" rel=\"nofollow ugc noreferrer\">{generic}</a></p>\n<blockquote>");
+    let prefix = crate::site::prefix();
+    let mut output = String::with_capacity(html.len() + 64);
+    let mut rest = html;
+    while let Some(at) = rest.find(OPEN) {
+        output.push_str(&rest[..at]);
+        let candidate = &rest[at + OPEN.len()..];
+        let head = candidate.find('"').and_then(|end| {
+            let href = &candidate[..end];
+            let id = href
+                .strip_prefix(&*prefix)
+                .unwrap_or(href)
+                .strip_prefix("/posts/")?;
+            let pid = (!id.is_empty() && id.len() <= 18 && id.bytes().all(|b| b.is_ascii_digit()))
+                .then(|| id.parse::<i64>().ok())
+                .flatten()?;
+            candidate[end..]
+                .starts_with(&tail)
+                .then_some((href, pid, end + tail.len()))
+        });
+        match head {
+            Some((href, pid, length)) => {
+                let label = labels
+                    .get(&pid)
+                    .map_or_else(|| generic.clone(), |label| escape(label));
+                output.push_str(&format!(
+                    "<p class=\"post-quote__head\"><a href=\"{href}\" rel=\"nofollow ugc noreferrer\">{label}</a></p>\n<blockquote>"
+                ));
+                rest = &candidate[length..];
+            }
+            None => {
+                output.push_str(OPEN);
+                rest = candidate;
+            }
+        }
+    }
+    output.push_str(rest);
+    output
+}
+
 pub fn card_html(card: &TopicCard) -> String {
     let excerpt = if card.excerpt.is_empty() {
         String::new()
@@ -2013,5 +2061,28 @@ mod tests {
         let refs = references(&shallow).unwrap();
         assert_eq!(refs.members, BTreeSet::from([4]));
         assert_eq!(refs.quotes, BTreeSet::from([12]));
+    }
+
+    #[test]
+    fn quote_heads_mark_a_lone_quote_link_before_a_block_quote() {
+        let html = render(
+            "[x](post:5)\n> said\n\nSee [x](post:6) here\n\n> after\n\n[x](post:7)\n\nplain\n\n[x](post:8)\n> again",
+            &BTreeMap::new(),
+            None,
+        );
+        let labels = BTreeMap::from([(5, "<amy> · #3".to_owned())]);
+        let marked = quote_heads(&html, &labels);
+        // The named head, its label escaped; the other head keeps the generic label.
+        assert!(
+            marked.contains("<p class=\"post-quote__head\"><a href=\"/posts/5\" rel=\"nofollow ugc noreferrer\">&lt;amy&gt; · #3</a></p>\n<blockquote>"),
+            "{marked}"
+        );
+        assert!(marked.contains(&format!(
+            "<p class=\"post-quote__head\"><a href=\"/posts/8\" rel=\"nofollow ugc noreferrer\">{}</a></p>\n<blockquote>",
+            escape(crate::i18n::current().topic_quoted_post())
+        )));
+        // A quote link inside a sentence, or with no block quote after it, stays as it was.
+        assert_eq!(marked.matches("post-quote__head").count(), 2, "{marked}");
+        assert_eq!(quote_heads("<p>no quotes</p>", &labels), "<p>no quotes</p>");
     }
 }

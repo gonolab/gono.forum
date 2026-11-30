@@ -67,7 +67,7 @@
             </span>
             <a class="floor__time" href="{{ crate::site::base() }}/thread-{{ thread.id }}#floor-1"><time class="row-time" datetime="{{ crate::clock::iso(thread.created as i64) }}">{{ thread.created_time }}</time></a>
             {%- if thread.edited_at > 0 %}
-            <span class="floor__edited">{{ p.t.topic_edited() }}</span>
+            <span class="floor__edited" title="{{ p.t.topic_edited() }}"><svg class="floor__edited-icon" data-optional viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg><span class="floor__edited-label">{{ p.t.topic_edited() }}</span></span>
             {%- endif %}
             <span class="floor__tools">
               <a class="floor__number" href="{{ crate::site::base() }}/thread-{{ thread.id }}#floor-1" aria-label="{{ p.t.topic_opening_permalink() }}">#1</a>
@@ -149,7 +149,7 @@
                 </span>
                 <a class="floor__time" href="{{ crate::site::href(row.href) }}"><time class="row-time" datetime="{{ crate::clock::iso(row.post.dateline as i64) }}">{{ row.post.time }}</time></a>
                 {%- if row.post.edited_at > 0 && !row.post.hidden && !row.post.withdrawn %}
-                <span class="floor__edited">{{ p.t.topic_edited() }}</span>
+                <span class="floor__edited" title="{{ p.t.topic_edited() }}"><svg class="floor__edited-icon" data-optional viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg><span class="floor__edited-label">{{ p.t.topic_edited() }}</span></span>
                 {%- endif %}
                 <span class="floor__tools">
                   <a class="floor__switch" href="{{ crate::site::href(row.alternate_href) }}" aria-label="{{ p.t.topic_switch_view_label(row.post.position) }}">{{ p.t.topic_switch_view() }}</a>
@@ -225,7 +225,7 @@
                       </span>
                       <a class="floor__time" href="{{ crate::site::href(child.href) }}"><time class="row-time" datetime="{{ crate::clock::iso(child.post.dateline as i64) }}">{{ child.post.time }}</time></a>
                       {%- if child.post.edited_at > 0 && !child.post.hidden && !child.post.withdrawn %}
-                      <span class="floor__edited">{{ p.t.topic_edited() }}</span>
+                      <span class="floor__edited" title="{{ p.t.topic_edited() }}"><svg class="floor__edited-icon" data-optional viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg><span class="floor__edited-label">{{ p.t.topic_edited() }}</span></span>
                       {%- endif %}
                       <span class="floor__tools">
                         <a class="floor__switch" href="{{ crate::site::href(child.alternate_href) }}" aria-label="{{ p.t.topic_switch_view_label(child.post.position) }}">{{ p.t.topic_switch_view() }}</a>
@@ -349,6 +349,10 @@
     {#- The thread foot's blocks (docs/skins.md, "Places and blocks"), after the floors and the reply box; empty by default. #}
     {%- if !p.places.foot.is_empty() %}
     <div class="thread-foot">{% for html in p.places.foot %}{{ html|safe }}{% endfor %}</div>
+    {%- endif %}
+    {%- if let Some(board) = breadcrumb.last() %}
+    {#- Optional, hidden unless a skin shows it (docs/skins.md, "Optional elements"): where to read on, the thread's board or the newest threads, as Discourse ends a topic. #}
+    <p class="thread-more" data-optional>{{ p.t.topic_read_more(p.link(board.1.as_str(), board.0.as_str()), p.link("/?sort=created", crate::urls::Sort::Created.label()))|safe }}</p>
     {%- endif %}
   </div>
 

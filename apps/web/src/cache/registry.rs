@@ -268,11 +268,13 @@ pub const FLOORS: Entry = anonymous(
 ///   request, so they show the linked threads as they are now. Only a link to a whole thread becomes a card (no
 ///   page number, query string or anchor), and the longest matching site address recognizes it. Raw HTML keeps its
 ///   text when its image tags are cut out.
+/// - v13: a paragraph holding only a quote link before a block quote is the quote's head (`p.post-quote__head`),
+///   named after the quoted post where it is the thread's own.
 pub const RENDERED_BODIES: Entry = anonymous(
     "rendered-bodies",
     &[Invalidation::Versioned],
     Lifetime::Page,
-    "rendered-v12",
+    "rendered-v13",
 );
 
 // ---- Data sources (docs/data.md) ----

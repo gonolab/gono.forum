@@ -76,3 +76,4 @@ home-card-check-in = 签到 +{ $amount }
 home-directory-title = 版块
 home-directory-latest = 最新主题：
 home-directory-none = 还没有主题
+home-list-end = 没有更多主题了。看看{ $forums_html }，或者查看{ $latest_html }。

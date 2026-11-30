@@ -990,6 +990,15 @@ struct SearchBox {
 }
 
 impl HomeTemplate<'_> {
+    /// The optional end of the list (docs/skins.md, "Optional elements"): the last page of the home page's or a
+    /// board's list with rows; not the search.
+    fn list_ended(&self) -> bool {
+        self.search_box.is_none()
+            && self.search_scope.is_none()
+            && !self.rows.is_empty()
+            && self.pages.last().is_none_or(|page| page.active)
+    }
+
     /// A list title on the search page, escaped, with each match of the searched words in `<mark>`: matched as the
     /// search matches them, through MySQL's lower-case mapping on both sides (`db::lower`), which maps one character
     /// to one.
@@ -3976,7 +3985,25 @@ async fn render_thread_bodies(state: &AppState, thread: &Thread) -> anyhow::Resu
     let mut sources = vec![opening.as_str()];
     sources.extend(thread.posts.iter().map(|p| p.body.as_str()));
     let names = crate::markdown::member_names(&state.db, &sources).await?;
+    // The posts the bodies quote, named in the heads of their quotes where they are this thread's own
+    // (`content::quote_heads`).
+    let mut quoted = Vec::new();
+    for source in &sources {
+        if let Ok(references) = crate::markdown::references(source) {
+            for pid in references.quotes {
+                if !quoted.contains(&pid) {
+                    quoted.push(pid);
+                }
+            }
+        }
+    }
     let t = crate::i18n::current();
+    let labels: std::collections::BTreeMap<i64, String> =
+        content::quote_heads(&state.db, thread.id, &quoted)
+            .await?
+            .into_iter()
+            .map(|(pid, (name, position))| (pid, t.topic_quote_head(name.as_str(), position)))
+            .collect();
     let tombstone = |text: &str| crate::markdown::Rendered {
         html: format!("<p class=\"gone\">{}</p>", crate::i18n::Markup::text(text)),
         cards: Vec::new(),
@@ -3986,7 +4013,7 @@ async fn render_thread_bodies(state: &AppState, thread: &Thread) -> anyhow::Resu
     } else if thread.withdrawn {
         tombstone(t.topic_tombstone_withdrawn_thread())
     } else {
-        crate::markdown::render_page(&opening, &names, Some(thread.first_pid), site_url)
+        quoted_page(&opening, &names, Some(thread.first_pid), site_url, &labels)
     };
     let posts = thread
         .posts
@@ -4001,12 +4028,26 @@ async fn render_thread_bodies(state: &AppState, thread: &Thread) -> anyhow::Resu
                 } else if p.withdrawn {
                     tombstone(t.topic_tombstone_withdrawn())
                 } else {
-                    crate::markdown::render_page(&p.body, &names, Some(p.pid as i64), site_url)
+                    quoted_page(&p.body, &names, Some(p.pid as i64), site_url, &labels)
                 },
             )
         })
         .collect();
     Ok((opening, posts))
+}
+
+/// A thread page body ([`crate::markdown::render_page`]) with the heads of its quotes marked and named
+/// ([`crate::markdown::quote_heads`]).
+fn quoted_page(
+    source: &str,
+    names: &std::collections::BTreeMap<i64, String>,
+    pid: Option<i64>,
+    site_url: &str,
+    labels: &std::collections::BTreeMap<i64, String>,
+) -> crate::markdown::Rendered {
+    let mut rendered = crate::markdown::render_page(source, names, pid, site_url);
+    rendered.html = crate::markdown::quote_heads(&rendered.html, labels);
+    rendered
 }
 
 /// Fills the card candidates of a thread page with the cards this reader can see. The candidates of the whole page

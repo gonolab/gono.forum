@@ -155,6 +155,10 @@
       </div>
 
       {%- include "partials/pagination.html" %}
+      {%- if self.list_ended() %}
+      {#- Optional on the last page of the home page's and a board's list, hidden unless a skin shows it (docs/skins.md, "Optional elements"): no more threads, and where to go on, as Discourse ends its lists. #}
+      <p class="list-end" data-optional>{{ p.t.home_list_end(p.link("/forums", p.t.frame_all_forums()), p.link("/?sort=created", crate::urls::Sort::Created.label()))|safe }}</p>
+      {%- endif %}
     </div>
 
     <aside class="layout__aside" aria-label="{{ p.t.home_sidebar() }}">

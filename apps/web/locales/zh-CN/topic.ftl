@@ -111,4 +111,6 @@ topic-tombstone-hidden = 回复已隐藏。
 topic-tombstone-withdrawn = 回复已撤回，回复讨论保留。
 topic-reply-to = 回应 { $author } · #{ $position }
 topic-quoted-post = 引用帖子
+topic-quote-head = { $name } · #{ $position }
 topic-highlight-fallback = 查看回复内容
+topic-read-more = 想看更多？浏览「{ $board_html }」中的其他主题，或者查看{ $latest_html }。

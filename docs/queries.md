@@ -319,6 +319,10 @@ every visitor. `members.recent`, `moderators`, `site.stats` and `site.links` rea
   same range of the post primary key, the characters of the floors that count (`CHAR_LENGTH`, SQLite's `length`, for
   the reading time), their addresses (each `://`) and their replies with likes, in one statement whose SQLite text is
   written at the call site.
+- **Quote heads**: when the page's bodies quote posts (`[…](post:N)`), `content::quote_heads` reads the author and
+  floor of those that are the thread's own and count, at most 100, in one statement by the post's unique `pid`, each
+  joined to its member by primary key, to name the heads of their quotes; anonymous views keep them in the render
+  cache with the bodies. No statement without quotes.
 - **Most liked replies** (`?view=top`): `content::load_top_replies` reads, in place of a page of floors, the thread's
   replies that count with likes over the range of the post primary key `(tid, position)`, sorted by `reactions` and
   cut to 20, with the same joins as a page of floors; never from the floor cache. The page has no highlights to rank.

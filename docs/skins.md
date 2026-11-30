@@ -980,6 +980,9 @@ stylesheet that shows one should hide what it replaces, so that nothing is read 
 | `span.account-nav__name[data-optional]` | In the header's account toggle (`summary.account-nav__toggle`), after the avatar, with `aria-hidden="true"`: the signed-in member's name in view. | Nothing: `span.sr-only[data-current-user]` names the toggle for screen readers either way. |
 | `a.floor__replies[data-optional]` | In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in the nested view, where its nested replies are. The `inline-replies` module ("Behavior modules") opens them under the reply instead. | Nothing: it adds a shortcut. |
 | `p.row-opening-excerpt[data-optional]` | In the row body of a pinned thread's topic list row or cross-forum pin, after `row-meta` and before `row-last-excerpt`: the start of the opening post as plain text, at most 120 characters (the thread row's copy, `opening_summary`, docs/queries.md, "Copy columns"); left out while the thread is withdrawn or erased. Two lines at most in the core's style. | Nothing: no other element of a row holds the opening post's text. |
+| `svg.floor__edited-icon[data-optional]` | First in each floor's `span.floor__edited`, a pencil. | The word "Edited" (`span.floor__edited-label`), which a stylesheet that shows the pencil keeps for screen readers; the span carries it as its title. |
+| `p.list-end[data-optional]` | After the last page's page links of the home page's and a board's list (not search), last in `.listing__main`: there are no more threads, with links to the forum directory and the newest threads. | Nothing. |
+| `p.thread-more[data-optional]` | At the end of a thread page's main column, after the thread foot: where to read on, the thread's board and the newest threads, as Discourse ends a topic. | Nothing. |
 | `span.thread-head__icons[data-optional]` | In the thread head of a pinned or locked thread, before the title: the pin and lock icons as the lists write them (`span.row-icon--pinned`, `span.row-icon--locked`, each optional itself, with `sr-only` text). | The head's `.tag--pinned`, which a skin that shows the icons hides; nothing for the lock. |
 | `a.masthead__back.masthead__back--thread[data-optional]` | In the header of a thread page, before the brand (not under the phone header with the page's title, which has its own back button): a back button to the thread's board, as the phone header's, named "Back"; the core sizes it, a skin shows it (`display`). | Nothing: the brand and the drawer lead home too. |
 | `li[data-optional]` in the `nav-site` block | After the leaderboard, for signed-in members: their threads and messages, and for staff content management ("Core blocks"). | The account menu's links, which stay. |
@@ -997,6 +1000,12 @@ Two more hooks change the default markup without hiding anything:
   ("Normal") is `tag--plain`, so a stylesheet can leave it out.
 - **Counts of nothing.** The counts in a post's actions (`span.actions-bar__count` of the like, bookmark, downvote and
   tip controls) carry `data-zero` while they are 0, so a stylesheet can leave the number out.
+- **Quote heads.** On a thread page, a paragraph that holds only a quote link (`[…](post:N)`) right before a block
+  quote is `p.post-quote__head`, so a stylesheet can draw the two as one box; where the quoted post is one of the
+  thread's own that counts, its link names it ("name · #3") instead of "Quoted post" (docs/queries.md, "Thread
+  page").
+- **Edited.** A floor's `span.floor__edited` holds its word in `span.floor__edited-label`, carries it as its title,
+  and has an optional pencil before it (`svg.floor__edited-icon`, "Optional elements").
 
 ## Page data
 
