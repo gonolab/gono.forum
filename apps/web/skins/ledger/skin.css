@@ -2,31 +2,14 @@
    skins"). Surfaces lose their cards and sit on the page ground between thin rules; controls get small square
    corners; topic lists become columns of the topic with its board badge, the poster, replies, views and activity;
    posts are flat with a round avatar beside them. Header sizes stay as router/nav_fit.rs measured them. Blocks:
-   sizes, surfaces, controls, header, asides, side navigation, listing, board directory, topic rows, badges, labels,
-   unread, topic page, floors, actions, post body, breakpoints. */
+   sizes, controls, header, asides, side navigation, listing, board directory, topic rows, badges, labels, unread,
+   topic page, floors, actions, post body, breakpoints. */
 
-/* Sizes */
+/* Sizes. Numbers in the body font, as Discourse sets them: the core's figures (counts, levels, ranks, floor numbers
+   and page links) keep their even widths. */
 :root {
   --r: 8px;
   --sidebar-w: 220px;
-}
-
-/* Surfaces: lists, threads and asides sit on the page ground, separated by rules. The reply box keeps the core's panel
-   while the docked-composer module docks it open, so the page does not show through it. */
-.pane,
-.thread,
-.spotlight,
-.replies-pane,
-html:not([data-composer-dock="open"]) .reply-box {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-/* Numbers in the body font, as Discourse sets them: the core's figures (counts, levels, ranks, floor numbers and
-   page links) keep their even widths. */
-:root {
   --font-figures: var(--font-sans);
 }
 
@@ -105,12 +88,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   color: var(--primary-text);
 }
 
-/* Asides. One without blocks (a layout that empties it) gives its column back to the main column. */
-.layout:not(:has(> .layout__aside > *)) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* Aside cards are sections under a rule instead of boxes. */
+/* Asides: their cards are sections under a rule instead of boxes. */
 .layout__aside .panel {
   padding-inline: 0;
   border: 0;
@@ -147,7 +125,6 @@ html:not([data-composer-dock="open"]) .reply-box {
   padding: 0;
   list-style: none;
 }
-
 
 .side-nav .block-boards__children a {
   padding-inline-start: 30px;
@@ -195,18 +172,12 @@ html:not([data-composer-dock="open"]) .reply-box {
 .side-nav .block-nav__all {
   display: flex;
   align-items: center;
-  min-block-size: 34px;
+  min-block-size: 30px;
   padding-inline: 8px;
   border-radius: var(--r-sm);
-  color: var(--text);
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.side-nav .block-nav__all {
-  min-block-size: 30px;
   color: var(--text-muted);
   font-size: 13px;
+  text-decoration: none;
 }
 
 .side-nav .block-nav__all:hover {
@@ -235,7 +206,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   text-transform: uppercase;
 }
 
-/* The header's navigation entries under the boards, as a quieter list. */
+/* The header's navigation entries under the boards, the core's quieter list, set off by a rule. */
 .side-nav .block-nav__links {
   display: grid;
   gap: 1px;
@@ -244,27 +215,6 @@ html:not([data-composer-dock="open"]) .reply-box {
   padding-inline: 0;
   border-block-start: 1px solid var(--line);
   list-style: none;
-}
-
-.side-nav .block-nav__links a {
-  display: flex;
-  align-items: center;
-  min-block-size: 30px;
-  padding-inline: 8px;
-  border-radius: var(--r-sm);
-  color: var(--text-muted);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.side-nav .block-nav__links a:hover {
-  background: var(--panel-hover);
-  color: var(--text-strong);
-}
-
-.side-nav .block-nav__links a[aria-current] {
-  color: var(--text-strong);
-  font-weight: 500;
 }
 
 .block-boards__glyph {
@@ -1216,6 +1166,8 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 .thread-head__tags {
   grid-area: tags;
+  align-items: center;
+  gap: 4px 12px;
 }
 
 .thread-head > .thread-stats {
@@ -1258,13 +1210,6 @@ html:not([data-composer-dock="open"]) .reply-box {
 /* A member's head keeps messages and following in the row and the rest behind "more" (the head-menus module). */
 .profile__actions > .head-menu {
   flex: none;
-}
-
-/* The board badge under the title (docs/skins.md, "Thread pages") names the board, so the breadcrumb
-   above the title is left out; the side column still lists the boards. */
-.thread-head__tags {
-  align-items: center;
-  gap: 4px 12px;
 }
 
 /* A plain thread's category says nothing, as Discourse shows only the category and the tags. */
@@ -1353,6 +1298,7 @@ html:not([data-composer-dock="open"]) .reply-box {
    replies' own head goes, its heading kept for screen readers. */
 .thread-summary__switch {
   display: inline-flex;
+  order: 3;
   align-self: center;
   margin-inline-start: auto;
 }
@@ -1409,10 +1355,6 @@ html:not([data-composer-dock="open"]) .reply-box {
   block-size: 15px;
 }
 
-.thread-summary__switch {
-  order: 3;
-}
-
 .thread-summary:has(> .thread-summary__reading) > .thread-summary__switch {
   margin-inline-start: 0;
 }
@@ -1439,16 +1381,13 @@ html:not([data-composer-dock="open"]) .reply-box {
   gap: 8px;
 }
 
-html:not([data-composer-dock="open"]) .reply-box {
-  padding-inline: 0;
-}
-
 /* The docked reply box has no bar while it is closed: the Reply buttons open it, as Discourse's composer opens. An
    unfinished reply keeps the bar. */
 html[data-composer-dock="closed"]:not([data-composer-draft]) .composer-dock {
   display: none;
 }
 
+/* Until it is docked open, the reply box stands under a rule. */
 html:not([data-composer-dock="open"]) .reply-box {
   border-block-start: 1px solid var(--line);
 }
@@ -1558,7 +1497,6 @@ html[data-composer-dock="open"] [data-composer-box] {
   }
 }
 
-
 /* Floors: a 48px round avatar beside each post, a rule above it, the time on the end side. */
 .floor:not(.floor--sub) {
   grid-template-columns: 48px minmax(0, 1fr);
@@ -1660,13 +1598,6 @@ html[data-composer-dock="open"] [data-composer-box] {
   font-family: inherit;
   font-size: 13px;
   font-weight: 400;
-}
-
-.sub-replies {
-  border: 0;
-  border-inline-start: 2px solid var(--line);
-  border-radius: 0;
-  background: none;
 }
 
 /* Actions: flat buttons on the end side, each with its icon, as Discourse lines them up: the likes and the other
@@ -2036,11 +1967,7 @@ html[data-composer-dock="open"] [data-composer-box] {
   html[data-composer-dock="closed"]:not([data-composer-draft]) .floor-position__sheet {
     padding-block-end: calc(72px + var(--safe-bottom));
   }
-}
 
-/* Phones: the avatar on the start side, the reply count at the end of the title's line and the time under it, as
-   bare numbers. */
-@media (max-width: 760px) {
   /* A thread page's header begins with a way back to the thread's board, as Discourse's phone header does (the
      optional back button, docs/skins.md, "Optional elements"). */
   .masthead__back--thread {
@@ -2048,6 +1975,8 @@ html[data-composer-dock="open"] [data-composer-box] {
   }
 }
 
+/* Phones: the avatar on the start side, the reply count at the end of the title's line and the time under it, as
+   bare numbers. */
 @media (max-width: 640px) {
   .rows--topics > .rows__item {
     grid-template-columns: 52px auto auto auto minmax(0, 1fr) auto auto;
@@ -2111,6 +2040,7 @@ html[data-composer-dock="open"] [data-composer-box] {
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .rows--topics .row-meta__replies {
@@ -2128,13 +2058,6 @@ html[data-composer-dock="open"] [data-composer-box] {
   .thread-summary {
     gap: 10px 24px;
     padding-inline: 0;
-  }
-
-  /* The reply tag takes a line of its own under the name on a phone. */
-  .floor > .row-body > .floor__context {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    padding-inline-end: 0;
   }
 
   /* On phones a floor is Discourse's mobile post: the avatar beside the name and the time, and the post across the
@@ -2157,7 +2080,6 @@ html[data-composer-dock="open"] [data-composer-box] {
   .floor > .row-avatar {
     grid-column: 1;
     grid-row: 1;
-    align-self: center;
   }
 
   .floor > .row-body {
@@ -2188,6 +2110,7 @@ html[data-composer-dock="open"] [data-composer-box] {
     align-self: center;
   }
 
+  /* The reply tag takes a line of its own under the name on a phone. */
   .floor > .row-body > .floor__context {
     grid-column: 1 / -1;
     grid-row: 2;

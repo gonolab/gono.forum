@@ -40,7 +40,7 @@ enabled = ["timeline", "progress", "autohide-header", "docked-composer", "post-t
   { id = "head", source = "board-head" },
   { id = "children", source = "boards", view = "rows", params = { parent = "current", counts = true, last_post = true }, title = { key = "block-title-child-boards" } },
 ]
-# The home and board pages leave out the aside, so the directory and the lists take the whole main column; skin.css
+# The home and board pages leave out the aside, so the directory and the lists take the whole main column; the core
 # folds an aside without blocks away.
 "home.aside" = []
 "board.aside" = []

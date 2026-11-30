@@ -240,7 +240,6 @@
   block-size: 18px;
 }
 
-/* A board without a glyph gets a dot in its color, so the names stay aligned. */
 .side-nav .block-boards__name:hover,
 .side-nav .block-boards__children a:hover {
   color: var(--link-hover);
@@ -272,8 +271,7 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Layout and aside: sections without boxes; an empty aside gives its  */
-/* column to the main column                                           */
+/* Aside: sections without boxes                                       */
 /* ------------------------------------------------------------------ */
 
 .panel--aside {
@@ -285,16 +283,8 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Listing: no card; sort and category tabs read as toolbar buttons    */
+/* Listing: sort and category tabs read as toolbar buttons             */
 /* ------------------------------------------------------------------ */
-
-.pane {
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
 
 /* The search results' heading keeps its card. */
 .listing .panel.board-head {
@@ -304,13 +294,8 @@
   background: var(--panel);
 }
 
-.list-toolbar {
-  border-block-end: 0;
-  box-shadow: none;
-}
-
+/* The tabs over a list (a search's scope, a board's child boards) stand without the rule under them. */
 .pane > .tabs {
-  border-block-end: 0;
   box-shadow: none;
 }
 
@@ -673,17 +658,8 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Topic page: no cards; the title sits in a centered band             */
+/* Topic page: the title sits in a centered band                       */
 /* ------------------------------------------------------------------ */
-
-.thread,
-.spotlight,
-.replies-pane {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
 
 /* The band takes the color of the thread's board (article.thread carries its data-board), or the hero colors. */
 .thread-head {
@@ -792,8 +768,6 @@ html:not([data-composer-dock="open"]) .reply-box {
   padding-inline: 20px;
   border: 1px dashed var(--line-strong);
   border-radius: var(--r-input);
-  background: none;
-  box-shadow: none;
 }
 
 .reply-gate {
@@ -868,11 +842,6 @@ html:not([data-composer-dock="open"]) .reply-box {
   font-family: inherit;
   font-variant-numeric: normal;
   font-weight: 600;
-}
-
-.sub-replies {
-  border-radius: 0;
-  background: none;
 }
 
 .sub-replies > * + * {
@@ -1098,10 +1067,6 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 .profile__head .growth-progress progress {
   accent-color: var(--hero-text);
-}
-
-.profile__head > .tally {
-  border: 0;
 }
 
 .profile__head .tally__item {

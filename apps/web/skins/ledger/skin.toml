@@ -37,7 +37,7 @@ colophon_column = true
 # The side column holds the site's own destinations, the board tree and the header's navigation entries (which the
 # header leaves out here; while the site has no navigation document they would be the boards again, and nav-links
 # shows nothing). The home and
-# board lists have no aside: their columns of replies, views and activity take the whole main column, and skin.css
+# board lists have no aside: their columns of replies, views and activity take the whole main column, and the core
 # folds the empty aside away. Thread pages show only the timeline beside the posts, and their foot the board's latest
 # threads. The other places follow the core default (the board head on board pages, nothing in the footer).
 [layout]

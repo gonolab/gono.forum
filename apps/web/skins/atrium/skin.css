@@ -1,11 +1,12 @@
-/* Atrium, a built-in skin (docs/skins.md, "Built-in skins"). A white page under a light grey header bar, the boards in
-   a side column with their glyphs on squares of the board's color, flat lists divided by 1px rules, 4 and 6px corners,
-   titles at weight 500 with tight tracking, round avatars with capital initials, solid badges for boards and thread
-   kinds, outlined state labels, stat boxes and a last-activity column with a rule in the board's color, and posts hung
-   on a 2px vertical rule with the avatar sitting on it. Every color comes from the palettes (palettes/*.json); the
-   header keeps every size router/nav_fit.rs estimates (docs/styles.md, "Header navigation widths"), so only its colors
-   and corners change. Blocks: sizes, avatars, masthead, side navigation, controls, badges, aside, listing, topic rows,
-   unread, board directory, forum directory, topic page, floors, actions, breakpoints. */
+/* Atrium, a built-in skin (docs/skins.md, "Built-in skins"). A white page between two light grey rails (the rail
+   header: the site's destinations at the start edge, the account's tools at the end edge), flat lists divided by 1px
+   rules, 4 and 6px corners, titles at weight 500 with tight tracking, round avatars with capital initials, solid
+   badges for boards and thread kinds, outlined state labels, stat boxes and a last-activity column with a rule in the
+   board's color, and posts hung on a 2px vertical rule with the avatar sitting on it. Every color comes from the
+   palettes (palettes/*.json); the header keeps every size router/nav_fit.rs estimates (docs/styles.md, "Header
+   navigation widths"), so only its colors and corners change. Blocks: sizes, avatars, masthead, side navigation,
+   controls, badges, aside, listing, topic rows, unread, board directory, forum directory, topic page, floors, actions,
+   sign-in pages, member space, breakpoints. */
 
 /* ------------------------------------------------------------------ */
 /* Sizes                                                               */
@@ -67,7 +68,9 @@ body {
 /* Side navigation                                                     */
 /* ------------------------------------------------------------------ */
 
-/* The nav-boards block as a column of quiet items rather than a card; the current board is filled. */
+/* The rail shows the nav-site block alone (skin.toml). A layout that adds the board tree gets the ordinary side column
+   instead (docs/skins.md, "Rail header"): the nav-boards block as a column of quiet items rather than a card, the
+   current board filled. */
 .side-nav > .panel {
   background: transparent;
 }
@@ -205,25 +208,11 @@ body {
   letter-spacing: -0.02em;
 }
 
-/* An aside without blocks (the manifest's home.aside and board.aside) gives its room to the main column. */
-.layout:not(:has(> .layout__aside > *)) > .layout__aside {
-  display: none;
-}
-
 /* ------------------------------------------------------------------ */
 /* Listing                                                             */
 /* ------------------------------------------------------------------ */
 
-/* No card around the list; sort and category filters are quiet buttons, the current one filled. */
-.pane {
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-/* The filters sit in a bordered bar, with the new-thread button at its end: a visitor's (the optional
+/* The sort and category filters are quiet buttons, the current one filled. They sit in a bordered bar, with the new-thread button at its end: a visitor's (the optional
    list-toolbar__compose--guest) asks them to sign in first. The bar sticks at the top of the window while the list
    scrolls under it. */
 .list-toolbar {
@@ -234,7 +223,6 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--panel-alt);
-  box-shadow: none;
 }
 
 .list-toolbar__compose--guest[data-optional] {
@@ -491,7 +479,6 @@ body {
   display: inline-flex;
   align-items: center;
   block-size: 22px;
-  border: 0;
   border-radius: var(--r-input);
   font-size: 12px;
   text-decoration: none;
@@ -978,24 +965,8 @@ body {
 /* Topic page                                                          */
 /* ------------------------------------------------------------------ */
 
-/* No cards: the title leads, then the thread's board as a badge in its color (the board badge, docs/skins.md,
-   "Thread pages"; the breadcrumb keeps its link to the board) with the tags, then the counts with the optional
-   Reply button at their end. The reply box keeps its card while the docked-composer module docks it. */
-.thread,
-.spotlight,
-.replies-pane,
-html:not([data-composer-dock="open"]) .reply-box {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-html:not([data-composer-dock="open"]) .reply-box {
-  padding-inline: 0;
-}
-
-/* The title, then one line with the board badge, the tags and the counts, the tools at its end. */
+/* The title leads, then one line with the thread's board as a badge in its color (the board badge, docs/skins.md,
+   "Thread pages"; the breadcrumb keeps its link to the board), the tags and the counts, the tools at its end. */
 .thread-head {
   display: flex;
   flex-wrap: wrap;
@@ -1049,7 +1020,6 @@ html:not([data-composer-dock="open"]) .reply-box {
   white-space: nowrap;
 }
 
-/* Each reply's link to the same floor in the other view: the switch over the replies does that for all of them. */
 .replies-head__title {
   font-size: 18px;
   font-weight: 500;
@@ -1113,7 +1083,7 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 /* The opening post and the top-level replies hang on a 2px rule 24px in from the start edge, the 48px avatar centered
-   on it; nested replies keep their own rule. */
+   on it; nested replies keep the core's rule at their start edge. */
 .rows--posts > * + * {
   border-block-start: 0;
 }
@@ -1148,13 +1118,6 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 .floor__byline > .row-author {
   color: var(--link);
-}
-
-.sub-replies {
-  border: 0;
-  border-inline-start: 2px solid var(--line);
-  border-radius: 0;
-  background: none;
 }
 
 /* A quote in a post is its words beside a rule, without a ground. */
@@ -1259,10 +1222,9 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 .profile__head > .tally {
+  display: grid;
   gap: 8px;
   padding-block-start: 0;
-  border: 0;
-  display: grid;
 }
 
 .profile__head .tally__item {
@@ -1369,12 +1331,12 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 @media (max-width: 760px) {
-    /* Phones keep the strip of boards over the lists. */
+  /* Phones keep the strip of boards over the lists, which the core leaves out beside side navigation. */
   .board-strip {
     display: flex;
   }
 
-/* The home page's board directory lists the boards: the board strip over it would list them again. */
+  /* The home page's board directory lists the boards: the board strip over it would list them again. */
   .listing:has([data-board-directory]) > .board-strip {
     display: none;
   }
@@ -1536,6 +1498,7 @@ html:not([data-composer-dock="open"]) .reply-box {
     padding-inline: 0;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .thread > .floor--opening,

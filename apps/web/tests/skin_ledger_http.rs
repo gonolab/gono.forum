@@ -226,10 +226,7 @@ async fn ledger_brings_its_frame_layout_and_behavior_modules() {
         );
     }
     assert!(css.body.contains(".rows--topics > .rows__item {"));
-    assert!(
-        css.body
-            .contains(".layout:not(:has(> .layout__aside > *)) {")
-    );
+    assert!(css.body.contains(".rows-head {"));
     site.services.cleanup().await.unwrap();
 }
 
