@@ -1392,6 +1392,16 @@ impl PageMeta<'_> {
         }
     }
 
+    /// Where the optional back button before the brand leads on a thread page (docs/skins.md, "Optional elements"):
+    /// the thread's board, as [`Self::back_href`]; none on other pages and under the phone header with the page's
+    /// title, which has its own.
+    fn thread_back_href(&self) -> Option<String> {
+        if self.phone_title() || self.page_data.kind() != page_data::Kind::Thread {
+            return None;
+        }
+        self.back_href()
+    }
+
     /// The page loads the behavior module `name`.
     fn loads(&self, name: &str) -> bool {
         self.behaviors().iter().any(|loaded| loaded == name)

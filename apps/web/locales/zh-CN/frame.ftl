@@ -27,6 +27,7 @@ frame-public-profile = 公开主页
 frame-my-profile = 个人资料
 frame-account-security = 账号安全
 frame-manage = 内容管理
+frame-my-posts = 我的帖子
 frame-log-in = 登录
 frame-register = 注册
 frame-log-out = 退出登录

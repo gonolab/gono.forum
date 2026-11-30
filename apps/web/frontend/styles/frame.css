@@ -545,6 +545,29 @@ html[data-phone-header="title"] .masthead__inner > .masthead__find {
   display: none;
 }
 
+/* The optional back button of a thread page (a.masthead__back--thread, docs/skins.md, "Optional elements"), sized
+   as the phone header's; a skin that shows it sets its display. */
+.masthead__back--thread {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--r-pill);
+  color: var(--text-muted);
+}
+
+.masthead__back--thread:hover {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.masthead__back--thread svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
 /* Guest buttons. nav_fit.rs: 14px text, 10px padding on each side plus a 1px border. */
 .masthead__action {
   display: inline-flex;

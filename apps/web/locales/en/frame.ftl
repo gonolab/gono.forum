@@ -36,6 +36,7 @@ frame-public-profile = Public profile
 frame-my-profile = Profile
 frame-account-security = Account security
 frame-manage = Manage
+frame-my-posts = My posts
 frame-log-in = Log in
 frame-register = Sign up
 frame-log-out = Log out

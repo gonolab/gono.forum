@@ -201,6 +201,9 @@ pub(super) struct SiteLink {
     pub compose: bool,
     /// The forum directory, which `site.js` points at the board directory home where the site has one.
     pub directory: bool,
+    /// An optional entry, hidden unless a skin shows it (docs/skins.md, "Optional elements"): the member's own posts
+    /// and messages, and the staff's content management.
+    pub optional: bool,
 }
 
 pub(super) struct NavSiteData {
@@ -515,6 +518,7 @@ fn site_links(p: &PageMeta<'_>) -> NavSiteData {
                 current: false,
                 compose: true,
                 directory: false,
+                optional: false,
             },
             SiteLink {
                 label: p.t.frame_all_threads().to_owned(),
@@ -524,6 +528,7 @@ fn site_links(p: &PageMeta<'_>) -> NavSiteData {
                     && !matches!(p.list_sort, Some(Sort::Created | Sort::Featured)),
                 compose: false,
                 directory: false,
+                optional: false,
             },
             SiteLink {
                 label: Sort::Created.label().to_owned(),
@@ -532,6 +537,7 @@ fn site_links(p: &PageMeta<'_>) -> NavSiteData {
                 current: p.list_sort == Some(Sort::Created),
                 compose: false,
                 directory: false,
+                optional: false,
             },
             SiteLink {
                 label: Sort::Featured.label().to_owned(),
@@ -540,6 +546,7 @@ fn site_links(p: &PageMeta<'_>) -> NavSiteData {
                 current: p.list_sort == Some(Sort::Featured),
                 compose: false,
                 directory: false,
+                optional: false,
             },
             SiteLink {
                 label: p.directory.label.clone(),
@@ -548,6 +555,7 @@ fn site_links(p: &PageMeta<'_>) -> NavSiteData {
                 current: p.directory.active,
                 compose: false,
                 directory: true,
+                optional: false,
             },
             SiteLink {
                 label: p.t.frame_footer_ranks().to_owned(),
@@ -556,9 +564,51 @@ fn site_links(p: &PageMeta<'_>) -> NavSiteData {
                 current: p.ranks_active,
                 compose: false,
                 directory: false,
+                optional: false,
             },
-        ],
+        ]
+        .into_iter()
+        .chain(member_links(p))
+        .collect(),
     }
+}
+
+/// The optional entries of the nav-site block (docs/skins.md, "Optional elements"), as Discourse's sidebar lists "My
+/// posts" and "My messages" for members and "Admin" for staff: a signed-in member's threads and messages, and content
+/// management for staff.
+fn member_links(p: &PageMeta<'_>) -> Vec<SiteLink> {
+    if !p.authenticated {
+        return vec![];
+    }
+    let link = |label: &str, href: &str, icon: &'static str| SiteLink {
+        label: label.to_owned(),
+        href: href.to_owned(),
+        icon,
+        current: false,
+        compose: false,
+        directory: false,
+        optional: true,
+    };
+    let mut links = vec![
+        link(
+            p.t.frame_my_posts(),
+            "/my/threads",
+            r#"<path d="M7 4h7l4 4v12H7Z"/><path d="M14 4v4h4"/><path d="M10 12h5M10 16h5"/>"#,
+        ),
+        link(
+            p.t.home_card_messages(),
+            "/my/messages",
+            r#"<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>"#,
+        ),
+    ];
+    if p.is_staff {
+        links.push(link(
+            p.t.frame_manage(),
+            "/manage",
+            r#"<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/>"#,
+        ));
+    }
+    links
 }
 
 /// The side navigation's blocks, rendered (docs/skins.md, "Side navigation"). They take no data beyond the page

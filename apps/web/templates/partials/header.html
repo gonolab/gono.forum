@@ -44,6 +44,10 @@
         </ul>
       </nav>
     </details>
+    {%- if let Some(back) = p.thread_back_href() %}
+    {#- Optional on thread pages, hidden unless a skin shows it (docs/skins.md, "Optional elements"): a back button before the brand, to the thread's board, as Discourse's phone header has one. The phone header with the page's title has its own. #}
+    <a class="masthead__back masthead__back--thread" href="{{ crate::site::href(back) }}" aria-label="{{ p.t.frame_back() }}" title="{{ p.t.frame_back() }}" data-optional><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"/></svg></a>
+    {%- endif %}
     <a class="masthead__brand" href="{{ crate::site::base() }}/" translate="no">{% if !p.logo.is_empty() %}<img class="masthead__logo" src="{{ crate::site::href(p.logo) }}" alt="">{% endif %}{{ p.brand_name }}</a>
     {%- if p.phone_title() %}
     {#- The phone header (frame.phone_header = "title", docs/skins.md, "Phone header"): from 760px down a back button and the page's title stand in for the brand; the page's own heading names it for screen readers. #}

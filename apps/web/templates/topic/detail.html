@@ -25,6 +25,10 @@
           <span class="tag">{{ p.t.topic_members_only() }}</span>
           {%- endif %}
         </p>
+        {%- if thread.pinned || thread.closed %}
+        {#- Optional, hidden unless a skin shows it (docs/skins.md, "Optional elements"): the pin and lock icons before the title, as the lists have them; the pin stands in for the pinned tag. #}
+        <span class="thread-head__icons" data-optional>{% if thread.pinned %}{% include "partials/pinned_icon.html" %}{% endif %}{% if thread.closed %}{% include "partials/locked_icon.html" %}{% endif %}</span>
+        {%- endif %}
         <h1 class="thread-head__title" id="thread-title">{{ thread.title }}</h1>
         <div class="thread-stats">
           <span class="thread-stats__count" id="topic-reply-count">{{ p.t.topic_reply_count(thread.reply_count) }}</span>

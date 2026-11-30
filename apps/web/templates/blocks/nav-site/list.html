@@ -2,7 +2,7 @@
 <nav class="panel{% if block.keep %} panel--keep{% endif %} block-nav block-site{{ block.hooks() }}"{{ block.attribute()|safe }} aria-label="{{ p.t.frame_site_nav() }}">
   <ul class="block-site__list">
     {%- for link in data.links %}
-    <li><a class="block-site__link{% if link.compose %} block-site__link--compose{% endif %}" href="{{ crate::site::href(link.href) }}"{% if link.compose %} data-compose-entry hx-boost="false"{% endif %}{% if link.directory %} data-directory-link{% endif %}{% if link.current %} aria-current="page"{% endif %} title="{{ link.label }}"><svg class="block-site__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ link.icon|safe }}</svg><span class="block-site__label">{{ link.label }}</span></a></li>
+    <li{% if link.optional %} data-optional{% endif %}><a class="block-site__link{% if link.compose %} block-site__link--compose{% endif %}" href="{{ crate::site::href(link.href) }}"{% if link.compose %} data-compose-entry hx-boost="false"{% endif %}{% if link.directory %} data-directory-link{% endif %}{% if link.current %} aria-current="page"{% endif %} title="{{ link.label }}"><svg class="block-site__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ link.icon|safe }}</svg><span class="block-site__label">{{ link.label }}</span></a></li>
     {%- endfor %}
   </ul>
 </nav>
