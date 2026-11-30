@@ -290,6 +290,7 @@ pub const BEHAVIORS: &[&str] = &[
     "like-count",
     "user-card",
     "account-notifications",
+    "short-dates",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

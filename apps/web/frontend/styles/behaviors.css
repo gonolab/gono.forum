@@ -168,8 +168,9 @@ html[data-header-hidden] .masthead {
 /* docked-composer                                                     */
 /* ------------------------------------------------------------------ */
 
-/* The reply box docked at the bottom of the window (data-composer-dock on <html>, open or closed), behind a bar with
-   the button that opens and closes it. The page leaves room for the bar, and the page jump buttons sit above it. */
+/* The reply box (or the new-thread box) docked at the bottom of the window (data-composer-dock on <html>, open or
+   closed). While it is closed a bar holds the button that opens it; while it is open the bar is hidden and the box
+   sits on the window's bottom edge. The page leaves room for the bar, and the page jump buttons sit above it. */
 html[data-composer-dock] body {
   padding-block-end: 60px;
 }
@@ -190,20 +191,25 @@ html[data-composer-dock] body {
   box-shadow: var(--shadow-medium);
 }
 
-html[data-composer-dock="closed"] #reply-editor {
+html[data-composer-dock="open"] .composer-dock {
   display: none;
 }
 
-html[data-composer-dock="open"] #reply-editor {
+html[data-composer-dock="closed"] [data-composer-box] {
+  display: none;
+}
+
+html[data-composer-dock="open"] [data-composer-box] {
   position: fixed;
   inset-inline: 0;
-  inset-block-end: calc(60px + var(--safe-bottom));
+  inset-block-end: 0;
   z-index: 25;
   box-sizing: border-box;
   inline-size: min(100%, 880px);
-  max-block-size: calc(100dvh - var(--sticky-top) - 72px - var(--safe-bottom));
-  margin-inline: auto;
+  max-block-size: calc(100dvh - var(--sticky-top) - 12px);
+  margin: 0 auto;
   padding: 16px;
+  padding-block-end: calc(16px + var(--safe-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
@@ -212,6 +218,127 @@ html[data-composer-dock="open"] #reply-editor {
   border-start-end-radius: var(--r);
   background: var(--panel);
   box-shadow: var(--shadow-medium);
+}
+
+/* The grip along the box's top edge sizes the text field; the field keeps that height instead of its own handle. */
+.composer-dock__grip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  block-size: 12px;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.composer-dock__grip::before {
+  content: "";
+  inline-size: 36px;
+  block-size: 4px;
+  margin-block-start: 4px;
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+}
+
+.composer-dock__grip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+html[data-composer-dock="open"] [data-composer-box] .composer-shell > textarea {
+  block-size: var(--composer-field, 260px);
+  min-block-size: 120px;
+  resize: none;
+}
+
+/* The head: the title, what the reply answers, and the full-height and close buttons. It stays in view while a long
+   form (a new thread's) scrolls inside the box. */
+.composer-dock__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  margin-block-end: 8px;
+}
+
+html[data-composer-dock="open"] .composer-dock__head {
+  position: sticky;
+  inset-block-start: -16px;
+  z-index: 1;
+  margin-block-start: -16px;
+  padding-block: 16px 8px;
+  background: var(--panel);
+}
+
+.composer-dock__head > .reply-box__title {
+  flex: none;
+  margin: 0;
+}
+
+.composer-dock__target:not([hidden]) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  color: var(--text-muted);
+}
+
+.composer-dock__target > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.composer-dock__target > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.composer-dock__controls {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.composer-dock__controls > button {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.composer-dock__controls > button:is(:hover, :focus-visible) {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.composer-dock__controls > button[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.composer-dock__controls svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+/* The head stands for the box's title; the field's own label is read from the field. */
+[data-composer-box] .editor__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 html[data-composer-dock] .page-jump {

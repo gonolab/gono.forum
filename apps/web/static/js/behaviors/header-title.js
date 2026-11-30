@@ -1,9 +1,9 @@
 // The header-title behavior module (docs/skins.md, "Behavior modules"): on thread pages, once the thread's title has
 // scrolled up under the header, the header shows it, as Discourse's header does: div.header-title after the brand,
 // with a link that goes back up to the title (a.header-title__link) and the thread's board badge (a.board-chip in
-// span.header-title__board, when the page has one). <html data-header-title> is set while it shows, which behaviors.css reads; the element is hidden,
-// and out of the tab order, the rest of the time. Without JavaScript, or where the header is not sticky, nothing
-// changes.
+// span.header-title__board, with the thread's data-board, when the page has one). <html data-header-title> is set
+// while it shows, which behaviors.css reads; the element is hidden, and out of the tab order, the rest of the time.
+// Without JavaScript, or where the header is not sticky, nothing changes.
 (() => {
   if (window.gonofBehaviorHeaderTitle) return;
   window.gonofBehaviorHeaderTitle = true;
@@ -42,6 +42,9 @@
     if (board) {
       const holder = document.createElement('span');
       holder.className = 'header-title__board';
+      // The board's color and glyph variables come with its data-board (docs/skins.md, "Board colors and glyphs").
+      const fid = board.closest('[data-board]')?.dataset.board;
+      if (fid) holder.dataset.board = fid;
       const chip = board.cloneNode(true);
       chip.removeAttribute('id');
       holder.append(chip);

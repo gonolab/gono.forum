@@ -173,6 +173,17 @@ js-progress-value = Floor { $position } of { $last }
 # The docked-composer behavior module: the button on the bar at the bottom of a thread page.
 js-dock-open = Write a reply
 js-dock-close = Hide the reply box
+js-dock-open-thread = Write a new thread
+js-dock-full = Use the whole window
+js-dock-full-exit = Back to the docked size
+js-dock-resize = Resize the text field
+js-dock-cancel = Cancel
+js-dock-discard = Discard what you have written?
+js-dock-target-floor = @{ $name } #{ $number }
+js-short-now = now
+js-short-minutes = { $n } min
+js-short-hours = { $n } h
+js-short-days = { $n } d
 # The side-nav-toggle behavior module's button at the start of the header, which hides and shows the side navigation.
 js-side-nav-hide = Hide the side navigation
 js-side-nav-show = Show the side navigation
