@@ -585,7 +585,11 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       await expect(page.locator('.block-outline__reply')).toBeFocused();
       await page.goto(`${instance.origin}/`);
       const short = page.locator('.rows--topics > .rows__item[data-thread-id]:not(.rows__item--pinned)').filter({ has: page.locator('.row-title') });
-      const ids = await short.evaluateAll((rows) => rows.filter((row) => Number(row.dataset.maxposition) <= 10).map((row) => row.dataset.threadId));
+      // Not thread 105: composer.spec.js replies there while the checks run in parallel, and a reply that lands between
+      // reading the thread and looking at the list rightly makes it unread again.
+      const ids = await short.evaluateAll((rows) => rows
+        .filter((row) => Number(row.dataset.maxposition) <= 10 && row.dataset.threadId !== '105')
+        .map((row) => row.dataset.threadId));
       expect(ids.length).toBeGreaterThan(0);
       const row = page.locator(`.rows--topics > .rows__item[data-thread-id="${ids[0]}"]`);
       await row.locator('.row-title').click();
