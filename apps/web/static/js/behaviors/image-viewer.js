@@ -6,11 +6,12 @@
 // cursor and a keyboard way in: each is marked data-enhanced and its link (or the image itself, given tabindex="0"
 // and role="button") opens the viewer with Enter. Without JavaScript images and their links are as they were.
 (() => {
-  if (window.gonofBehaviorImageViewer) return;
-  window.gonofBehaviorImageViewer = true;
+  // The whole page, also after a swap: an image that was too small or not yet laid out is looked at again.
+  const module = window.gonofModule?.('image-viewer', { start: () => enhance(document) });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('image-viewer');
+  const enabled = module.enabled;
   let viewer = null;
   let opener = null;
 
@@ -96,7 +97,4 @@
     event.preventDefault();
     open(img, target);
   }, true);
-  document.addEventListener('gonof:ready', () => enhance(document));
-  document.addEventListener('gonof:swap', () => enhance(document));
-  if (document.readyState !== 'loading') enhance(document);
 })();

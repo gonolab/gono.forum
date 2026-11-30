@@ -5,12 +5,16 @@
 // One menu is open at a time; a click outside it or Escape closes it, and Escape returns the focus to its toggle.
 // Without JavaScript, or under a skin without the module, the tabs stay a row.
 (() => {
-  if (window.gonofBehaviorListMenus) return;
-  window.gonofBehaviorListMenus = true;
+  const module = window.gonofModule?.('list-menus', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready' || scope === document) fold();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const NAME = 'list-menus';
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes(NAME);
+  const enabled = module.enabled;
   const menus = () => document.querySelectorAll(`details.list-menu[data-enhanced="${NAME}"]`);
 
   function fold() {
@@ -39,8 +43,6 @@
     }
   }
 
-  document.addEventListener('gonof:ready', fold);
-  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) fold(); });
   document.addEventListener('click', event => {
     for (const menu of menus()) if (menu.open && !menu.contains(event.target)) menu.open = false;
   });
@@ -51,5 +53,4 @@
     menu.open = false;
     menu.querySelector(':scope > summary')?.focus();
   });
-  if (document.readyState !== 'loading') fold();
 })();

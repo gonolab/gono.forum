@@ -16,6 +16,10 @@
   {#- The cookie the side-sections module keeps the folded side sections in, which the server reads (docs/skins.md, "Behavior modules"). #}
   <meta name="gonof-side-cookie" content="{{ p.side_cookie }}">
   {%- endif %}
+  {%- if let Some(options) = p.behavior_options() %}
+  {#- The options the skin gives its behavior modules, which gonofModule hands them (docs/skins.md, "Behavior modules"). #}
+  <meta name="gonof-behavior-options" content="{{ options }}">
+  {%- endif %}
   {%- if p.loads("hero-dismiss") %}
   {#- The cookie the hero-dismiss module keeps the closed welcome's key in, which the server reads (docs/skins.md, "Behavior modules"). #}
   <meta name="gonof-hero-cookie" content="{{ p.hero_cookie }}">

@@ -6,10 +6,10 @@
 // follow floors added later (a reply posted in place, the next page of infinite-scroll), asking only about new
 // authors.
 (() => {
-  if (window.gonofBehaviorOnlineStatus) return;
-  window.gonofBehaviorOnlineStatus = true;
+  const module = window.gonofModule?.('online-status', { start: () => ask() });
+  if (!module) return;
   const root = document.documentElement;
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('online-status');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const FLOORS = 'article.thread .floor, #topic-replies .floor';
   const MAX = 50;
@@ -55,10 +55,6 @@
     mark();
   }
 
-  document.addEventListener('gonof:ready', ask);
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) known = new Map();
-    ask();
-  });
-  if (document.readyState !== 'loading') ask();
+  // The answers go with the page they were asked on; one still on its way is dropped.
+  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) known = new Map(); });
 })();

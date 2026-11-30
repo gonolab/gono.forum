@@ -7,10 +7,14 @@
 // folded itself: every page opens with the sections as the reader left them, and nothing moves once it has loaded.
 // Without JavaScript the sections stay open.
 (() => {
-  if (window.gonofBehaviorSideSections) return;
-  window.gonofBehaviorSideSections = true;
+  const module = window.gonofModule?.('side-sections', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready' || scope === document) start();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('side-sections');
+  const enabled = module.enabled;
   const KEY = 'gonof:side';
   const YEAR = 365 * 24 * 60 * 60;
   const ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -72,13 +76,10 @@
     }
   }
 
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
   // Another tab of the site changed the choice.
   addEventListener('storage', event => {
     if (event.key !== KEY || event.newValue === null) return;
     const folded = event.newValue.split('.');
     for (const block of sections()) apply(block, folded.includes(block.dataset.block));
   });
-  if (document.readyState !== 'loading') start();
 })();

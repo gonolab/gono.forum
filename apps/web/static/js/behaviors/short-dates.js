@@ -8,11 +8,19 @@
 // are the day ("Sep 29", with the year before this year), its last end how long ago ("3 days ago"). Without
 // JavaScript the server's words stay.
 (() => {
-  if (window.gonofBehaviorShortDates) return;
-  window.gonofBehaviorShortDates = true;
+  // After the timeline module, whose ends it writes.
+  const module = window.gonofModule?.('short-dates', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready') { start(); return; }
+      write(scope);
+      if (!timer && enabled()) timer = setInterval(() => write(document), MINUTE);
+    },
+    after: ['timeline'],
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('short-dates');
+  const enabled = module.enabled;
   const MINUTE = 60 * 1000;
   const DAY = 24 * 60 * MINUTE;
   let timer = 0;
@@ -80,12 +88,4 @@
     for (const span of document.querySelectorAll('.timeline__date[data-at]')) handle(span);
     if (!timer && enabled()) timer = setInterval(() => write(document), MINUTE);
   }
-
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', event => {
-    const target = event.detail?.target;
-    write(target instanceof Element && target !== document.body ? target : document);
-    if (!timer && enabled()) timer = setInterval(() => write(document), MINUTE);
-  });
-  if (document.readyState !== 'loading') start();
 })();

@@ -5,10 +5,10 @@
 // the header, and keyboard focus moving into the header brings it back. With prefers-reduced-motion it hides and
 // shows without sliding (site.css switches transitions off).
 (() => {
-  if (window.gonofBehaviorAutohideHeader) return;
-  window.gonofBehaviorAutohideHeader = true;
+  const module = window.gonofModule?.('autohide-header');
+  if (!module) return;
   const root = document.documentElement;
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('autohide-header');
+  const enabled = module.enabled;
   // Scrolling less than this either way changes nothing, so a resting finger or a tremor does not flicker it.
   const SLACK = 8;
   let last = scrollY;

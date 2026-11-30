@@ -5,10 +5,10 @@
 // while it shows, which behaviors.css reads; the element is hidden, and out of the tab order, the rest of the time.
 // Without JavaScript, or where the header is not sticky, nothing changes.
 (() => {
-  if (window.gonofBehaviorHeaderTitle) return;
-  window.gonofBehaviorHeaderTitle = true;
+  const module = window.gonofModule?.('header-title', { start: (scope, { reason }) => { if (reason === 'ready') start(); } });
+  if (!module) return;
   const root = document.documentElement;
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('header-title');
+  const enabled = module.enabled;
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let observer = null;
 
@@ -59,7 +59,7 @@
     observer.observe(title);
   }
 
-  document.addEventListener('gonof:ready', start);
+  // A boosted navigation shows the new page's title, or takes the old one away where the new page does not load
+  // the module.
   document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
-  if (document.readyState !== 'loading') start();
 })();

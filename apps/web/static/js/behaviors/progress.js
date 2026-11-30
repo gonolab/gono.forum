@@ -5,10 +5,15 @@
 // block: the page's floors, and the outline record of a progress or timeline block of this thread for its last floor;
 // after a reply posted in place, the replies section's data-last-position. Blocks of another thread are left as lists.
 (() => {
-  if (window.gonofBehaviorProgress) return;
-  window.gonofBehaviorProgress = true;
+  const module = window.gonofModule?.('progress', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready') start();
+      else extend();
+    },
+  });
+  if (!module) return;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (document.documentElement.dataset.behaviors || '').split(' ').includes('progress');
+  const enabled = module.enabled;
   const stickyTop = () => (window.gonofStickyTop ? window.gonofStickyTop() : 0);
   let state = null;
   let frame = 0;
@@ -39,7 +44,7 @@
 
   let started = null;
   function start() {
-    // Once per page: at once when this deferred script runs, and again at gonof:ready, which comes after.
+    // Once per page.
     if (started === document.body) return;
     started = document.body;
     state?.bar.remove();
@@ -106,19 +111,19 @@
     }
   }
 
-  addEventListener('scroll', () => { if (state && !frame) frame = requestAnimationFrame(follow); }, { passive: true });
-  addEventListener('resize', () => { if (state && !frame) frame = requestAnimationFrame(follow); });
-  document.addEventListener('gonof:ready', start);
-  // A boosted navigation brings a new page into the same <body>.
   // A reply posted in place swaps the replies section, the page data block staying as it was: take the thread's highest
   // floor from the section.
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) { started = null; start(); return; }
+  function extend() {
     const last = lastPosition();
     if (!state || last <= state.last) return;
     state.last = last;
     for (const block of state.blocks) block.meter.max = last;
     follow();
-  });
-  if (document.readyState !== 'loading') start();
+  }
+
+  addEventListener('scroll', () => { if (state && !frame) frame = requestAnimationFrame(follow); }, { passive: true });
+  addEventListener('resize', () => { if (state && !frame) frame = requestAnimationFrame(follow); });
+  // A boosted navigation brings a new page into the same <body>; where the new page does not load the module, the
+  // bar goes.
+  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) { started = null; start(); } });
 })();

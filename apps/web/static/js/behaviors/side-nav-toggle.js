@@ -5,11 +5,11 @@
 // hidden. It only starts beside side navigation without the header's boards, so the header has no board navigation
 // whose widths router/nav_fit.rs fitted; without JavaScript the column simply stays.
 (() => {
-  if (window.gonofBehaviorSideNavToggle) return;
-  window.gonofBehaviorSideNavToggle = true;
+  const module = window.gonofModule?.('side-nav-toggle', { start: (scope, { reason }) => { if (reason === 'ready') start(); } });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('side-nav-toggle');
+  const enabled = module.enabled;
   const KEY = 'gonof:side-nav';
   let button = null;
 
@@ -65,7 +65,8 @@
     apply(stored());
   }
 
-  document.addEventListener('gonof:ready', start);
+  // A boosted navigation puts the button in the new page's header, or shows the column again where the new page
+  // does not load the module.
   document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
   // Another tab of the site changed the choice.
   addEventListener('storage', event => { if (event.key === KEY && button) apply(stored()); });

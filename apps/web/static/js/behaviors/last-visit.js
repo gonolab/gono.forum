@@ -7,11 +7,16 @@
 // that arrive later (the next page) are looked at too, until the line is placed. Without JavaScript, or where storage
 // is refused, there is no line.
 (() => {
-  if (window.gonofBehaviorLastVisit) return;
-  window.gonofBehaviorLastVisit = true;
+  const module = window.gonofModule?.('last-visit', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready' || scope === document) start();
+      else if (newest()) place();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('last-visit');
+  const enabled = module.enabled;
   const KEY = 'gonof:visit';
   const SESSION = 60 * 60 * 1000;
   let mark = 0;
@@ -60,11 +65,4 @@
     mark = visit();
     if (newest()) place();
   }
-
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) start();
-    else if (enabled() && newest()) place();
-  });
-  if (document.readyState !== 'loading') start();
 })();

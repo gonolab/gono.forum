@@ -10,8 +10,10 @@
 // and one that closes it (button.composer-dock__collapse). Above the head a grip (div.composer-dock__grip,
 // role="separator") drags or, with the arrow keys, sizes the text field; the height is kept for the next box in this
 // browser. A Cancel button (button.composer-dock__cancel) follows the form's own buttons: it closes the box and, when
-// the box holds words, first asks whether to discard them. Where the skin sets `--composer-preview: beside` on the box
-// (Ledger does from 900px up and lays the preview beside the field), opening the box turns the editor's preview on.
+// the box holds words, first asks whether to discard them. The skin's option `preview` (docs/skins.md, "Behavior
+// modules") says when opening the box turns the editor's preview on: `on` always, `wide` above 900px (Ledger, which
+// lays the preview beside the field there), `off` never; without it, where the skin sets `--composer-preview: beside`
+// on the box.
 //
 // While the box is closed a bar at the bottom of the window (div.composer-dock) holds a button that opens it; while it
 // is open the bar is hidden. Opening focuses the text field; Escape in the box closes it and gives focus back to what
@@ -26,11 +28,11 @@
 // from; the editor script is loaded for it when the page has none. If that page cannot be read (a visitor sent to log
 // in, an error), the link is followed as before.
 (() => {
-  if (window.gonofBehaviorDockedComposer) return;
-  window.gonofBehaviorDockedComposer = true;
+  const module = window.gonofModule?.('docked-composer', { start: (scope, { reason }) => { if (reason === 'ready') start(); } });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('docked-composer');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const HEIGHT_KEY = 'gonof:composer-field';
   const SVG = 'http://www.w3.org/2000/svg';
@@ -53,6 +55,14 @@
       svg.append(path);
     }
     return svg;
+  }
+  // Whether opening the box turns the preview on: the skin's option, else its `--composer-preview` on the box.
+  function previewOnOpen() {
+    const option = module.options().preview;
+    if (option === 'on') return true;
+    if (option === 'wide') return matchMedia('(min-width: 901px)').matches;
+    if (option === 'off') return false;
+    return getComputedStyle(dock.box).getPropertyValue('--composer-preview').trim() === 'beside';
   }
   function draft() {
     const form = dock?.box.querySelector('form[data-composer]');
@@ -113,7 +123,7 @@
       if (storedHeight()) setHeight(storedHeight(), false);
       else dock.grip.setAttribute('aria-valuenow', String(field()?.offsetHeight || 0));
       // The preview beside the field, where the skin lays it there: on at the first opening, then as the reader leaves it.
-      if (!dock.previewed && getComputedStyle(dock.box).getPropertyValue('--composer-preview').trim() === 'beside') {
+      if (!dock.previewed && previewOnOpen()) {
         const control = dock.box.querySelector('[data-editor-action="preview"]');
         if (control) {
           dock.previewed = true;
@@ -357,7 +367,6 @@
   });
   // The server says a reply was published after swapping in the new floors (posting.rs, HX-Trigger-After-Swap).
   document.addEventListener('composer:published', () => setOpen(false, false));
-  document.addEventListener('gonof:ready', start);
+  // A boosted navigation docks the new page's box, or undocks where the new page does not load the module.
   document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) { started = null; start(); } });
-  if (document.readyState !== 'loading') start();
 })();

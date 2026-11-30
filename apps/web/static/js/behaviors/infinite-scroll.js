@@ -6,10 +6,10 @@
 // usual htmx:afterSettle, so unread marks and the other scripts reach them. A list's last page brings its end
 // (p.list-end) along.
 (() => {
-  if (window.gonofBehaviorInfiniteScroll) return;
-  window.gonofBehaviorInfiniteScroll = true;
+  const module = window.gonofModule?.('infinite-scroll', { start: (scope, { reason }) => { if (reason === 'ready') start(); } });
+  if (!module) return;
   const root = document.documentElement;
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('infinite-scroll');
+  const enabled = module.enabled;
   // What a page adds: its rows, and the page links after them.
   const KINDS = [
     { list: '[data-scroll-list]', rows: '[data-scroll-list] > li[data-thread-id]', pager: '.listing__main > .pager', end: '.listing__main > .list-end' },
@@ -88,7 +88,7 @@
     }
   }
 
-  document.addEventListener('gonof:ready', start);
+  // A boosted navigation watches the new page's links, or stops watching where the new page does not load the
+  // module.
   document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
-  if (document.readyState !== 'loading') start();
 })();

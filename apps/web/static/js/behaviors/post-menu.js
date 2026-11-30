@@ -8,11 +8,13 @@
 // name in view too (span.post-menu__label, aria-hidden). Floors that arrive later (a posted reply, the next page,
 // opened replies) and controls an answer replaces get the same treatment. Without JavaScript the actions stay a row.
 (() => {
-  if (window.gonofBehaviorPostMenu) return;
-  window.gonofBehaviorPostMenu = true;
+  // An answer may replace a control in a menu (the bookmark, the downvote) or bring floors: the whole page again,
+  // after the post-tools-menu module has folded the menus the controls move into.
+  const module = window.gonofModule?.('post-menu', { start: () => process(document), after: ['post-tools-menu'] });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('post-menu');
+  const enabled = module.enabled;
   const SVG = 'http://www.w3.org/2000/svg';
   const MOVED = '.favorite-control, .downvote-control, .tip-picker, [id^="tip-"][data-tipped], .floor__action--quote';
 
@@ -90,9 +92,4 @@
       }
     }
   }
-
-  document.addEventListener('gonof:ready', () => process(document));
-  // An answer may replace a control in a menu (the bookmark, the downvote) or bring floors: the whole page again.
-  document.addEventListener('gonof:swap', () => process(document));
-  if (document.readyState !== 'loading') process(document);
 })();

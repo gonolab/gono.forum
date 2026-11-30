@@ -8,11 +8,11 @@
 // body in the markup, so the keyboard reaches it right after the text. Without JavaScript, Quote on the floor quotes
 // the whole post.
 (() => {
-  if (window.gonofBehaviorQuoteSelection) return;
-  window.gonofBehaviorQuoteSelection = true;
+  const module = window.gonofModule?.('quote-selection');
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('quote-selection');
+  const enabled = module.enabled;
   const field = () => document.querySelector('#reply-editor textarea');
   // A selection longer than this is cut, so the quote stays a quote.
   const MAX = 2000;

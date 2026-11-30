@@ -8,11 +8,18 @@
 // the panel and Escape returns the focus to the bell. On the notifications page itself the bell is a plain link
 // there. Without JavaScript the header keeps its notifications link.
 (() => {
-  if (window.gonofBehaviorNotificationMenu) return;
-  window.gonofBehaviorNotificationMenu = true;
+  const module = window.gonofModule?.('notification-menu', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready') { start(); return; }
+      // A notification read in the panel updated the header's link out of band.
+      const button = document.querySelector('.notification-menu__toggle');
+      if (button) sync(button);
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('notification-menu');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const page = () => `${base()}/my/notifications`;
 
@@ -108,13 +115,9 @@
     });
   }
 
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) { start(); return; }
-    // A notification read in the panel updated the header's link out of band.
-    const button = document.querySelector('.notification-menu__toggle');
-    if (button) sync(button);
-  });
+  // A boosted navigation puts the bell in the new page's header, or leaves it out where the new page does not load
+  // the module.
+  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
   document.addEventListener('click', event => {
     const button = document.querySelector('.notification-menu__toggle');
     if (!button || button.contains(event.target)) return;
@@ -127,5 +130,4 @@
     const panel = document.getElementById('notification-menu');
     if (button && panel && !panel.hidden) close(button, true);
   });
-  if (document.readyState !== 'loading') start();
 })();

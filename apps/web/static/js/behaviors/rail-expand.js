@@ -6,11 +6,11 @@
 // change through localStorage (`gonof:rail`). From 1099px down the side navigation folds into the drawer and the
 // button goes with it. Without JavaScript the rail stays as the server wrote it.
 (() => {
-  if (window.gonofBehaviorRailExpand) return;
-  window.gonofBehaviorRailExpand = true;
+  const module = window.gonofModule?.('rail-expand', { start: (scope, { reason }) => { if (reason === 'ready') start(); } });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('rail-expand');
+  const enabled = module.enabled;
   const KEY = 'gonof:rail';
   const YEAR = 365 * 24 * 60 * 60;
   let button = null;
@@ -64,7 +64,8 @@
     apply(root.hasAttribute('data-rail-expanded'));
   }
 
-  document.addEventListener('gonof:ready', start);
+  // A boosted navigation puts the button in the new page's rail, or forgets it where the new page does not load the
+  // module.
   document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
   // Another tab of the site changed the choice.
   addEventListener('storage', event => {

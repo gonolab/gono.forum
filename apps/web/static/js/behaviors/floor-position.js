@@ -8,11 +8,16 @@
 // reading line under the header, or the last floor at the end of the page; the count is the thread's highest floor
 // (#topic-replies data-last-position). Without JavaScript nothing is added.
 (() => {
-  if (window.gonofBehaviorFloorPosition) return;
-  window.gonofBehaviorFloorPosition = true;
+  const module = window.gonofModule?.('floor-position', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready') start();
+      else schedule();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('floor-position');
+  const enabled = module.enabled;
   let button = null;
   let sheet = null;
   let mark = null;
@@ -102,10 +107,6 @@
     setOpen(false);
     button.focus();
   });
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) start();
-    else schedule();
-  });
-  if (document.readyState !== 'loading') start();
+  // A boosted navigation starts again, or takes the button away where the new page does not load the module.
+  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
 })();

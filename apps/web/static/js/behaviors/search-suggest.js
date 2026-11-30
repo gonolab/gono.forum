@@ -7,11 +7,11 @@
 // wait for a pause in typing, and an answer to words no longer in the field is dropped. Without JavaScript the field
 // is the plain search box.
 (() => {
-  if (window.gonofBehaviorSearchSuggest) return;
-  window.gonofBehaviorSearchSuggest = true;
+  const module = window.gonofModule?.('search-suggest', { start: () => start() });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('search-suggest');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const WAIT = 250;
   let counter = 0;
@@ -132,8 +132,4 @@
     if (!enabled()) return;
     for (const input of document.querySelectorAll('input.masthead__query:not([data-enhanced])')) attach(input);
   }
-
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', start);
-  if (document.readyState !== 'loading') start();
 })();

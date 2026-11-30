@@ -7,11 +7,16 @@
 // unlike the post's button is drawn again, and an open line asks again. Posts without likes have no button. Visitors
 // keep the counts in the like controls, as without the module.
 (() => {
-  if (window.gonofBehaviorLikeCount) return;
-  window.gonofBehaviorLikeCount = true;
+  const module = window.gonofModule?.('like-count', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready') known = new Map();
+      start();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('like-count');
+  const enabled = module.enabled;
   const member = () => (document.querySelector('meta[name="gonof-reader"]')?.content || '0') !== '0';
   const base = () => root.dataset.base || '';
   const FLOORS = 'article.thread .floor, #topic-replies .floor';
@@ -143,11 +148,8 @@
     }
   }
 
-  document.addEventListener('gonof:ready', () => { known = new Map(); start(); });
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) known = new Map();
-    start();
-  });
+  // The answers go with the page they were asked on.
+  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) known = new Map(); });
   // A like or an unlike swapped the post's like control: its count changed, so draw its button again.
   document.addEventListener('htmx:afterSwap', event => {
     if (!enabled() || !member()) return;
@@ -158,5 +160,4 @@
     const floor = document.getElementById(`reaction-${id}`)?.closest('.floor');
     if (floor) draw(floor);
   });
-  if (document.readyState !== 'loading') start();
 })();

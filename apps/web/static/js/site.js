@@ -803,12 +803,93 @@ document.addEventListener('input', event => {
   field.setCustomValidity(size > max ? window.gonofText('js-text-too-long', { size: String(size), max: String(max) }) : '');
 });
 
+// Behavior modules (docs/skins.md, "Behavior modules"). Each module script registers itself once with
+// gonofModule(name, { start, after }) and gets back { enabled, options }. start(scope, { reason, options }) runs
+// while the page loads the module (<html data-behaviors>): with the document once the page is ready (or at once for
+// a module loaded later), and after every gonof:swap (every HTMX swap, and those page scripts dispatch) with each
+// element the swap brought into the page, swaps settled together handled at once and parts inside another left out. Modules run in the order they registered, except that
+// each comes after the modules its `after` lists. An error in one is logged and does not stop the others. options are
+// the skin's [behaviors.options.<name>] from <meta name="gonof-behavior-options">.
+const modules = [];
+let modulesReady = false;
+let swappedScopes = null;
+const moduleEnabled = name => (document.documentElement.dataset.behaviors || '').split(' ').includes(name);
+function moduleOptions(name) {
+  try { return JSON.parse(document.querySelector('meta[name="gonof-behavior-options"]')?.content || '{}')[name] || {}; } catch { return {}; }
+}
+function modulesInOrder() {
+  const placed = new Set();
+  const order = [];
+  const visit = (module, path) => {
+    if (placed.has(module.name) || path.has(module.name)) return;
+    path.add(module.name);
+    for (const name of module.after) {
+      const before = modules.find(other => other.name === name);
+      if (before) visit(before, path);
+    }
+    placed.add(module.name);
+    order.push(module);
+  };
+  for (const module of modules) visit(module, new Set());
+  return order;
+}
+function startModule(module, scope, reason) {
+  if (!moduleEnabled(module.name)) return;
+  try { module.start(scope, { reason, options: moduleOptions(module.name) }); } catch (error) { console.error(error); }
+}
+window.gonofModule = (name, { start = () => {}, after = [] } = {}) => {
+  if (modules.some(module => module.name === name)) return null;
+  const module = { name, start, after };
+  modules.push(module);
+  // A module that arrives after the page is ready (a boosted navigation brought it) starts once its script has run to
+  // the end, so its own declarations exist.
+  if (modulesReady) queueMicrotask(() => startModule(module, document, 'ready'));
+  return { enabled: () => moduleEnabled(name), options: () => moduleOptions(name) };
+};
+// The element a swap brought into the page: htmx fires afterSettle on each one, the new elements of an outerHTML swap
+// and each part swapped out of band included, while detail.target names the element swapped (for an outerHTML swap
+// the one replaced, no longer in the page). The document for a boosted navigation, which swaps the body; null when
+// what was swapped is no longer in the page.
+function swapScope(event) {
+  const isPage = element => element === document.body || element === document.documentElement;
+  for (const element of [event.target, event.detail?.target]) {
+    if (element instanceof Element && element.isConnected) return isPage(element) ? document : element;
+  }
+  return null;
+}
+function startSwapped() {
+  const scopes = [...swappedScopes];
+  swappedScopes = null;
+  const outer = scopes.includes(document) ? [document] : scopes.filter(scope => scope.isConnected && !scopes.some(other => other !== scope && other.contains(scope)));
+  for (const module of modulesInOrder()) for (const scope of outer) startModule(module, scope, 'swap');
+}
+
 // Fixed events for page scripts and skins (docs/skins.md, "Script events"), both dispatched on document and
 // registered last, so they come after this file's own handlers: gonof:ready once the page has loaded, gonof:swap
 // after every HTMX swap has settled, with the swapped element as detail.target (document.body after a boosted
-// navigation).
-document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new CustomEvent('gonof:ready')));
+// navigation) and the element it brought into the page as detail.scope (the document after a boosted navigation).
+// The behavior modules start just before gonof:ready, and once every part of a swap has settled (a microtask after its
+// gonof:swap events, below).
+document.addEventListener('DOMContentLoaded', () => {
+  modulesReady = true;
+  for (const module of modulesInOrder()) startModule(module, document, 'ready');
+  document.dispatchEvent(new CustomEvent('gonof:ready'));
+});
 document.addEventListener('htmx:afterSettle', event => {
-  document.dispatchEvent(new CustomEvent('gonof:swap', { detail: { target: event.detail?.target ?? null } }));
+  document.dispatchEvent(new CustomEvent('gonof:swap', { detail: { target: event.detail?.target ?? null, scope: swapScope(event) } }));
+});
+// The modules start again after every gonof:swap: those above, and those a page script dispatches after adding markup
+// itself, with what it added as detail.target (or detail.scope); one without either means the whole document.
+document.addEventListener('gonof:swap', event => {
+  const detail = event.detail || {};
+  let scope = document;
+  if ('scope' in detail) scope = detail.scope;
+  else if (detail.target instanceof Element) scope = detail.target.isConnected ? (detail.target === document.body ? document : detail.target) : null;
+  if (!scope) return;
+  if (!swappedScopes) {
+    swappedScopes = new Set();
+    queueMicrotask(startSwapped);
+  }
+  swappedScopes.add(scope);
 });
 })();

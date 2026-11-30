@@ -1433,6 +1433,12 @@ impl PageMeta<'_> {
         self.behaviors().join(" ")
     }
 
+    /// `<meta name="gonof-behavior-options">`: the options the skin gives the loaded modules (docs/skins.md,
+    /// "Behavior modules"), as JSON; `None` without any.
+    fn behavior_options(&self) -> Option<String> {
+        self.skin.manifest.behaviors.options_json(self.behaviors())
+    }
+
     /// `<html data-nav>`: `side` where the page shows the side navigation, else `top`.
     fn nav_attribute(&self) -> &'static str {
         if self.side { "side" } else { "top" }

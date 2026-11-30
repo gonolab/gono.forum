@@ -298,11 +298,38 @@ pub const BEHAVIORS: &[&str] = &[
     "last-visit",
 ];
 
+/// The options behavior modules take in `[behaviors.options.<module>]` (docs/skins.md, "Behavior modules"): the
+/// module, the option and the values it allows, the default first. A page writes the options of its modules into
+/// `<meta name="gonof-behavior-options">`, where the module reads them.
+pub const BEHAVIOR_OPTIONS: &[(&str, &str, &[&str])] = &[
+    // When the docked reply box opens the editor's live preview by itself: never, on screens wider than 900px (for a
+    // skin that lays the preview beside the field there), or always.
+    ("docked-composer", "preview", &["off", "wide", "on"]),
+];
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Behaviors {
     #[serde(default)]
     pub enabled: Vec<String>,
+    /// Options of enabled modules by module name, each a table of option and value ([`BEHAVIOR_OPTIONS`]). Left out
+    /// of the stored form while empty, so manifests written before it keep their bytes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+impl Behaviors {
+    /// The options of the modules in `enabled` as the page's `<meta name="gonof-behavior-options">` writes them,
+    /// `{"<module>": {"<option>": "<value>"}}`; `None` without any.
+    pub fn options_json(&self, enabled: &[String]) -> Option<String> {
+        let options: BTreeMap<&String, &BTreeMap<String, String>> = self
+            .options
+            .iter()
+            .filter(|(module, values)| enabled.contains(module) && !values.is_empty())
+            .collect();
+        (!options.is_empty())
+            .then(|| serde_json::to_string(&options).expect("options always serialize"))
+    }
 }
 
 /// `^[a-z][a-z0-9-]{1,31}$`: it is a directory name, a URL segment and the value of `data-skin`.
@@ -551,6 +578,37 @@ impl Manifest {
                 field: "behaviors.enabled".into(),
             });
         }
+        // Options only for modules the skin turns on, only those the module takes, and only their values.
+        for (module, values) in &self.behaviors.options {
+            if !enabled.contains(module) {
+                error(Problem::ManifestValue {
+                    field: format!(
+                        "behaviors.options.{}",
+                        module.chars().take(40).collect::<String>()
+                    ),
+                });
+                continue;
+            }
+            for (option, value) in values {
+                match BEHAVIOR_OPTIONS
+                    .iter()
+                    .find(|(name, known, _)| name == module && known == option)
+                {
+                    None => error(Problem::ManifestUnsupported {
+                        field: format!(
+                            "behaviors.options.{module}.{}",
+                            option.chars().take(40).collect::<String>()
+                        ),
+                    }),
+                    Some((_, _, allowed)) if !allowed.contains(&value.as_str()) => {
+                        error(Problem::ManifestValue {
+                            field: format!("behaviors.options.{module}.{option}"),
+                        });
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
         if let Some(layout) = self.places_value()
             && let Err(problem) = crate::layout::Places::parse(layout)
         {
@@ -640,6 +698,31 @@ avatar_shape = "circle"
             r#"{"contract":1,"id":"ledger","version":"1.2.0","name":{"en":"Ledger","fr":"Registre"},"description":{"en":"Flat surfaces separated by rules"},"author":"Someone","license":"MIT","min_forum":"0.1.0","palettes":{"default":"main","variants":["contrast"]},"frame":{"nav":"top","header_boards":true,"avatar_shape":"circle"},"behaviors":{"enabled":[]}}"#
         );
         assert_eq!(serde_json::from_str::<Manifest>(&json).unwrap(), manifest);
+    }
+
+    #[test]
+    fn module_options_are_stored_and_written_for_the_page() {
+        let text = "contract = 1\nid = \"ruled\"\nversion = \"1.0.0\"\nname = { en = \"Ruled\" }\n[palettes]\ndefault = \"main\"\n[behaviors]\nenabled = [\"timeline\", \"docked-composer\"]\n[behaviors.options.docked-composer]\npreview = \"wide\"\n";
+        let manifest = Manifest::from_toml(text).unwrap();
+        assert_eq!(
+            manifest.check(Trust::Builtin).len(),
+            1,
+            "only the missing built-in messages"
+        );
+        let json = manifest.to_json();
+        assert!(
+            json.ends_with(r#""behaviors":{"enabled":["timeline","docked-composer"],"options":{"docked-composer":{"preview":"wide"}}}}"#),
+            "{json}"
+        );
+        assert_eq!(serde_json::from_str::<Manifest>(&json).unwrap(), manifest);
+        let enabled = manifest.behaviors.enabled.clone();
+        assert_eq!(
+            manifest.behaviors.options_json(&enabled).as_deref(),
+            Some(r#"{"docked-composer":{"preview":"wide"}}"#)
+        );
+        // A page that loads no modules writes none.
+        assert_eq!(manifest.behaviors.options_json(&[]), None);
+        assert_eq!(Behaviors::default().options_json(&enabled), None);
     }
 
     /// The problems of a manifest checked as an external skin (the built-in rules are tested on their own below).
@@ -857,6 +940,39 @@ avatar_shape = "circle"
             ))[..],
             [Problem::ManifestValue { .. }]
         ));
+        // Module options: only for an enabled module, only the options it takes, only their values.
+        let composer = format!("{base}[behaviors]\nenabled = [\"docked-composer\"]\n");
+        assert_eq!(
+            problems(&format!(
+                "{composer}[behaviors.options.docked-composer]\npreview = \"wide\"\n"
+            )),
+            []
+        );
+        assert!(matches!(
+            &problems(&format!(
+                "{base}[behaviors.options.docked-composer]\npreview = \"wide\"\n"
+            ))[..],
+            [Problem::ManifestValue { field }] if field == "behaviors.options.docked-composer"
+        ));
+        assert!(matches!(
+            &problems(&format!(
+                "{composer}[behaviors.options.docked-composer]\nsize = \"large\"\n"
+            ))[..],
+            [Problem::ManifestUnsupported { field }] if field == "behaviors.options.docked-composer.size"
+        ));
+        assert!(matches!(
+            &problems(&format!(
+                "{composer}[behaviors.options.docked-composer]\npreview = \"sometimes\"\n"
+            ))[..],
+            [Problem::ManifestValue { field }] if field == "behaviors.options.docked-composer.preview"
+        ));
+        assert!(
+            Manifest::from_toml(&format!(
+                "{composer}[behaviors.options.docked-composer]\npreview = 1\n"
+            ))
+            .is_err(),
+            "option values are words"
+        );
         assert!(matches!(
             &problems(&format!("{base}[layout]\nhome = 1\n"))[..],
             [Problem::ManifestLayout { path, problem }] if path == "places.home" && problem == "unknown"

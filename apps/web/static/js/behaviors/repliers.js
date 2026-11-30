@@ -6,11 +6,11 @@
 // its own .actions-bar. When floors are added (a reply posted in place, the next page of infinite-scroll, replies
 // opened in place) the page's posts are asked about again, since a new reply may answer one already shown.
 (() => {
-  if (window.gonofBehaviorRepliers) return;
-  window.gonofBehaviorRepliers = true;
+  const module = window.gonofModule?.('repliers', { start: () => ask() });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('repliers');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const FLOORS = 'article.thread .floor, #topic-replies .floor, .floor__inline-replies .floor';
   const MAX = 50;
@@ -105,8 +105,4 @@
       if (again) { again = false; ask(); }
     }
   }
-
-  document.addEventListener('gonof:ready', ask);
-  document.addEventListener('gonof:swap', ask);
-  if (document.readyState !== 'loading') ask();
 })();

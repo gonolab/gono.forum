@@ -7,11 +7,11 @@
 // and Escape gives the focus back to the name. A press with a modifier key or another button, or a member whose space
 // the visitor may not see, goes to the space as before. Without JavaScript the names are links to the spaces.
 (() => {
-  if (window.gonofBehaviorUserCard) return;
-  window.gonofBehaviorUserCard = true;
+  const module = window.gonofModule?.('user-card');
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('user-card');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const NAMES = '.floor__byline a.row-author, .thread-summary__people a, .floor__likers a';
   let card = null;

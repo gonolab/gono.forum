@@ -6,11 +6,15 @@
 // hand. The address is the page's canonical one, without the reader's query or position. Without JavaScript there is
 // no button.
 (() => {
-  if (window.gonofBehaviorShare) return;
-  window.gonofBehaviorShare = true;
+  const module = window.gonofModule?.('share', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready' || scope === document) start();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('share');
+  const enabled = module.enabled;
 
   function address() {
     const canonical = document.querySelector('link[rel="canonical"]')?.href;
@@ -79,8 +83,4 @@
     box.append(button, status);
     host.append(box);
   }
-
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
-  if (document.readyState !== 'loading') start();
 })();

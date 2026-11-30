@@ -4,11 +4,11 @@
 // with other words has another key and shows again. The band goes with the welcome when nothing else is in it, and
 // the focus moves to the main region. Without JavaScript the welcome stays.
 (() => {
-  if (window.gonofBehaviorHeroDismiss) return;
-  window.gonofBehaviorHeroDismiss = true;
+  const module = window.gonofModule?.('hero-dismiss', { start: () => start() });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('hero-dismiss');
+  const enabled = module.enabled;
   const YEAR = 365 * 24 * 60 * 60;
 
   function keep(key) {
@@ -52,8 +52,4 @@
       intro.append(button);
     }
   }
-
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', start);
-  if (document.readyState !== 'loading') start();
 })();

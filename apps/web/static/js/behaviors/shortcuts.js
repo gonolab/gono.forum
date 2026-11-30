@@ -7,11 +7,15 @@
 // with the side column's foot (frame.side_foot) a keyboard button there (button.side-foot__shortcuts) opens the dialog
 // too, as Discourse's sidebar has one.
 (() => {
-  if (window.gonofBehaviorShortcuts) return;
-  window.gonofBehaviorShortcuts = true;
+  const module = window.gonofModule?.('shortcuts', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready' || scope === document) start();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('shortcuts');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const KEYS = [
     ['j', 'js-shortcuts-next'],
@@ -174,12 +178,10 @@
     button.addEventListener('click', help);
     tools.append(button);
   }
-  document.addEventListener('gonof:ready', start);
+  // The help dialog and a pending g go with the page.
   document.addEventListener('gonof:swap', event => {
     if (event.detail?.target !== document.body) return;
     dialog = null;
     pending = '';
-    start();
   });
-  if (document.readyState !== 'loading') start();
 })();

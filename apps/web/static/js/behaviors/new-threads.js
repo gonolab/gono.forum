@@ -6,11 +6,11 @@
 // live region (div.new-threads, role="status"), so screen readers hear the count. Pinned rows are not counted. A fetch
 // that fails leaves the notice as it was. Without JavaScript the list stays as it was loaded.
 (() => {
-  if (window.gonofBehaviorNewThreads) return;
-  window.gonofBehaviorNewThreads = true;
+  const module = window.gonofModule?.('new-threads', { start: (scope, { reason }) => { if (reason === 'ready') start(); } });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('new-threads');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const INTERVAL = 60 * 1000;
   const ROWS = '.rows--topics > .rows__item[data-thread-id]:not(.rows__item--pinned)';
@@ -87,11 +87,10 @@
     timer = setInterval(check, INTERVAL);
   }
 
-  document.addEventListener('gonof:ready', start);
+  // A boosted navigation starts again, or stops the checks where the new page does not load the module.
   document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) start(); });
   // Back in view after a while: check at once.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && timer && Date.now() - checked >= INTERVAL) check();
   });
-  if (document.readyState !== 'loading') start();
 })();

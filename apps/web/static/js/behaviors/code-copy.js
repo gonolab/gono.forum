@@ -5,11 +5,11 @@
 // where copying is refused, the status line says so. Code blocks that arrive later get one too. Without JavaScript
 // the blocks are as they were.
 (() => {
-  if (window.gonofBehaviorCodeCopy) return;
-  window.gonofBehaviorCodeCopy = true;
+  const module = window.gonofModule?.('code-copy', { start: scope => enhance(scope) });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('code-copy');
+  const enabled = module.enabled;
   const SVG = 'http://www.w3.org/2000/svg';
 
   function icon() {
@@ -62,8 +62,4 @@
       pre.append(button);
     }
   }
-
-  document.addEventListener('gonof:ready', () => enhance(document));
-  document.addEventListener('gonof:swap', () => enhance(document));
-  if (document.readyState !== 'loading') enhance(document);
 })();

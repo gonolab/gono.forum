@@ -315,7 +315,8 @@ The templates also write hooks for stylesheets and scripts that are not part of 
   `side.nav` place on every front page, the page head as a banner, the board directory home page (which layout
   documents may choose too) and built-in behavior modules; `<html>` carries the choices as `data-*` attributes.
 - **Script events.** `site.js` dispatches `gonof:ready` on `document` when the page has loaded and `gonof:swap` after
-  every HTMX swap has settled.
+  every HTMX swap has settled; behavior modules register with its `gonofModule`, which starts them in order on both
+  ([skins.md](skins.md), "Behavior modules").
 - **Unread.** `site.js` keeps what the reader read in the browser's `localStorage`, per account and never on the
   server, and marks unread topic rows and directory boards `is-unread` from the rows' `data-maxposition` and last
   activity ([skins.md](skins.md), "Unread").

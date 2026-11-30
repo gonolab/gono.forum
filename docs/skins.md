@@ -55,10 +55,14 @@ side_foot = false                    # true: the side column ends with a "More" 
 colophon_column = false              # true: the footer ends the main column beside the side column (see "Built on Gono Forum"); only with nav = "side"
 
 [behaviors]
-enabled = ["timeline", "progress"]   # built-in modules ("Behavior modules")
+enabled = ["timeline", "progress", "docked-composer"]   # built-in modules ("Behavior modules")
+
+[behaviors.options.docked-composer]  # options of enabled modules ("Behavior modules")
+preview = "wide"
 ```
 
-Unknown keys are errors, and so are behavior modules this core does not have or names listed twice. `[layout]` is
+Unknown keys are errors, and so are behavior modules this core does not have, names listed twice, and options for a
+module the skin does not turn on, options the module does not take or values it does not allow. `[layout]` is
 the skin's default layout: places with their blocks, written like a layout document's `places` ("Places and blocks")
 and checked as strictly as a saved document, for example:
 
@@ -936,13 +940,31 @@ page is complete and works as before.
 - **Loading.** A page loads the skin's modules as deferred scripts after `site.js`, with `data-behavior="<name>"`, and
   lists them in `<html data-behaviors>`. The admin area, sign-in, sign-up, two-step verification, password and email
   pages, account security, and the other pages a personal style stays off load none (`custom_style::applies`).
-- **Data.** Modules read the page data block ("Page data") and, where they need more, `/data/v1`; they start at
-  `gonof:ready` and again after a boosted navigation (`gonof:swap` with the body as its target), and read the header
+- **Starting.** Each module registers once with `window.gonofModule(name, { start, after })` from `site.js` and gets
+  `{ enabled(), options() }` back (`null` when its script runs a second time, which it then ends at).
+  `start(scope, { reason, options })` runs only while the page loads the module: with the document once the page is
+  ready (`reason` `ready`, at once for a module a boosted navigation brought later), and a microtask after every
+  `gonof:swap` ("Script events") with each element the swap brought into the page (`reason` `swap`; the document after
+  a boosted navigation; parts inside another part of the same swap left out). Modules start in the order of the
+  skin's `[behaviors] enabled`, except that each comes after the modules its `after` names (`post-menu` after
+  `post-tools-menu`, `short-dates` after `timeline`), and an error in one is logged without stopping the others. What
+  a module must undo on a page that does not load it (a boosted navigation to another skin) it does in a `gonof:swap`
+  listener of its own.
+- **Options.** A skin gives a module options in `[behaviors.options.<name>]`, only for modules it turns on and only
+  those the module takes (`skins::manifest::BEHAVIOR_OPTIONS`), each a word from a fixed list; unknown options and
+  values are errors. A page that loads the module writes them into `<meta name="gonof-behavior-options">` as JSON
+  (`{"docked-composer":{"preview":"wide"}}`), and `start` gets the module's own as `options`. Today
+  `docked-composer` takes `preview` (below). A choice that should follow the width of the window can still be a custom
+  property the skin sets in a media query, which the module reads with `getComputedStyle`.
+- **Data.** Modules read the page data block ("Page data") and, where they need more, `/data/v1`, and read the header
   height from `--sticky-top` (`window.gonofStickyTop()`).
 - **Access.** Every control a module adds is reachable by keyboard and named for screen readers, and scrolling and
   movement follow `prefers-reduced-motion` (`site.css` switches transitions and animations off).
 - **Markup.** What a module adds is listed below; `behaviors.css` styles it, and none of it is in the server's HTML.
-  A block a module has enhanced carries `data-enhanced="<name>"`.
+  A block a module has enhanced carries `data-enhanced="<name>"`. `behaviors.css` is in the `core` layer, so a
+  skin's rule on the same element wins ("Cascade layers"): a module hides what it must hide with the `hidden`
+  attribute, which the `guards` layer keeps hidden, and restyles a block a skin may style by moving it into an
+  element of its own (as `floor-position` does).
 
 #### `timeline`
 
@@ -989,8 +1011,9 @@ editor and its forms work as before.
 A Cancel button (`button.composer-dock__cancel`) follows the form's buttons: it closes the box and, while the box holds
 words, first asks whether to discard them.
 
-Where the skin sets `--composer-preview: beside` on the box, opening it the first time turns the editor's live preview
-on, for a skin that lays the preview beside the field (Ledger does above 900px).
+Opening the box the first time turns the editor's live preview on, for a skin that lays the preview beside the field,
+as its option `preview` says (`[behaviors.options.docked-composer]`): `on` always, `wide` on screens wider than 900px
+(Ledger), `off` never. Without the option it does so where the skin sets `--composer-preview: beside` on the box.
 
 Opening focuses the text field; Escape in the box closes it, except an Escape the editor used to close its emoji or
 mention menu or to leave full screen, which it marks handled (`preventDefault()`). Links to `#reply-editor` on the page
@@ -1964,12 +1987,17 @@ with its head; a fragment swapped into the page, such as a reply posted with HTM
 | Event | When | `detail` |
 | --- | --- | --- |
 | `gonof:ready` | Once, at `DOMContentLoaded`. | None. |
-| `gonof:swap` | After every HTMX swap has settled (`htmx:afterSettle`), boosted navigations included. | `{ target }`: the swapped element, `document.body` after a boosted navigation. |
+| `gonof:swap` | After every HTMX swap has settled (`htmx:afterSettle`), boosted navigations included; once for each element the swap brought into the page (the new elements of an `outerHTML` swap, each part swapped out of band). | `{ target, scope }`: `target` the swapped element as htmx names it, `document.body` after a boosted navigation, and for an `outerHTML` swap the element replaced, no longer in the page; `scope` the element the swap brought into the page, the `document` after a boosted navigation, `null` when it is no longer in the page. |
 
 ```js
-document.addEventListener('gonof:ready', start);
-document.addEventListener('gonof:swap', event => { if (event.detail.target === document.body) start(); });
+document.addEventListener('gonof:ready', () => enhance(document));
+document.addEventListener('gonof:swap', event => { if (event.detail.scope) enhance(event.detail.scope); });
 ```
+
+Behavior modules do not listen to these themselves: they register with `window.gonofModule` ("Behavior modules"),
+which starts them just before `gonof:ready` and a microtask after the `gonof:swap` events of a swap. A page script that
+adds markup without HTMX may dispatch `gonof:swap` itself, with what it added as `detail.target` (or `detail.scope`),
+and the modules enhance it; without either they look at the whole document.
 
 ## Unread
 

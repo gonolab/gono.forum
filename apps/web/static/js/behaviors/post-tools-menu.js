@@ -5,11 +5,11 @@
 // closes it, and Escape returns the focus to its toggle. Replies posted in place get the same treatment when they
 // arrive. Without JavaScript the disclosures stay open and the tools are the row of links.
 (() => {
-  if (window.gonofBehaviorPostToolsMenu) return;
-  window.gonofBehaviorPostToolsMenu = true;
+  const module = window.gonofModule?.('post-tools-menu', { start: scope => fold(scope) });
+  if (!module) return;
   const root = document.documentElement;
   const NAME = 'post-tools-menu';
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes(NAME);
+  const enabled = module.enabled;
   const folded = () => document.querySelectorAll(`details.mod-tools__more[data-enhanced="${NAME}"]`);
 
   function fold(scope) {
@@ -24,8 +24,6 @@
     }
   }
 
-  document.addEventListener('gonof:ready', () => fold(document));
-  document.addEventListener('gonof:swap', event => fold(event.detail?.target || document));
   document.addEventListener('click', event => {
     for (const menu of folded()) if (menu.open && !menu.contains(event.target)) menu.open = false;
   });

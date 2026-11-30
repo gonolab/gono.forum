@@ -6,11 +6,11 @@
 // floors keep. The nested view's page links for long reply lists come along and lead there. Without JavaScript the
 // link opens the nested view.
 (() => {
-  if (window.gonofBehaviorInlineReplies) return;
-  window.gonofBehaviorInlineReplies = true;
+  const module = window.gonofModule?.('inline-replies', { start: () => start() });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('inline-replies');
+  const enabled = module.enabled;
   let counter = 0;
 
   function label(link, open) {
@@ -72,7 +72,4 @@
     event.stopPropagation();
     open(link);
   }, true);
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', start);
-  if (document.readyState !== 'loading') start();
 })();

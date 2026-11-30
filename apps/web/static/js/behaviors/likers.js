@@ -6,11 +6,16 @@
 // again. Floors added later (a reply posted in place, the next page of infinite-scroll) are asked about too. Visitors
 // see the counts alone, as without the module.
 (() => {
-  if (window.gonofBehaviorLikers) return;
-  window.gonofBehaviorLikers = true;
+  const module = window.gonofModule?.('likers', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready') known = new Map();
+      ask();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('likers');
+  const enabled = module.enabled;
   const member = () => (document.querySelector('meta[name="gonof-reader"]')?.content || '0') !== '0';
   const base = () => root.dataset.base || '';
   const FLOORS = 'article.thread .floor, #topic-replies .floor';
@@ -118,11 +123,8 @@
     }
   }
 
-  document.addEventListener('gonof:ready', () => { known = new Map(); ask(); });
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) known = new Map();
-    ask();
-  });
+  // The answers go with the page they were asked on.
+  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) known = new Map(); });
   // A like or an unlike swapped the post's like control: ask about that post again.
   document.addEventListener('htmx:afterSwap', event => {
     const form = event.detail?.elt?.closest?.('form.reaction-control') || event.target?.closest?.('form.reaction-control');
@@ -133,5 +135,4 @@
     if (floor && count(control(floor)) === 0) line(floor, null);
     ask();
   });
-  if (document.readyState !== 'loading') ask();
 })();

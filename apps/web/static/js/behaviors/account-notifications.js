@@ -8,11 +8,17 @@
 // foot leads to the page. The arrow keys move between the tabs. On the notifications page itself the menu stays as it
 // is. Without JavaScript the menu keeps its links, the notifications page among them.
 (() => {
-  if (window.gonofBehaviorAccountNotifications) return;
-  window.gonofBehaviorAccountNotifications = true;
+  const module = window.gonofModule?.('account-notifications', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready' || scope === document) start();
+      // A notification read in the panel updated the header's link out of band.
+      if (reason === 'swap') sync();
+    },
+  });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('account-notifications');
+  const enabled = module.enabled;
   const base = () => root.dataset.base || '';
   const page = () => `${base()}/my/notifications`;
   const SVG = 'http://www.w3.org/2000/svg';
@@ -141,12 +147,4 @@
     nav.addEventListener('toggle', () => { if (nav.open) select(menu, 'notifications', false); });
     sync();
   }
-
-  document.addEventListener('gonof:ready', start);
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) start();
-    // A notification read in the panel updated the header's link out of band.
-    sync();
-  });
-  if (document.readyState !== 'loading') start();
 })();

@@ -7,10 +7,15 @@
 // the page's (`tid` set to an id) only opens that thread's floors and does not follow the reading. The handle's date
 // (span.timeline__date) carries the instant it names in data-at.
 (() => {
-  if (window.gonofBehaviorTimeline) return;
-  window.gonofBehaviorTimeline = true;
+  const module = window.gonofModule?.('timeline', {
+    start: (scope, { reason }) => {
+      if (reason === 'ready') start();
+      else if (timelines.length) extend();
+    },
+  });
+  if (!module) return;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (document.documentElement.dataset.behaviors || '').split(' ').includes('timeline');
+  const enabled = module.enabled;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stickyTop = () => (window.gonofStickyTop ? window.gonofStickyTop() : 0);
   let timelines = [];
@@ -236,7 +241,7 @@
 
   let started = null;
   function start() {
-    // Once per page: at once when this deferred script runs, and again at gonof:ready, which comes after.
+    // Once per page.
     if (started === document.body) return;
     started = document.body;
     timelines = timelines.filter(state => state.section.isConnected);
@@ -252,12 +257,7 @@
 
   addEventListener('scroll', () => { if (timelines.length && !frame) frame = requestAnimationFrame(follow); }, { passive: true });
   addEventListener('resize', () => { if (timelines.length && !frame) frame = requestAnimationFrame(follow); });
-  document.addEventListener('gonof:ready', start);
-  // A boosted navigation brings a new page into the same <body>.
-  document.addEventListener('gonof:swap', event => {
-    if (event.detail?.target === document.body) { started = null; start(); }
-    else if (timelines.length) extend();
-  });
-  // Deferred scripts run once the page is parsed; one added by a boosted navigation later. Either way, start now.
-  if (document.readyState !== 'loading') start();
+  // A boosted navigation brings a new page into the same <body>; where the new page does not load the module, the
+  // timelines of the old one are let go.
+  document.addEventListener('gonof:swap', event => { if (event.detail?.target === document.body) { started = null; start(); } });
 })();

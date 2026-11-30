@@ -8,11 +8,11 @@
 // screen readers and holds the items (div.head-menu__items); one menu is open at a time, a click outside or Escape
 // closes it, and Escape gives the focus back to its toggle. Without JavaScript the actions stay a row.
 (() => {
-  if (window.gonofBehaviorHeadMenus) return;
-  window.gonofBehaviorHeadMenus = true;
+  const module = window.gonofModule?.('head-menus', { start: () => fold(document) });
+  if (!module) return;
   const root = document.documentElement;
   const t = (key, args) => (window.gonofText ? window.gonofText(key, args) : key);
-  const enabled = () => (root.dataset.behaviors || '').split(' ').includes('head-menus');
+  const enabled = module.enabled;
   const SVG = 'http://www.w3.org/2000/svg';
   const DOTS = ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'];
   const BELL = ['M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z', 'M10 20a2 2 0 0 0 4 0'];
@@ -64,8 +64,6 @@
     }
   }
 
-  document.addEventListener('gonof:ready', () => fold(document));
-  document.addEventListener('gonof:swap', () => fold(document));
   document.addEventListener('click', event => {
     for (const details of document.querySelectorAll('details.head-menu[open]')) if (!details.contains(event.target)) details.open = false;
   });
@@ -76,5 +74,4 @@
     details.open = false;
     details.querySelector(':scope > summary')?.focus();
   });
-  if (document.readyState !== 'loading') fold(document);
 })();
