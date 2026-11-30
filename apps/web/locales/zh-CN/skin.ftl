@@ -53,6 +53,7 @@ skin-palette-syntax = 无法读取配色：{ $detail }
 skin-palette-too-long = 所有配色合计最多 { $max } KiB
 skin-palette-missing = 缺少 skin.toml 中指定的配色 { $name }
 skin-palette-unused = 配色 { $name } 未在 skin.toml 中指定，不会使用
+skin-palette-extends = extends 指向的 { $name } 不是本皮肤里另一个自身不继承其他配色的配色
 skin-palette-token = { $name } 不是有效的颜色变量名
 skin-palette-value = { $name } 的值不被允许（不能有花括号、分号、!、url() 或清单外的函数）
 skin-palette-unknown = { $name } 不是核心的颜色变量，已忽略

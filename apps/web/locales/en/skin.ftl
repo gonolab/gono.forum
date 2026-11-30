@@ -77,6 +77,7 @@ skin-palette-too-long = The palettes can be at most { $max } KiB together
 # $name is a palette name.
 skin-palette-missing = The palette { $name } named in skin.toml is missing
 skin-palette-unused = The palette { $name } is not named in skin.toml and is not used
+skin-palette-extends = "extends" names { $name }, which is not another palette of this skin that extends none itself
 skin-palette-token = { $name } is not a valid color token name
 skin-palette-value = { $name } has a value that is not allowed (no braces, semicolons, !, url() or functions outside the list)
 skin-palette-unknown = { $name } is not a color token of the core; it is ignored

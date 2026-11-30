@@ -4,7 +4,9 @@
 //! The base has `shared`, `light` and `dark` objects; light mode is `shared` then `light`, dark mode is `shared`,
 //! `light` then `dark` (docs/styles.md, "Color scheme"). A skin palette has the same three objects and only lists
 //! what it changes: `shared` changes both modes, `light` only light mode and `dark` only dark mode. Tokens the base
-//! does not have are ignored with a warning, so a skin cannot add colors the core stylesheets never read.
+//! does not have are ignored with a warning, so a skin cannot add colors the core stylesheets never read. A palette
+//! with `extends` is merged onto another palette of its skin instead of the base, and lists what it changes from
+//! that one.
 //!
 //! The rules are written the way `scripts/build-styles.mjs` used to write them: light values on
 //! `:root[data-palette="<name>"]` (and on `:root` without `data-palette` for the skin's default palette), dark values
@@ -77,10 +79,15 @@ impl<'de> Deserialize<'de> for Tokens {
     }
 }
 
-/// One palette as written: the three objects, each optional in a skin.
+/// One palette as written: the three objects, each optional in a skin, and the palette it is written over.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Overrides {
+    /// Another palette of the same skin, which extends none itself (docs/skins.md, "Palettes"): this palette is
+    /// merged onto that one and lists only what it changes from it. Left out of the stored form when absent, so
+    /// palettes written before it keep their bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extends: Option<String>,
     #[serde(default)]
     pub shared: Tokens,
     #[serde(default)]
@@ -225,12 +232,21 @@ fn finding(file: &str, severity: Severity, problem: Problem) -> Finding {
     }
 }
 
-/// Merges one palette onto the base and checks it: token names and values, unknown tokens (warnings), references
-/// and cycles. `file` names the palette in findings (`palettes/<name>.json`).
-pub fn merge(name: &str, overrides: &Overrides, file: &str) -> (Merged, Vec<Finding>) {
+/// Merges one palette onto the base, or onto `parent` (the merged palette it extends, which already holds every base
+/// token), and checks it: token names and values, unknown tokens (warnings), references and cycles. `file` names the
+/// palette in findings (`palettes/<name>.json`). Whether `extends` names a palette it may is the caller's to check
+/// ([`parent_of`]).
+pub fn merge(
+    name: &str,
+    overrides: &Overrides,
+    parent: Option<&Merged>,
+    file: &str,
+) -> (Merged, Vec<Finding>) {
     let mut findings = Vec::new();
-    let mut light = BASE.light.clone();
-    let mut dark = BASE.dark.clone();
+    let (mut light, mut dark) = match parent {
+        Some(parent) => (parent.light.clone(), parent.dark.clone()),
+        None => (BASE.light.clone(), BASE.dark.clone()),
+    };
     let objects = [
         (&overrides.shared, true, true),
         (&overrides.light, true, false),
@@ -297,6 +313,22 @@ pub fn merge(name: &str, overrides: &Overrides, file: &str) -> (Merged, Vec<Find
         },
         findings,
     )
+}
+
+/// The palette `overrides` extends, by name: `Ok(None)` when it extends none. `Err` holds the name when it is not
+/// another palette among `palettes` that extends none itself, so a palette never stands on a chain or on itself.
+pub fn parent_of<'a>(
+    name: &str,
+    overrides: &'a Overrides,
+    palettes: &'a Palettes,
+) -> Result<Option<(&'a str, &'a Overrides)>, &'a str> {
+    let Some(target) = overrides.extends.as_deref() else {
+        return Ok(None);
+    };
+    match palettes.get(target) {
+        Some(parent) if target != name && parent.extends.is_none() => Ok(Some((target, parent))),
+        _ => Err(target),
+    }
 }
 
 /// The `var(--…)` names a value refers to.
@@ -639,6 +671,7 @@ pub fn footer_css(name: &str, default: bool, colors: &[FooterColors; 2], out: &m
 fn base_findings() -> Vec<Finding> {
     let base: Overrides = serde_json::from_str(super::BASE_PALETTE).unwrap();
     let mut findings = Vec::new();
+    assert_eq!(base.extends, None, "the base scheme stands on nothing");
     for tokens in [&base.shared, &base.light, &base.dark] {
         for (name, value) in &tokens.0 {
             if !valid_token(name) || !valid_value(value) {
@@ -680,7 +713,12 @@ mod tests {
     #[test]
     fn the_base_scheme_is_valid_and_passes_every_check() {
         assert_eq!(base_findings(), []);
-        let (merged, findings) = merge("default", &Overrides::default(), "palettes/default.json");
+        let (merged, findings) = merge(
+            "default",
+            &Overrides::default(),
+            None,
+            "palettes/default.json",
+        );
         assert_eq!(findings, []);
         assert_eq!(merged.light, BASE.light);
         assert_eq!(
@@ -697,8 +735,9 @@ mod tests {
             shared: tokens(&[("--accent", "#0f766e")]),
             light: tokens(&[("--bg", "#fffdf7"), ("--masthead-bg", "#fff")]),
             dark: tokens(&[("--bg", "#101418")]),
+            ..Overrides::default()
         };
-        let (merged, findings) = merge("main", &overrides, "palettes/main.json");
+        let (merged, findings) = merge("main", &overrides, None, "palettes/main.json");
         assert_eq!(merged.light.get("--accent"), Some("#0f766e"));
         assert_eq!(merged.dark.get("--accent"), Some("#0f766e"));
         assert_eq!(merged.light.get("--bg"), Some("#fffdf7"));
@@ -731,6 +770,106 @@ mod tests {
     }
 
     #[test]
+    fn a_palette_written_over_another_lists_only_what_it_changes() {
+        let main = Overrides {
+            shared: tokens(&[("--accent", "#0f766e")]),
+            light: tokens(&[("--bg", "#fffdf7"), ("--brand-text", "#4d698e")]),
+            dark: tokens(&[("--bg", "#101418"), ("--brand-text", "#7e9ec8")]),
+            ..Overrides::default()
+        };
+        let variant = Overrides {
+            extends: Some("main".into()),
+            shared: tokens(&[("--brand-text", "var(--primary-text)")]),
+            light: tokens(&[("--link", "#0b5c56")]),
+            ..Overrides::default()
+        };
+        let palettes = Palettes(vec![
+            ("main".into(), main.clone()),
+            ("variant".into(), variant.clone()),
+        ]);
+        let (parent_name, parent) = parent_of("variant", &variant, &palettes).unwrap().unwrap();
+        assert_eq!(parent_name, "main");
+        let (base, _) = merge("main", parent, None, "palettes/main.json");
+        let (merged, findings) = merge("variant", &variant, Some(&base), "palettes/variant.json");
+        assert_eq!(findings, []);
+        assert_eq!(merged.name, "variant");
+        // What main set stays. The variant's `shared` replaces main's value in both modes, its `light` in one.
+        assert_eq!(merged.light.get("--accent"), Some("#0f766e"));
+        assert_eq!(merged.light.get("--bg"), Some("#fffdf7"));
+        assert_eq!(merged.dark.get("--bg"), Some("#101418"));
+        assert_eq!(
+            merged.light.get("--brand-text"),
+            Some("var(--primary-text)")
+        );
+        assert_eq!(merged.dark.get("--brand-text"), Some("var(--primary-text)"));
+        assert_eq!(merged.light.get("--link"), Some("#0b5c56"));
+        assert_eq!(merged.dark.get("--link"), base.dark.get("--link"));
+        // The same palette written out in full merges to the same tokens, in the base's order.
+        let written_out = Overrides {
+            shared: tokens(&[
+                ("--accent", "#0f766e"),
+                ("--brand-text", "var(--primary-text)"),
+            ]),
+            light: tokens(&[("--bg", "#fffdf7"), ("--link", "#0b5c56")]),
+            dark: tokens(&[("--bg", "#101418")]),
+            ..Overrides::default()
+        };
+        assert_eq!(
+            merged,
+            merge("variant", &written_out, None, "palettes/variant.json").0
+        );
+    }
+
+    #[test]
+    fn extends_names_another_palette_that_extends_none() {
+        let on = |target: &str| Overrides {
+            extends: Some(target.into()),
+            ..Overrides::default()
+        };
+        let palettes = Palettes(vec![
+            ("main".into(), Overrides::default()),
+            ("child".into(), on("main")),
+            ("grandchild".into(), on("child")),
+            ("own".into(), on("own")),
+        ]);
+        let parent = |name: &str| {
+            parent_of(name, palettes.get(name).unwrap(), &palettes)
+                .map(|found| found.map(|(parent, _)| parent))
+        };
+        assert_eq!(parent("main"), Ok(None));
+        assert_eq!(parent("child"), Ok(Some("main")));
+        assert_eq!(parent("grandchild"), Err("child"));
+        assert_eq!(parent("own"), Err("own"));
+        let missing = on("nowhere");
+        assert_eq!(
+            parent_of("stray", &missing, &palettes).map(|found| found.is_some()),
+            Err("nowhere")
+        );
+    }
+
+    #[test]
+    fn a_palette_without_extends_is_stored_as_before() {
+        let plain = Overrides {
+            shared: tokens(&[("--accent", "#0f766e")]),
+            ..Overrides::default()
+        };
+        assert_eq!(
+            serde_json::to_string(&plain).unwrap(),
+            r##"{"shared":{"--accent":"#0f766e"},"light":{},"dark":{}}"##
+        );
+        let child = Overrides {
+            extends: Some("main".into()),
+            ..plain.clone()
+        };
+        let json = serde_json::to_string(&child).unwrap();
+        assert_eq!(
+            json,
+            r##"{"extends":"main","shared":{"--accent":"#0f766e"},"light":{},"dark":{}}"##
+        );
+        assert_eq!(serde_json::from_str::<Overrides>(&json).unwrap(), child);
+    }
+
+    #[test]
     fn bad_names_values_references_and_cycles_are_errors() {
         let overrides = Overrides {
             shared: tokens(&[
@@ -746,7 +885,7 @@ mod tests {
             ]),
             ..Overrides::default()
         };
-        let (_, findings) = merge("main", &overrides, "palettes/main.json");
+        let (_, findings) = merge("main", &overrides, None, "palettes/main.json");
         let codes: Vec<String> = findings
             .iter()
             .map(|f| {
@@ -780,7 +919,7 @@ mod tests {
             light: tokens(&[("--text-subtle", "#a0a0a0")]),
             ..Overrides::default()
         };
-        let (merged, _) = merge("main", &overrides, "palettes/main.json");
+        let (merged, _) = merge("main", &overrides, None, "palettes/main.json");
         let builtin = contrast(&merged, Trust::Builtin, "palettes/main.json");
         assert!(!builtin.is_empty());
         assert!(builtin.iter().all(|f| f.severity == Severity::Error
@@ -795,7 +934,7 @@ mod tests {
             shared: tokens(&[("--panel", "color-mix(in srgb, white, black)")]),
             ..Overrides::default()
         };
-        let (merged, _) = merge("main", &overrides, "palettes/main.json");
+        let (merged, _) = merge("main", &overrides, None, "palettes/main.json");
         assert!(
             contrast(&merged, Trust::External, "palettes/main.json")
                 .iter()
@@ -810,7 +949,7 @@ mod tests {
             light: tokens(&[("--text-muted", "#e0e0e0")]),
             ..Overrides::default()
         };
-        let (merged, _) = merge("main", &overrides, "palettes/main.json");
+        let (merged, _) = merge("main", &overrides, None, "palettes/main.json");
         let findings = footer(&merged, "palettes/main.json").err().unwrap();
         assert!(
             matches!(&findings[0].problem, Problem::ColophonContrast { mode, .. } if mode == "light")

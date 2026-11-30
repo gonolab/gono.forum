@@ -96,6 +96,21 @@ palette has the same three objects and lists only what it changes:
   other tokens, shadows, `color-mix()` and the like), without braces, semicolons, `!`, `<`, `>` or `url()`.
   References to tokens that do not exist and reference cycles are errors. Names under `--gonof-` are reserved for the
   core.
+- A palette may be written over another palette of its skin, with `"extends": "<name>"` beside the three objects. It
+  then lists only what it changes from that palette: the server merges the core scheme, then the palette named, then
+  this one, object by object as above (its `shared` changes both modes, also where the other palette set the token
+  for one mode). A skin's variants are usually its default palette with another accent or stronger lines, and are
+  written this way:
+
+  ```json
+  { "extends": "main", "shared": { "--brand-text": "var(--primary-text)", "--brand-hover-bg": "var(--primary-hover)" } }
+  ```
+
+  The palette named is another of the skin's `palettes/` files that extends none itself (no chains, and not the
+  palette itself), or the skin is refused. It need not be one the manifest names: a palette that only serves as the
+  ground of others is not warned about as unused. A palette without `extends` is read and stored as before. Gono Forum
+  0.3.0 and older refuse a palette with this key as unreadable, so a skin that uses it names a later version in
+  `min_forum`.
 
 The server merges each palette onto the core scheme and writes the same three rules the build used to write: light
 values on `:root[data-palette="<name>"]` (and on `:root` without `data-palette` for the skin's default palette), dark
@@ -535,7 +550,7 @@ keep the site safe and the "Built on Gono Forum" line block them, and the rest a
 | Selectors that depend on `aria-label`, `title` or child positions (`:nth-child()`, `:first-child`, …) rather than the classes listed below | Blocks | Warns |
 | Contrast (see below) | Blocks | Warns |
 | A built-in skin's `skin.toml` writing a name or description in a language other than English, or no `skin-builtin-<id>-*` messages for its id | Blocks | — |
-| A palette token the core does not have; a palette file the manifest does not name; a file that is not part of a skin | Warns | Warns |
+| A palette token the core does not have; a palette file the manifest does not name and no named palette extends; a file that is not part of a skin | Warns | Warns |
 
 Problems are stored and listed as codes with their values (`gonof_common_skin.warnings` holds the warnings the
 administrator confirmed on import) and worded in the reader's language when shown.

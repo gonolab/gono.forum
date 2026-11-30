@@ -563,7 +563,9 @@ pub fn check(draft: &Draft, source: Source, directory: Option<&str>) -> Checked 
             },
         ));
     }
-    // Palettes: every one the manifest names must exist; extra files are ignored with a warning.
+    // Palettes: every one the manifest names must exist; extra files are ignored with a warning. One with `extends`
+    // is merged onto the palette it names (docs/skins.md, "Palettes"), whose own findings are reported under its own
+    // file where the manifest names it too.
     let mut merged = Vec::new();
     for name in draft.manifest.palette_names() {
         let file = format!("palettes/{name}.json");
@@ -576,7 +578,21 @@ pub fn check(draft: &Draft, source: Source, directory: Option<&str>) -> Checked 
             ));
             continue;
         };
-        let (palette, found) = palette::merge(name, overrides, &file);
+        let parent = match palette::parent_of(name, overrides, &draft.palettes) {
+            Ok(parent) => parent.map(|(parent, overrides)| {
+                palette::merge(parent, overrides, None, &format!("palettes/{parent}.json")).0
+            }),
+            Err(target) => {
+                findings.push(error(
+                    &file,
+                    Problem::PaletteExtends {
+                        name: target.chars().take(40).collect(),
+                    },
+                ));
+                continue;
+            }
+        };
+        let (palette, found) = palette::merge(name, overrides, parent.as_ref(), &file);
         findings.extend(found);
         findings.extend(palette::contrast(&palette, trust, &file));
         match palette::footer(&palette, &file) {
@@ -585,7 +601,14 @@ pub fn check(draft: &Draft, source: Source, directory: Option<&str>) -> Checked 
         }
     }
     for name in draft.palettes.names() {
-        if !draft.manifest.palette_names().any(|listed| listed == name) {
+        // A palette the manifest does not name still has a use when one that it names is written over it.
+        let extended = draft.manifest.palette_names().any(|listed| {
+            draft
+                .palettes
+                .get(listed)
+                .is_some_and(|palette| palette.extends.as_deref() == Some(name))
+        });
+        if !extended && !draft.manifest.palette_names().any(|listed| listed == name) {
             findings.push(Finding {
                 file: format!("palettes/{name}.json"),
                 line: None,
@@ -801,6 +824,7 @@ pub static DEFAULT_SKIN: LazyLock<Arc<Skin>> = LazyLock::new(|| {
     let (merged, _) = palette::merge(
         "default",
         &palette::Overrides::default(),
+        None,
         "palettes/default.json",
     );
     let colors = palette::footer(&merged, "palettes/default.json").ok();
@@ -883,7 +907,7 @@ mod tests {
     #[test]
     fn the_default_skin_writes_the_base_scheme_unchanged() {
         let css = &DEFAULT_SKIN.stylesheet;
-        let (merged, _) = palette::merge("default", &palette::Overrides::default(), "x");
+        let (merged, _) = palette::merge("default", &palette::Overrides::default(), None, "x");
         let mut expected = String::new();
         palette::css(&merged, true, &mut expected);
         assert!(css.contains(&expected));
@@ -959,6 +983,72 @@ mod tests {
                 .skin
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_palette_may_be_written_over_another_of_the_skin() {
+        let manifest = "contract = 1\nid = \"ruled\"\nversion = \"1.0.0\"\nname = { en = \"Ruled\" }\n[palettes]\ndefault = \"main\"\nvariants = [\"night\"]\n";
+        let main = r##"{"shared":{"--accent":"#0f766e"},"dark":{"--accent":"#5eead4"}}"##;
+        let skin = |night: &str, others: &[(&str, &str)]| {
+            let mut files = vec![
+                ("skin.toml", manifest),
+                ("palettes/main.json", main),
+                ("palettes/night.json", night),
+            ];
+            files.extend_from_slice(others);
+            let (draft, _) = from_files(files).unwrap();
+            check(&draft, Source::Instance, Some("ruled"))
+        };
+        // Written over main, night lists one token and has the rest of main's; written out in full, it compiles
+        // to the same stylesheet.
+        let over = skin(r##"{"extends":"main","light":{"--link":"#0b5c56"}}"##, &[]);
+        let full = skin(
+            r##"{"shared":{"--accent":"#0f766e"},"light":{"--link":"#0b5c56"},"dark":{"--accent":"#5eead4"}}"##,
+            &[],
+        );
+        assert_eq!(over.findings, []);
+        let over = over.skin.expect("no findings");
+        assert_eq!(over.stylesheet, full.skin.expect("no findings").stylesheet);
+        assert_eq!(over.palettes, ["main", "night"]);
+        // The palette it names is one of the skin's that extends none itself: not a missing one, not itself, and
+        // not one that is written over another.
+        for (night, others) in [
+            (r##"{"extends":"dusk"}"##, vec![]),
+            (r##"{"extends":"night"}"##, vec![]),
+            (
+                r##"{"extends":"dusk"}"##,
+                vec![("palettes/dusk.json", r##"{"extends":"main"}"##)],
+            ),
+        ] {
+            let refused = skin(night, &others);
+            assert!(refused.skin.is_none(), "{night}");
+            assert!(
+                refused.errors().any(|f| f.file == "palettes/night.json"
+                    && matches!(&f.problem, Problem::PaletteExtends { .. })),
+                "{night}"
+            );
+        }
+        // A palette the manifest does not name is in use, and not warned about, when a named one is written over
+        // it.
+        let based = skin(
+            r##"{"extends":"dusk","light":{"--link":"#0b5c56"}}"##,
+            &[(
+                "palettes/dusk.json",
+                r##"{"shared":{"--accent":"#115e59"}}"##,
+            )],
+        );
+        assert_eq!(based.findings, []);
+        let stray = skin(
+            r##"{"extends":"main"}"##,
+            &[(
+                "palettes/dusk.json",
+                r##"{"shared":{"--accent":"#115e59"}}"##,
+            )],
+        );
+        assert!(matches!(
+            &stray.findings[..],
+            [Finding { problem: Problem::PaletteUnused { name }, .. }] if name == "dusk"
+        ));
     }
 
     #[test]

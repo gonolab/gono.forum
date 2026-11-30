@@ -626,14 +626,14 @@ mod tests {
     use crate::css_check::Trust;
 
     fn base() -> Merged {
-        palette::merge("default", &palette::Overrides::default(), "x").0
+        palette::merge("default", &palette::Overrides::default(), None, "x").0
     }
 
     fn ruled() -> Merged {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../tests/fixtures/skins/ruled");
         let (draft, _) = super::super::read_dir(&dir).unwrap();
-        palette::merge("main", draft.palettes.get("main").unwrap(), "x").0
+        palette::merge("main", draft.palettes.get("main").unwrap(), None, "x").0
     }
 
     const SEEDS: [(&str, &str); 10] = [

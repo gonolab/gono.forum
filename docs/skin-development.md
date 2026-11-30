@@ -223,6 +223,10 @@ It reads which classes, tags and attributes meet on an element from the template
 script builds or of states a script sets; it is a list to read, and a removal is checked in the browser like any
 other change. `scripts/verify-skins.sh` runs it with `--strict`, which fails on the first four kinds.
 
+**Next time.** Variants of a palette are written over the skin's main palette (`"extends": "main"`,
+[skins.md](skins.md), "Palettes") and list only what they change, so a color the variants share is changed in one
+file.
+
 ### Checking a round costs an hour or more
 
 A round was checked with the Rust suite on SQLite (about 10 minutes) and on MySQL 8.4 (about 15, on throwaway servers),
@@ -291,7 +295,8 @@ Before:
       leaves out" lists of the other skins: much of what the reference shows already has a hook, and what the skins
       share is already the default look, so a skin writes only what it does otherwise.
 - [ ] Copy the closest built-in skin's `skin.toml` as a start: frame options, `[layout]` places (the asides of the
-      member lists and the member center included), modules and their options.
+      member lists and the member center included), modules and their options. Write each variant palette over the
+      main one (`"extends"`), with only what it changes.
 - [ ] Add `skin-builtin-<id>-name` and `-description` to `locales/{en,zh-CN}/skin.ftl`, and build once so the new id is
       compiled in; from then on "Rescan" shows changes to its files.
 

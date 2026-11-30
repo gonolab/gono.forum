@@ -250,6 +250,10 @@ pub enum Problem {
         mode: String,
         chain: String,
     },
+    /// A palette's `extends` names what is not another palette of the skin that extends none itself.
+    PaletteExtends {
+        name: String,
+    },
     Contrast {
         mode: String,
         foreground: String,
@@ -361,6 +365,7 @@ impl Problem {
             Self::PaletteCycle { mode, chain } => {
                 t.skin_palette_cycle(mode_word(t, mode), chain.as_str())
             }
+            Self::PaletteExtends { name } => t.skin_palette_extends(name.as_str()),
             Self::Contrast {
                 mode,
                 foreground,
