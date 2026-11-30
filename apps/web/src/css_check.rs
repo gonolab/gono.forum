@@ -1295,11 +1295,20 @@ impl Walk {
     }
 }
 
-/// The widths docs/styles.md, "Breakpoints", allows, plus reduced motion and print.
-const BREAKPOINTS: [&str; 6] = ["900px", "760px", "700px", "640px", "480px", "420px"];
+/// The widths docs/styles.md, "Breakpoints", allows as `max-width`: the six breakpoints, and 1099px, where the side
+/// navigation folds into the drawer.
+const BREAKPOINTS: [&str; 7] = [
+    "900px", "760px", "700px", "640px", "480px", "420px", "1099px",
+];
 
-/// Whether an `@media` condition (without `@media`) only uses the six widths as `max-width`, `prefers-reduced-motion`
-/// and the media types.
+/// The same widths as `min-width`, one pixel up, so a skin can keep a rule to the screens above a breakpoint and leave
+/// the narrower ones to the core (docs/skins.md, "Cascade layers").
+const MIN_BREAKPOINTS: [&str; 7] = [
+    "901px", "761px", "701px", "641px", "481px", "421px", "1100px",
+];
+
+/// Whether an `@media` condition (without `@media`) only uses the breakpoints as `max-width` or one pixel up as
+/// `min-width`, `prefers-reduced-motion` and the media types.
 fn breakpoint_allowed(condition: &str) -> bool {
     let condition = condition.to_ascii_lowercase();
     let condition = condition.trim_start_matches("@media").trim();
@@ -1315,6 +1324,7 @@ fn breakpoint_allowed(condition: &str) -> bool {
         let ok = match feature.split_once(':') {
             Some((name, value)) => match name.trim() {
                 "max-width" => BREAKPOINTS.contains(&value.trim()),
+                "min-width" => MIN_BREAKPOINTS.contains(&value.trim()),
                 "prefers-reduced-motion" => {
                     matches!(value.trim(), "reduce" | "no-preference")
                 }
@@ -1604,6 +1614,14 @@ mod tests {
                 "@media (min-width: 900px) { .a { color: red; } }",
                 "breakpoint",
             ),
+            (
+                "@media (min-width: 1099px) { .a { color: red; } }",
+                "breakpoint",
+            ),
+            (
+                "@media (max-width: 1100px) { .a { color: red; } }",
+                "breakpoint",
+            ),
             (".a { margin-left: 4px; }", "physical"),
             (".a { width: 10px; }", "physical"),
             (".a { font-weight: 700; }", "fixed-value"),
@@ -1639,6 +1657,11 @@ mod tests {
             ".masthead { background: var(--panel); color: var(--text); }",
             ".masthead__board[aria-current] { color: var(--accent); }",
             "@media (max-width: 760px) { .layout { gap: 16px; } }",
+            // Above a breakpoint, and the side navigation's own width (docs/styles.md, "Breakpoints").
+            "@media (min-width: 761px) { .floor > .row-body { display: grid; } }",
+            "@media (min-width: 1100px) { .side-nav { display: flex; } }",
+            "@media (max-width: 1099px) { .side-nav { display: none; } }",
+            "@media (min-width: 641px) and (max-width: 900px) { .a { gap: 8px; } }",
             "@media (prefers-reduced-motion: reduce) { .a { transition: none; } }",
             "@media print { .a { display: none; } }",
             ".a { font-weight: 600; border-radius: var(--r-sm); margin-inline-start: 4px; }",

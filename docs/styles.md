@@ -226,6 +226,12 @@ Do not add other widths. The only exception is the navigation: the header naviga
 1099px ([skins.md](skins.md), "Side navigation"). Queries for `prefers-reduced-motion` and `print` are fine; dark mode comes from
 the color scheme build, not from `prefers-color-scheme` rules in the stylesheets.
 
+A skin's stylesheet may also use 1099px as `max-width`, and each of these widths one pixel up as `min-width` (901,
+761, 701, 641, 481, 421 and 1100 px). A skin's rules beat the core's whatever their selectors ([skins.md](skins.md),
+"Cascade layers"), so a rule meant for wide screens, written without a query, also beats the core's rules for narrow
+ones; `@media (min-width: 761px)` keeps it to the screens above the breakpoint and leaves the narrower ones to the
+core. The core's own stylesheets keep to `max-width`.
+
 ## Header navigation widths
 
 The server decides which boards stay in the header and which go into "More" (`apps/web/src/router/nav_fit.rs`): it

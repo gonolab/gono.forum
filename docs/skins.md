@@ -461,7 +461,7 @@ keep the site safe and the "Built on Gono Forum" line block them, and the rest a
 | Header sizes that `router/nav_fit.rs` measured: font size, letter and word spacing, padding, margin, border widths, widths and gaps on `masthead*`, `forum-more*`, `theme-switch*` and `.container`; `frame.masthead_height` | Blocks | Warns |
 | Visible focus: no `outline: none` (or `0`) on `:focus` rules | Blocks | Warns |
 | The post actions stay visible: no `opacity` or `visibility` on `actions-bar` | Blocks | Warns |
-| Media queries only `max-width` at 900, 760, 700, 640, 480 or 420 px, `prefers-reduced-motion` and media types | Blocks | Warns |
+| Media queries only `max-width` at 900, 760, 700, 640, 480, 420 or 1099 px, `min-width` one pixel above them (901, 761, 701, 641, 481, 421 or 1100 px), `prefers-reduced-motion` and media types | Blocks | Warns |
 | Logical properties: no `left`, `width`, `margin-left` and the like | Blocks | Warns |
 | The fixed values of the style guide: weights 400, 500 and 600; radii 0, 4, 6, 8, 12, 9999 px and 50%; borders 0, 1 and 2 px; body text 15px, or 16px for a skin with larger text, with a line height of 1.75; the design variables (`--r*`, `--container` at 1200 or 1320 px, `--sidebar-w`, `--side-nav-w`, `--gap`, `--post-image-max`, `--masthead-h`, `--sticky-top`, `--safe-*`) | Blocks | Warns |
 | Selectors that depend on `aria-label`, `title` or child positions (`:nth-child()`, `:first-child`, …) rather than the classes listed below | Blocks | Warns |
@@ -517,6 +517,12 @@ still cannot reach the guards. Among normal declarations later layers win regard
 overrides the core, and a personal style overrides both. The header and focus guards hold under built-in skins only,
 because for imported and instance skins those rules are warnings: such a skin may change them, and pays for it if the
 header navigation no longer fits.
+
+The same goes for widths: a skin rule without a media query also beats the core's rules for narrow screens. A skin
+that sets `display`, a grid, `position` or `order` for wide screens keeps it there with `@media (min-width: 761px)`
+(or another breakpoint one pixel up, [styles.md](styles.md), "Breakpoints"), so the core's narrow layouts still
+apply below it; `@media (min-width: 1100px)` is where the side navigation shows beside the page, and
+`@media (max-width: 1099px)` where it has folded into the drawer.
 
 ## The stylesheet of a skin
 
