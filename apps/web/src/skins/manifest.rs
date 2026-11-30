@@ -291,6 +291,8 @@ pub const BEHAVIORS: &[&str] = &[
     "user-card",
     "account-notifications",
     "short-dates",
+    "post-menu",
+    "head-menus",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

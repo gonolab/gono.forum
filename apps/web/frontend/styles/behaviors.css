@@ -692,6 +692,95 @@ html[data-header="rail"][data-rail-expanded] .side-nav .block-site__label {
 }
 
 /* ------------------------------------------------------------------ */
+/* post-menu                                                           */
+/* ------------------------------------------------------------------ */
+
+/* The floor's link button among its actions; the controls moved into the tools menu read as its items, each with
+   its name. */
+.post-menu__link {
+  position: relative;
+}
+
+.post-menu__link > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.post-menu__link[data-copied] {
+  color: var(--success);
+}
+
+.mod-tools__items > [data-post-menu] {
+  display: flex;
+}
+
+.mod-tools__items > [data-post-menu] :is(button, summary, a) {
+  justify-content: flex-start;
+  gap: 8px;
+  inline-size: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* head-menus                                                          */
+/* ------------------------------------------------------------------ */
+
+/* A member's or a board's less used actions behind a toggle; the items hang under it at the end side. */
+.head-menu {
+  position: relative;
+}
+
+.head-menu__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.head-menu__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.head-menu__toggle:hover,
+.head-menu[open] > .head-menu__toggle {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.head-menu__toggle > svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.head-menu > .head-menu__items {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 6;
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  min-inline-size: 180px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--panel);
+  box-shadow: var(--shadow-medium);
+}
+
+.head-menu__items :is(.button, .icon-button) {
+  justify-content: flex-start;
+  inline-size: 100%;
+}
+
+/* ------------------------------------------------------------------ */
 /* hero-dismiss                                                        */
 /* ------------------------------------------------------------------ */
 

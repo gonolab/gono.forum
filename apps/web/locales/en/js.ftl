@@ -184,6 +184,10 @@ js-short-now = now
 js-short-minutes = { $n } min
 js-short-hours = { $n } h
 js-short-days = { $n } d
+js-post-link = Copy the link to this post
+js-post-link-copied = Link copied
+js-head-menu-member = More actions
+js-head-menu-board = Follow and filter this forum
 # The side-nav-toggle behavior module's button at the start of the header, which hides and shows the side navigation.
 js-side-nav-hide = Hide the side navigation
 js-side-nav-show = Show the side navigation

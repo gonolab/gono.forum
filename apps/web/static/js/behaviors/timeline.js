@@ -4,7 +4,8 @@
 // with the date each begins. Data comes from the page data block: the block's outline record and the page's floors.
 // Keyboard: arrows move one floor, Page Up and Page Down one page, Home and End to the ends; Enter goes there and
 // Escape goes back to the floor being read. Scrolling follows prefers-reduced-motion. A block of another thread than
-// the page's (`tid` set to an id) only opens that thread's floors and does not follow the reading.
+// the page's (`tid` set to an id) only opens that thread's floors and does not follow the reading. The handle's date
+// (span.timeline__date) carries the instant it names in data-at.
 (() => {
   if (window.gonofBehaviorTimeline) return;
   window.gonofBehaviorTimeline = true;
@@ -59,11 +60,12 @@
       { position: outline.first.position, at: outline.first.at },
       { position: outline.last.position, at: outline.last.at },
     ].filter(mark => mark.at).sort((a, b) => a.position - b.position);
-    const dateOf = position => {
+    const markOf = position => {
       let found = marks[0];
       for (const mark of marks) { if (mark.position <= position) found = mark; else break; }
-      return found?.at?.text || '';
+      return found?.at || null;
     };
+    const dateOf = position => markOf(position)?.text || '';
 
     const box = document.createElement('div');
     box.className = 'timeline';
@@ -112,7 +114,7 @@
     track.append(rail, handle);
     box.append(end(outline.first.position, outline.first.at, 'first'), track, end(outline.last.position, outline.last.at, 'last'), hint);
 
-    const state = { section, box, track, handle, fill, position, date, own, last, perPage, href, dateOf, reading: 1, preview: null, grab: 0, pressed: null };
+    const state = { section, box, track, handle, fill, position, date, own, last, perPage, href, dateOf, markOf, reading: 1, preview: null, grab: 0, pressed: null };
     // The static page list stays for readers of the markup; the scrubber replaces it on screen.
     const list = section.querySelector('.block-outline__pages');
     if (list) list.hidden = true;
@@ -186,6 +188,10 @@
     const date = state.dateOf(position);
     state.position.textContent = t('js-timeline-short', { position, last: state.last });
     state.date.textContent = date;
+    // The instant of that date, for a module that writes it otherwise (short-dates).
+    const at = state.markOf(position)?.at;
+    if (at) state.date.dataset.at = at;
+    else delete state.date.dataset.at;
     state.handle.setAttribute('aria-valuemax', String(state.last));
     state.handle.setAttribute('aria-valuenow', String(position));
     state.handle.setAttribute('aria-valuetext', date ? t('js-timeline-value', { position, last: state.last, date }) : t('js-timeline-value-plain', { position, last: state.last }));
