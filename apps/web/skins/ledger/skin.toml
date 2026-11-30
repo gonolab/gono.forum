@@ -61,6 +61,10 @@ colophon_column = true
 "thread.foot" = [
   { id = "related", source = "threads", view = "table", params = { scope = "current", sort = "latest", limit = 6 }, title = { key = "block-title-related" } },
 ]
+# No aside on the site's member lists (the leaderboard, friend links, verified members, member search) nor in the member
+# center, as Discourse has none there; the member center keeps its card, which skin.css turns into a head.
+"site.aside" = []
+"member.aside" = []
 
 [behaviors]
 enabled = [
@@ -89,3 +93,7 @@ enabled = [
   "image-viewer",
   "last-visit",
 ]
+
+# The docked reply box opens its live preview beside the field above 900px, as Discourse's composer does (skin.css).
+[behaviors.options.docked-composer]
+preview = "wide"

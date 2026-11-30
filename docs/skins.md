@@ -383,12 +383,13 @@ column, the thread list as the home page, the compact header ("Compact header"),
   "Core blocks");
 - `home.aside` and `board.aside`: empty, so the list columns take the whole main column;
 - `thread.aside`: the timeline alone, its heading for screen readers only;
-- `thread.foot`: `threads` of the thread's board in the `table` view, newest replies first, "Related threads".
+- `thread.foot`: `threads` of the thread's board in the `table` view, newest replies first, "Related threads";
+- `site.aside` and `member.aside`: empty.
 
 Twenty-four modules: `timeline`, `progress`, `header-title`, `docked-composer`, `side-nav-toggle`, `post-tools-menu`,
 `infinite-scroll`, `search-suggest`, `account-notifications`, `share`, `like-count`, `side-sections`, `quote-selection`,
 `shortcuts`, `new-threads`, `floor-position`, `inline-replies`, `user-card`, `short-dates`, `post-menu`, `head-menus`,
-`code-copy`, `image-viewer` and `last-visit`.
+`code-copy`, `image-viewer` and `last-visit`; `docked-composer` with `preview = "wide"`.
 
 **Palettes.** `blue` (default); `teal` and `indigo` change only the accent; `contrast` darkens text, rules and borders.
 

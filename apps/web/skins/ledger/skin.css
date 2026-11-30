@@ -28,12 +28,10 @@ html:not([data-composer-dock="open"]) .reply-box,
   box-shadow: none;
 }
 
-/* Numbers in the body font, as Discourse sets them: the core's mono figures (counts, levels, ranks, floor numbers and
-   page links) keep only their even widths. */
-:is(.tally__value, .tag--level, .row-stat, .row-rank, .row-pages > a, .pager__item, .floor__number,
-  .site-stats__item > dd, .signin-stats dd, .today-gains dd, .directory-count) {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
+/* Numbers in the body font, as Discourse sets them: the core's figures (counts, levels, ranks, floor numbers and
+   page links) keep their even widths. */
+:root {
+  --font-figures: var(--font-sans);
 }
 
 /* Controls: small square corners. */
@@ -680,9 +678,10 @@ html:not([data-composer-dock="open"]) .reply-box,
   text-decoration: none;
 }
 
-/* No aside on the member center and the other pages that bring their own (ranks, friend links, verified members,
-   member search), as Discourse has none: the member center's card becomes a head above the page, the avatar and name
-   with the shortcut icons, and its links a row of tabs under them, as Discourse's user page puts its navigation. */
+/* No aside on the member center and the site's member lists (ranks, friend links, verified members, member search),
+   as Discourse has none: their places are empty (skin.toml), and the member center's card becomes a head above the
+   page, the avatar and name with the shortcut icons, and its links a row of tabs under them, as Discourse's user page
+   puts its navigation. */
 .layout--stack {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1558,11 +1557,8 @@ html[data-composer-dock="open"] [data-composer-box] {
 }
 
 /* The preview stands beside the field, as Discourse's composer shows it; the docked-composer module turns it on when
-   the box opens. At 900px and down it goes back under the field and stays off until the reader turns it on. */
-[data-composer-box] {
-  --composer-preview: beside;
-}
-
+   the box opens (its option `preview = "wide"`, skin.toml). At 900px and down it goes back under the field and stays
+   off until the reader turns it on. */
 [data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1586,10 +1582,6 @@ html[data-composer-dock="open"] [data-composer-box] {
 }
 
 @media (max-width: 900px) {
-  [data-composer-box] {
-    --composer-preview: below;
-  }
-
   [data-composer-box] .composer-shell:has(> .write-preview:not([hidden])) {
     display: block;
   }
