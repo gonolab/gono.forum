@@ -1,9 +1,10 @@
 //! Skins (docs/skins.md): a look made of palettes over the base color scheme, a manifest and an optional checked
 //! stylesheet, on top of the hooks the core templates write.
 //!
-//! - **Sources**, by priority: built in (`apps/web/skins/<id>/`, compiled in by `build.rs`), imported into the
-//!   database (`gonof_common_skin`) and the instance directory (`$GONOF_HOME/skins/<id>/`, read at start and on
-//!   "Rescan"). Of skins with the same id only the one from the highest source is usable ([`catalog`]).
+//! - **Sources**, by priority: built in (`apps/web/skins/<id>/`, compiled in by `build.rs`; a source build reads the
+//!   directories again at start and on "Rescan", [`read_builtin`]), imported into the database (`gonof_common_skin`)
+//!   and the instance directory (`$GONOF_HOME/skins/<id>/`, read at start and on "Rescan"). Of skins with the same id
+//!   only the one from the highest source is usable ([`catalog`]).
 //! - **Checks** run when a skin is read from any source: the manifest, every palette (tokens, references, contrast,
 //!   the footer colors) and the stylesheet ([`crate::css_check`]). Built-in skins must pass every rule; the others
 //!   are blocked only by the safety rules and the "Built on Gono Forum" guard and get warnings for the rest.
@@ -739,12 +740,30 @@ pub fn report(checked: &Checked) -> String {
     out
 }
 
-/// The built-in skins, read and checked once per process.
-pub static BUILTIN_SKINS: LazyLock<Vec<(String, Checked)>> = LazyLock::new(|| {
+/// The built-in skins, read and checked once per process: in a source build from their files in the source tree
+/// ([`read_builtin`]), in a release package as `build.rs` compiled them in.
+pub static BUILTIN_SKINS: LazyLock<Vec<(String, Checked)>> = LazyLock::new(read_builtin);
+
+/// Where a source build reads the built-in skins from.
+fn builtin_source_dir() -> std::path::PathBuf {
+    crate::project_root().join("apps/web/skins")
+}
+
+/// Reads and checks the built-in skins. A release package (`bundled`) uses the copies `build.rs` compiled in. A
+/// source build reads each one's directory under `apps/web/skins/` in the source tree, so a change to a built-in
+/// skin's files shows after a restart, or after the skins block is cleared ("Rescan"), without building again
+/// (docs/skins.md, "Sources"); a skin whose directory is gone keeps its compiled copy. The ids are always those
+/// compiled in: a new built-in skin needs a build.
+pub fn read_builtin() -> Vec<(String, Checked)> {
+    let source = (!crate::BUNDLED).then(builtin_source_dir);
     BUILTIN
         .iter()
         .map(|(directory, files)| {
-            let checked = match from_files(files.iter().copied()) {
+            let read = match source.as_ref().map(|root| root.join(directory)) {
+                Some(dir) if dir.is_dir() => read_dir(&dir),
+                _ => from_files(files.iter().copied()),
+            };
+            let checked = match read {
                 Ok((draft, mut found)) => {
                     let mut checked = check(&draft, Source::Builtin, Some(directory));
                     found.append(&mut checked.findings);
@@ -759,7 +778,7 @@ pub static BUILTIN_SKINS: LazyLock<Vec<(String, Checked)>> = LazyLock::new(|| {
             ((*directory).to_owned(), checked)
         })
         .collect()
-});
+}
 
 /// The built-in default skin. It is checked by the unit tests; should it ever fail at run time, a skin with only the
 /// base palette stands in, so pages always have their colors.

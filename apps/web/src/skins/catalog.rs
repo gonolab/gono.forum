@@ -214,7 +214,13 @@ impl Catalog {
 
 /// The built-in skins as listed entries.
 pub fn builtin() -> Vec<Listed> {
-    super::BUILTIN_SKINS
+    listed_builtin(&super::BUILTIN_SKINS)
+}
+
+/// Built-in skins as listed entries: those read when the process started ([`builtin`]), or those a source build reads
+/// again from the source tree when the skins block is cleared ([`super::read_builtin`]).
+pub fn listed_builtin(skins: &[(String, super::Checked)]) -> Vec<Listed> {
+    skins
         .iter()
         .map(|(directory, checked)| Listed {
             id: directory.clone(),

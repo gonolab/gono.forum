@@ -449,10 +449,11 @@ struct Inner {
     domains: Slot<crate::domains::DomainMap>,
     /// Every skin: built in, imported and in the instance directory.
     skins: Slot<crate::skins::Catalog>,
-    /// The last scan of the instance directory; the catalog reuses it until [`Inner::rescan`] asks for another.
+    /// The last scan of the instance directory; the catalog reuses it until [`Inner::rescan`] asks for another. In a
+    /// source build the built-in skins are read again from the source tree with it, and come first in the list.
     skin_scan: Mutex<Option<Arc<Vec<crate::skins::Listed>>>>,
-    /// The instance directory is read at start and again after the skins block is cleared (import, delete,
-    /// "Rescan", a broadcast of any of them), not on every reload of the block.
+    /// The instance directory (and in a source build the built-in skins' files) is read at start and again after the
+    /// skins block is cleared (import, delete, "Rescan", a broadcast of any of them), not on every reload of the block.
     rescan: AtomicBool,
     /// Site statistics (the empty scope) and scoped community statistics (multi-domain sites, keyed by the forum IDs
     /// in the scope), each with the segment `(statistics_bucket, start of the week in the site time zone)` it was read
@@ -883,7 +884,17 @@ impl GlobalCache {
                             let dir = dir.to_owned();
                             let scanned = Arc::new(
                                 tokio::task::spawn_blocking(move || {
-                                    crate::skins::catalog::scan(&dir)
+                                    // A source build reads the built-in skins' files again, so a change to one
+                                    // shows without a build (docs/skins.md, "Sources").
+                                    let mut scanned = if crate::BUNDLED {
+                                        Vec::new()
+                                    } else {
+                                        crate::skins::catalog::listed_builtin(
+                                            &crate::skins::read_builtin(),
+                                        )
+                                    };
+                                    scanned.extend(crate::skins::catalog::scan(&dir));
+                                    scanned
                                 })
                                 .await?,
                             );
@@ -895,7 +906,11 @@ impl GlobalCache {
                             scanned
                         }
                     };
-                    let mut listed = crate::skins::catalog::builtin();
+                    let mut listed = if crate::BUNDLED {
+                        crate::skins::catalog::builtin()
+                    } else {
+                        Vec::new()
+                    };
                     listed.extend(imported);
                     listed.extend(scanned.iter().cloned());
                     Ok(crate::skins::Catalog::build(listed))

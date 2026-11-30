@@ -430,7 +430,7 @@ whose violet ground and rounded white cards are Meta's, not Foundation's). What 
 
 | Source | Where | Read | When it fails its checks |
 | --- | --- | --- | --- |
-| Built in | `apps/web/skins/<id>/`, compiled in by `build.rs` like the translations | Once per process | A unit test fails (`skins::tests`); at run time it is unusable and logged |
+| Built in | `apps/web/skins/<id>/`, compiled in by `build.rs` like the translations; a source build reads the same directories from the source tree instead | Once per process; a source build again whenever the instance directory is read | A unit test fails (`skins::tests`); at run time it is unusable and logged |
 | Imported | `gonof_common_skin`, one row per id, imported at `/manage/skins` | With the process cache, checked again on every load | The import is refused with every problem listed; a row that no longer passes (edited by hand, rules changed) is unusable and logged |
 | Instance directory | `$GONOF_HOME/skins/<id>/` (in a source build, `skins/` in the source tree) | At start and after "Rescan", an import or a delete (a broadcast reaches every process) | Unusable, listed with its problems and logged |
 
@@ -440,6 +440,11 @@ whose violet ground and rounded white cards are Meta's, not Foundation's). What 
 - **Several machines**: imported skins are shared through the database; each machine reads its own instance directory,
   and a skin there is only usable on the machines that have it. Back up `skins/` with the instance (see
   [install.md](install.md), "Files to back up").
+- **Working on a built-in skin**: a release package (`bundled`) has the copies `build.rs` compiled in. A source build
+  reads each built-in skin's directory under `apps/web/skins/` when the process starts and whenever it reads the
+  instance directory again ("Rescan" at `/manage/skins`), so a change to its `skin.toml`, `skin.css` or palettes shows
+  without building again; the ids are those compiled in, so a new built-in skin needs a build, and a directory that is
+  gone keeps its compiled copy.
 - **Broken at run time**: when the chosen skin cannot be used (deleted, shadowed, failing its checks after an upgrade,
   or the catalog cannot be read), pages use the built-in `default` and an error is logged, at most once a minute per
   skin. A skin never turns a page into an error.
