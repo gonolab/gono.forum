@@ -103,6 +103,10 @@ npm run test:unread                      # unread marks and the reading state ke
 npm run test:e2e                         # all of these, and the update page's wait through an upgrade restart
 ```
 
+For a change to the skin layer or a built-in skin, `scripts/verify-skins.sh` runs the builds, the skin checker, the
+Rust suite and these checks once per look in one command ([docs/skin-development.md](docs/skin-development.md),
+"Checking a change").
+
 `checks` and `screens` cover 23 pages in four viewports (1440 and 390 px wide, light and dark); on the phone viewports
 `checks` also narrows each page to 375, 360 and 320 px.
 

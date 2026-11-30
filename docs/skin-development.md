@@ -1,0 +1,273 @@
+# Developing a skin
+
+[skins.md](skins.md) is the contract: what a skin may write and which hooks the core keeps for it. This document is
+the working guide that goes with it. It sums up what building the three built-in skins after other forums ran into,
+why, and what was done about it, and ends with a checklist for the next skin.
+
+## How the built-in skins were built
+
+Each built-in skin takes after another forum's default look: `atrium` after NodeBB's Harmony, `harbor` after Flarum,
+`ledger` after Discourse's Foundation theme. Each was built in rounds: compare a page of the reference forum with the
+same page under the skin, pick the differences worth closing, close them, and write down what stays different ("What
+… leaves out of …" in [skins.md](skins.md), "Built-in skins"). A round ended in three commits:
+
+1. **Core**: what the skin needed from the templates and the frame: optional elements, hooks, frame options, places,
+   data the pages did not have yet, with their tests and documentation.
+2. **Modules**: new behavior modules, or changes to existing ones.
+3. **The skin**: `skin.toml`, `skin.css`, the skin's own tests and its row in "Built-in skins".
+
+Atrium took three rounds, Harbor two, Ledger five. Together they added 14 frame options, 32 behavior modules (Ledger
+turns on 24 of them) and about 45 kinds of optional elements. Most of the work went into the first two commits of each
+round: a skin can only show what the core writes, so nearly every visual idea started as a core change.
+
+## Problems and what was done
+
+### The checker refuses rules a skin needs
+
+`gono-forum-cli skin check <dir> --builtin` (`css_check.rs`) holds built-in skins to the style guide. Among what it
+refuses ([skins.md](skins.md), "Two kinds of rules"):
+
+- media queries other than `max-width` at 900, 760, 700, 640, 480 and 420 px: no `min-width` at all, and nothing at the
+  side column's own width (it folds at 1099px);
+- radii other than the design variables', `font-weight: 700`, borders other than 0, 1 and 2 px;
+- `content` other than empty, so no symbols or words from CSS;
+- `outline: none` on focus rules;
+- any selector naming `colophon`;
+- sizes (padding, margin, widths, gaps, font size) on anything under `masthead*`, since `router/nav_fit.rs` measured
+  the header.
+
+**Why.** These keep built-in skins inside the style guide, accessible, and the header within the widths the server
+fitted the navigation to. Most are right; a few (the missing wide breakpoint, header items a skin adds) stop rules
+that would be harmless.
+
+**What was done.** Each such rule moved into the core behind a frame option or an attribute on `<html>`, so the core,
+which the checker does not read, writes it:
+
+- `frame.side_foot` puts the side column's foot at the bottom of the window from 1100px up, in `frame.css`;
+- `frame.colophon_column` moves the footer into the main column, since no skin may name `colophon`;
+- `a.masthead__back--thread` is sized by the core and only shown by a skin, because sizes on masthead children are
+  refused;
+- icons a skin wanted to draw with `content` became optional `<svg>` elements in the templates (the pin and lock, the
+  edited pencil, the Reply and Quote icons).
+
+**Since then.** The checker takes `min-width` one pixel above each breakpoint (901, 761, 701, 641, 481, 421 px) and
+the side navigation's own width (`min-width: 1100px`, `max-width: 1099px`), so the side column's wide layout and
+wide-only rules no longer need the core ([styles.md](styles.md), "Breakpoints").
+
+**Next time.** Run the checker after every few rules, not at the end. When it refuses something, decide early whether
+the rule belongs in the core (a frame option or an optional element), rather than bending the skin around it.
+
+### A skin's rule beats the core's at every width
+
+The cascade layers are `guards, core, skin, member` ([skins.md](skins.md), "Cascade layers"): any normal declaration in
+`skin.css` beats any in the core, whatever the selectors' specificity. So a skin rule written without a media query
+also wins over the core's narrow-screen rules for the same property:
+
+- Ledger's `.floor > .row-body { display: grid }` beat the core's phone rule `display: contents`, which lets the
+  avatar stand beside the floor's head on phones; the avatar ended up in the middle of the post.
+- Ledger's `.side-nav { display: flex }` beat the core's `display: none` from 1099px down, which showed the side
+  column on phones.
+
+**Why.** The layer order is what lets skins override the core without specificity fights, and the checker allows
+only `max-width` queries, so a skin cannot say "from 641px up" and leave narrower screens to the core.
+
+**What was done.** The skin repeats the core's narrow rule in its own `@media (max-width: …)` block (Ledger's phone
+floors), or the rule moved into the core behind a frame option (the side column's foot).
+
+**Since then.** A skin can keep such a rule to wide screens with `@media (min-width: 641px)` (or 761, 901, 1100 px)
+and leave the narrow ones to the core ([skins.md](skins.md), "Cascade layers").
+
+**Next time.** Write every `display`, `grid-template-*`, `position` or `order` a skin sets on a frame, row or floor
+element inside a `min-width` query, or check it at 900, 760 and 640px; the browser checks on phone widths catch
+overflow but not a layout that is merely wrong.
+
+### Module styles lose to skins
+
+A behavior module's styles live in the core's `behaviors.css`, so a skin's rule on the same element wins. Ledger's
+side sections folded with `display: none` stayed open under a skin rule that set `display: grid` on the tree, and the
+phone timeline's bottom sheet kept the aside's look.
+
+**What was done.** A module that hides something sets the `hidden` attribute (the `guards` layer keeps it hidden
+whatever a skin says); a module that restyles a block moves it into an element of its own that no skin styles
+(`floor-position` moves the outline block into `div.floor-position__sheet`). [skins.md](skins.md) ("Behavior modules",
+"Markup") now says so.
+
+### Skins cannot add markup
+
+Templates are compiled into the binary and skins bring no HTML. Every element a reference forum shows and the core
+did not write (an icon before a title, a back button, a welcome over a search box, a list's end, a "read on" line,
+counts in a board head) had to become an optional element: written by the core, hidden in the default look by
+`[data-optional] { display: none }`, shown by a skin with `display`. Each one costs a template change, translations
+in both languages where it has words, a row in [skins.md](skins.md) ("Optional elements") saying what it stands in for,
+a case in `tests/skin_hooks_http.rs`, and sometimes a query (posters, excerpts, counts), with its entry in
+[queries.md](queries.md) and a cache key bump.
+
+**Why.** It keeps the page complete without the skin and keeps skins safe to import, at the price of one core change
+per visual idea.
+
+**Since then.** `tests/skin_docs.rs` compares the templates with [skins.md](skins.md): an element written with
+`data-optional` that the "Optional elements" section does not name, or one it names that no template writes, fails
+the test, with neither a database nor Redis. The section is one heading per element, so it reads as an index.
+
+**Next time.** Look for an existing element first: the "Optional elements" section names about 45. Where the new
+element stands in for something the page already says, the skin must hide that, or screen readers read it twice.
+
+### Behavior modules live in the core
+
+Skins bring no scripts; modules are core files turned on by name. Each new module needs `static/js/behaviors/<name>.js`,
+its entry in `BEHAVIORS` (`skins/manifest.rs`), its strings in `locales/{en,zh-CN}/js.ftl`, its styles in
+`behaviors.css`, a row in "Behavior modules", and the skin's tests list of modules (`tests/skin_ledger_http.rs` keeps
+Ledger's 24 in order). `gono-forum-cli` shares `BEHAVIORS`, so it refuses a manifest naming a new module until it is
+rebuilt too (`cargo build -p gono-forum-web --bins` builds both).
+
+Pitfalls met while writing them:
+
+- **Order.** A page loads the modules in the order of the skin's `[behaviors] enabled`, and their `gonof:ready`
+  listeners run in that order. `post-menu` moves controls into the menu `post-tools-menu` folds, so Ledger lists
+  `post-tools-menu` first.
+- **Boosted links.** htmx handles clicks on boosted links itself; a module that turns a link into something else
+  (`user-card` on a member's name) listens in the capture phase and stops the event.
+- **Swaps.** `gonof:swap` passes htmx's `detail.target`. For an `outerHTML` swap that is the element that was replaced,
+  no longer in the page, so modules that need the new nodes look at the whole document again.
+- **Out of band swaps.** A reply posted in place brings parts of the page out of band (the thread summary, the header's
+  notification link); a node a module had moved or enhanced is replaced by a fresh copy, which the module must handle
+  again on the next `gonof:swap`.
+- **Options.** Modules had no settings in `skin.toml`. `docked-composer` read a custom property the skin set on the
+  box (`--composer-preview: beside`) with `getComputedStyle`, which has the advantage of following media queries.
+
+**Since then.** Modules register with `window.gonofModule(name, { start, after })` in `site.js`, which checks whether
+the page loads them, starts them in order (`after` names the modules one must follow), calls them again after a swap
+with each element the swap brought into the page (`detail.scope` of `gonof:swap` says the same to other scripts) and
+hands them their options. Skins give options in `[behaviors.options.<module>]`, checked against
+`skins::manifest::BEHAVIOR_OPTIONS`; Ledger's preview beside the field is `preview = "wide"`
+([skins.md](skins.md), "Behavior modules").
+
+### Hard-coded asides
+
+The member center, ranks, friend links, verified members, member search, a member's space and the editor write their
+asides in their templates instead of taking them from layout places, so a skin's `[layout]` cannot empty them. Ledger
+hid them with `:has()` selectors on `layout--stack` and turned the member center's card into a head.
+
+**Since then.** The asides of the member lists (`site.aside`: ranks, friend links, verified members, member search) and
+of the member center (`member.aside`, after the member's own card) are places, with the old content as their core
+default, and Ledger empties both. A member's space (its tabs) and the editor (its help) keep theirs.
+
+### Board variables reach only `[data-board]`
+
+`--board-color`, `--board-on-color` and `--board-glyph` are set on elements carrying `data-board`. A copy of the board
+badge in the header (`header-title`) and the rows of a member's activity had none, so the core had to add `data-board`
+where a skin wanted a board's color.
+
+### Figures in the mono font
+
+The core sets counts, ranks, levels, floor numbers and page links in `--font-mono` in a dozen rules across
+`components.css`, `thread.css` and `site.css`. A skin that wants them in the body font lists every selector (Ledger's
+rule named 11 and missed the days of the sign-in calendar), and misses the ones added later.
+
+**Since then.** Those rules read `--font-figures` (`var(--font-mono)` by default) with `tabular-nums`, and a skin sets
+`:root { --font-figures: var(--font-sans); }` alone, as Ledger does ([styles.md](styles.md), "Design variables").
+
+### Tests and caches that need care
+
+- `tests/default_layout_http.rs` compares the default layout's HTML byte for byte with recordings in
+  `tests/default_layout/`, so a template change must keep its whitespace (partials end without a newline), or record
+  again with `GONOF_WRITE_DEFAULT_LAYOUT=1` and review the difference.
+- Changing how post bodies render (the quote heads, say) needs the tag version of
+  `cache::registry::RENDERED_BODIES` bumped, or cached bodies keep the old markup.
+- `cache::redis::tests::tls_connections_start_a_handshake_instead_of_panicking` sometimes failed with "early eof" in a
+  busy full run and passed alone: the client's two-second timeout ran out after it had connected and before it sent
+  its ClientHello. The test now gives it a minute; the closed connection ends it long before.
+
+### Checking a round costs an hour or more
+
+A round was checked with the Rust suite on SQLite (about 10 minutes) and on MySQL 8.4 (about 15, on throwaway servers),
+`skin check --builtin` for each skin, the browser checks once per skin (`GONOF_E2E_SKIN=<id> npm run test:checks`: 184
+checks each, for the default look and three skins) and the other browser specs, and the work was split into its three
+commits by script, each built and tested again.
+
+**Since then.** `scripts/verify-skins.sh` runs all of it in one command, starting a throwaway Redis (and with
+`--mysql` a throwaway MySQL) itself, with each step's log in `.local/verify/<time>/` and a summary at the end;
+`--quick` runs the builds, the checker, the skin and layout tests and the skin browser specs only ("Checking a
+change" below).
+
+### Seeing a change
+
+- `skin.css` and `skin.toml` of a built-in skin were compiled in (`build.rs`), so every change needed a rebuild and a
+  restart of the development server; core styles (`npm run build:styles`) and module scripts are read from disk in a
+  source build and need neither.
+- A preview (`/manage/skins`, "Preview") shows a skin to the administrator who started it. There was no way to see it
+  as a visitor without making it the site's skin.
+
+**Since then.** A source build reads the built-in skins from `apps/web/skins/` when it starts and on "Rescan", so a
+change to a built-in skin shows after "Rescan" at `/manage/skins` (or a restart), without building
+([skins.md](skins.md), "Sources"). **Visitor link** at `/manage/skins` makes an eight-hour link that shows a skin to
+whoever opens it signed out ([skins.md](skins.md), "Preview").
+
+### `docs/skins.md` is hard to edit
+
+The "Built-in skins" rows, several behavior module rows and the thread summary's optional element were single table
+rows thousands of characters long, which are hard to read, review and change.
+
+**Since then.** Each built-in skin, behavior module and optional element has a heading of its own, wrapped at 120
+columns like the rest of the file; the words are the same.
+
+## Seeing a change while working
+
+In a source build (`cargo build -p gono-forum-web --bins`, the development server of `.claude/launch.json` or any
+`target/debug/gono-forum-web`):
+
+| Changed | To see it |
+| --- | --- |
+| A built-in skin's `skin.css`, `skin.toml` or palettes | "Rescan" at `/manage/skins` (or restart); no build |
+| Core styles under `frontend/styles/` | `npm run build:styles`, then a reload that bypasses the browser's cache (the address keeps its `?v=` until a restart) |
+| A module script under `static/js/behaviors/` | a reload that bypasses the browser's cache |
+| Templates, Rust, translations, the list of modules | `cargo build -p gono-forum-web --bins` and a restart |
+
+To see a skin as visitors do, use **Visitor link** at `/manage/skins` and open the address in a private window.
+
+## Checking a change
+
+```bash
+scripts/verify-skins.sh --quick     # builds, checker, skin and layout tests, skin browser specs
+scripts/verify-skins.sh             # Rust suite on SQLite, browser checks for all four looks, other specs
+scripts/verify-skins.sh --mysql     # the same, and the Rust suite on a throwaway MySQL 8.4 too
+```
+
+It starts a throwaway Redis unless `GONOF_TEST_REDIS_URL` is set, uses `GONOF_TEST_MYSQL_URL` when it is set, writes
+each step's log to `.local/verify/<time>/` with a `summary.txt`, and goes on after a failed step. `--skins "ledger"`
+narrows the browser checks to some looks, `--no-browser` leaves them out.
+
+## Checklist for a new skin
+
+Before:
+
+- [ ] Name the reference forum and theme, and keep its pages open beside the development site.
+- [ ] Read [skins.md](skins.md) from "Frame" to "Optional elements", and the "What … leaves out" lists of the other
+      skins: much of what the reference shows already has a hook.
+- [ ] Copy the closest built-in skin's `skin.toml` as a start: frame options, `[layout]` places (the asides of the
+      member lists and the member center included), modules and their options.
+- [ ] Add `skin-builtin-<id>-name` and `-description` to `locales/{en,zh-CN}/skin.ftl`, and build once so the new id is
+      compiled in; from then on "Rescan" shows changes to its files.
+
+Each round:
+
+- [ ] Compare page by page (lists, a board, a thread in both views, a member's space, the member center, search, the
+      forum directory, sign-in, an error page) at 1440px and 390px, light and dark, signed in and as a visitor
+      (**Visitor link**).
+- [ ] For each difference, in this order: palette token or design variable (`--font-figures`), `skin.css`, an existing
+      optional element, frame option or place, an existing module or one of its options; only then a core change.
+- [ ] Core changes: the template, both locales, [skins.md](skins.md), `tests/skin_hooks_http.rs` (optional elements;
+      `tests/skin_docs.rs` checks that each is documented) or `tests/skin_frame_http.rs` (frame options), and
+      `RENDERED_BODIES` or the default layout recordings where they apply.
+- [ ] New modules: the script, registered with `window.gonofModule` (with `after` where it works on another module's
+      markup), `BEHAVIORS`, options in `BEHAVIOR_OPTIONS` if it takes any, both `js.ftl`, `behaviors.css`,
+      [skins.md](skins.md); hide with `hidden`, restyle inside an element of the module's own.
+- [ ] In `skin.css`, keep layout rules (display, grid, position, order) on frame, row and floor elements inside a
+      `min-width` query, or give them their look at 900, 760 and 640px too.
+- [ ] Run `skin check --builtin` often.
+- [ ] Write what still differs into the skin's "What … leaves out" list.
+
+Before committing:
+
+- [ ] `scripts/verify-skins.sh` (with `--mysql` when SQL changed).
+- [ ] Split into the core, modules and skin commits, and build and test each.

@@ -6,7 +6,8 @@ manifest and an optional stylesheet that the forum checks before it uses it. Wha
 personal style, and page scripts) can rely on is a set of public hooks the core templates write on purpose: fixed
 class names, `data-*` attributes for states, raw values next to the formatted ones, optional elements that are output
 but hidden, a page data block, two script events, a declared sticky header height and unread marks. The first part
-of this document describes skins, the second part ("List rows" onwards) the hooks.
+of this document describes skins, the second part ("List rows" onwards) the hooks. How the built-in skins were built,
+what got in the way and a checklist for the next one are in [skin-development.md](skin-development.md).
 
 ## A skin
 
