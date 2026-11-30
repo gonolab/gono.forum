@@ -178,6 +178,12 @@ html:not([data-composer-dock="open"]) .reply-box,
   color: var(--text-muted);
 }
 
+/* A member's own posts and messages, and the staff's content management, as Discourse's sidebar lists them (the
+   block's optional entries, docs/skins.md, "Optional elements"). */
+.side-nav .block-site__list > li[data-optional] {
+  display: block;
+}
+
 /* The optional parts of the board tree (docs/skins.md, "Optional elements"): a small heading over the boards, which
    the side-sections module makes the section's toggle, and the forum directory under them, as Discourse ends its
    categories with "All categories". The tree's link to all threads is left out: the site's destinations above hold
@@ -359,14 +365,87 @@ html:not([data-composer-dock="open"]) .reply-box,
   font-size: 24px;
 }
 
-/* A board without an uploaded icon gets a square in its color before its name, like the badges in the rows; the
-   search results' head has no board and no square. */
-.board-head[data-board] > .board-head__top:not(:has(.board-head__icon))::before {
+/* A board without an uploaded icon gets its glyph before its name, like the badges in the rows, or a square where it
+   has no glyph; the search results' head has no board and no square. */
+.board-head[data-board] > .board-head__top:not(:has(.board-head__icon, .board-head__glyph))::before {
   content: "";
   flex: none;
   inline-size: 16px;
   block-size: 16px;
   background: var(--board-color, var(--line-strong));
+}
+
+.board-head__glyph {
+  display: inline-flex;
+  flex: none;
+}
+
+.board-head__glyph > svg {
+  inline-size: 26px;
+  block-size: 26px;
+}
+
+/* A board's head is a band in its color, the glyph, name and description centered, as Discourse's category banners
+   open a category; the board's follow, hide and block controls sit behind a bell at its end (the head-menus module),
+   and the posting guide and the moderators follow under the description. */
+.panel.board-head[data-board] {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-block: 26px 22px;
+  padding-inline: 56px;
+  border-radius: var(--r-xs);
+  background: var(--board-color, var(--accent));
+  color: var(--board-on-color, var(--primary-text));
+  text-align: center;
+}
+
+.panel.board-head[data-board] :is(.board-head__title, .board-head__glyph, .board-head__desc, .board-head__mods, .board-head__guide, .board-head__guide > summary, a) {
+  color: inherit;
+}
+
+.panel.board-head[data-board] > .board-head__top {
+  justify-content: center;
+}
+
+.panel.board-head[data-board] > .board-head__top::before {
+  background: currentColor;
+}
+
+.panel.board-head[data-board] > .board-head__desc {
+  max-inline-size: 640px;
+  margin: 0;
+  font-size: 15px;
+  opacity: 0.92;
+}
+
+.panel.board-head[data-board] > .board-head__actions {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  margin: 0;
+}
+
+.panel.board-head[data-board] .head-menu__toggle {
+  border-color: transparent;
+  background: none;
+  color: inherit;
+}
+
+.panel.board-head[data-board] .head-menu__toggle:hover,
+.panel.board-head[data-board] .head-menu[open] > .head-menu__toggle {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+
+.panel.board-head[data-board] .head-menu__items {
+  color: var(--text);
+  text-align: start;
+}
+
+.panel.board-head[data-board] .head-menu__items a {
+  color: var(--link);
 }
 
 /* Board directory home: flat rows, each with a start edge in the board's color. */
@@ -1174,6 +1253,38 @@ html:not([data-composer-dock="open"]) .reply-box,
   line-height: 1.3;
 }
 
+/* The pin and lock icons before the title, as the lists have them (docs/skins.md, "Optional elements"); the pin
+   stands in for the pinned tag under it. */
+.thread-head:has(> .thread-head__icons) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icons title title"
+    "tags tags tools";
+}
+
+.thread-head__icons {
+  display: inline-flex;
+  grid-area: icons;
+  align-self: start;
+  gap: 4px;
+  margin-block-start: 8px;
+  color: var(--text-muted);
+}
+
+.thread-head__icons svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.thread-head__tags > .tag--pinned {
+  display: none;
+}
+
+/* A member's head keeps messages and following in the row and the rest behind "more" (the head-menus module). */
+.profile__actions > .head-menu {
+  flex: none;
+}
+
 /* The optional board badge under the title (docs/skins.md, "Optional elements") names the board, so the breadcrumb
    above the title is left out; the side column still lists the boards. */
 .thread-head__board {
@@ -1667,6 +1778,39 @@ html[data-composer-dock="open"] [data-composer-box] {
   display: none;
 }
 
+/* The post menu (the post-menu module): the like, the floor's link, the post's tools and Reply stay in the row; the
+   bookmark, the downvote, the tip and Quote are items of the tools' menu, each with its name in view. */
+.mod-tools__items > [data-post-menu] :is(.actions-bar__label, .floor__action-label) {
+  display: inline;
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+.mod-tools__items > [data-post-menu] :is(.icon-button, .floor__action, summary) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.mod-tools__items > [data-post-menu] :is(.icon-button, .floor__action, summary):hover {
+  background: var(--panel-hover);
+}
+
+.mod-tools__items > [data-post-menu] .tip-picker__panel {
+  position: static;
+  box-shadow: none;
+}
+
 /* Counts of nothing are left out, as Discourse draws a heart with no number; the opening post gets Reply too (the
    optional one, docs/skins.md, "Optional elements"). */
 .actions-bar__count[data-zero] {
@@ -1864,6 +2008,14 @@ html[data-composer-dock="open"] [data-composer-box] {
 
 /* Phones: the avatar on the start side, the reply count at the end of the title's line and the time under it, as
    bare numbers. */
+@media (max-width: 760px) {
+  /* A thread page's header begins with a way back to the thread's board, as Discourse's phone header does (the
+     optional back button, docs/skins.md, "Optional elements"). */
+  .masthead__back--thread {
+    display: inline-flex;
+  }
+}
+
 @media (max-width: 640px) {
   .rows--topics > .rows__item {
     grid-template-columns: 52px auto auto auto minmax(0, 1fr) auto auto;
@@ -1966,13 +2118,71 @@ html[data-composer-dock="open"] [data-composer-box] {
     padding-inline-end: 0;
   }
 
-  .floor:not(.floor--sub) {
-    grid-template-columns: 40px minmax(0, 1fr);
+  /* On phones a floor is Discourse's mobile post: the avatar beside the name and the time, and the post across the
+     floor's whole width under them. The body lends its items to the floor's grid, the head's to its first row. */
+  .floor {
+    grid-template-columns: 40px minmax(0, 1fr) auto auto;
+    column-gap: 10px;
+    row-gap: 10px;
+  }
+
+  .floor--sub {
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
   }
 
   .floor:not(.floor--sub) > .row-avatar {
     inline-size: 40px;
     block-size: 40px;
+  }
+
+  .floor > .row-avatar {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .floor > .row-body {
+    display: contents;
+  }
+
+  .floor > .row-body > * {
+    grid-column: 1 / -1;
+  }
+
+  .floor__head > .floor__byline {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    padding-inline-end: 0;
+  }
+
+  .floor__head > .floor__edited {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    padding-inline-end: 0;
+  }
+
+  .floor__head > .floor__time {
+    grid-column: 4;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .floor > .row-body > .floor__context {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-inline-end: 0;
+  }
+
+  /* The actions keep one line: Reply shows its icon alone, its name kept for screen readers. */
+  .actions-bar > .floor__action--reply .floor__action-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

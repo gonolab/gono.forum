@@ -10,7 +10,7 @@ use serde_json::json;
 use site::Site;
 
 /// Ledger's behavior modules, in the order of its manifest.
-const MODULES: [&str; 19] = [
+const MODULES: [&str; 21] = [
     "timeline",
     "progress",
     "header-title",
@@ -30,6 +30,8 @@ const MODULES: [&str; 19] = [
     "inline-replies",
     "user-card",
     "short-dates",
+    "post-menu",
+    "head-menus",
 ];
 
 /// Makes Ledger the site's skin, with `palette` or its default one.
@@ -711,5 +713,64 @@ async fn ledger_welcomes_lists_and_ends_pages_as_discourse_does() {
     assert_eq!(missing.status, StatusCode::NOT_FOUND);
     assert!(missing.body.contains("<form class=\"error-page__search\""));
     assert!(!missing.body.contains("error-page__topics"));
+    site.services.cleanup().await.unwrap();
+}
+
+#[tokio::test]
+async fn ledger_marks_pinned_titles_leads_back_and_lists_a_members_own_places() {
+    let site = Site::new(true).await;
+    let pinned = site
+        .scalar("SELECT tid FROM gonof_forum_thread WHERE displayorder>0 ORDER BY tid LIMIT 1")
+        .await;
+    let slug = site
+        .text(&format!(
+            "SELECT f.slug FROM gonof_forum_forum f JOIN gonof_forum_thread t ON t.fid=f.fid WHERE t.tid={pinned}"
+        ))
+        .await;
+    // The default skin writes the optional icons before a pinned thread's title and the back button in its header.
+    let plain = site.get(&format!("/thread-{pinned}"), None).await;
+    assert_eq!(plain.status, StatusCode::OK);
+    let head = part(&plain.body, "<header class=\"thread-head\">", "</header>");
+    assert!(
+        head.contains("<span class=\"thread-head__icons\" data-optional><span class=\"row-icon row-icon--pinned\" data-optional>"),
+        "{head}"
+    );
+    assert!(
+        head.find("thread-head__icons").unwrap() < head.find("id=\"thread-title\"").unwrap(),
+        "{head}"
+    );
+    let header = part(&plain.body, "<header class=\"masthead\">", "</header>");
+    assert!(
+        header.contains(&format!(
+            "<a class=\"masthead__back masthead__back--thread\" href=\"/{slug}\" aria-label=\"Back\" title=\"Back\" data-optional>"
+        )),
+        "{header}"
+    );
+    // Other pages have no such button.
+    let home = site.get("/", None).await;
+    assert!(!home.body.contains("masthead__back--thread"));
+
+    use_ledger(&site, None).await;
+    // The side column's optional entries: none for visitors, a member's threads and messages, and for staff
+    // content management.
+    let side =
+        |html: &str| part(html, "<div class=\"side-nav\" data-side-nav>", "<main ").to_owned();
+    let visitor = side(&site.get("/", None).await.body);
+    assert!(!visitor.contains("href=\"/my/threads\""), "{visitor}");
+    let member = side(&site.get("/", Some(&site.member)).await.body);
+    for href in ["/my/threads", "/my/messages"] {
+        assert!(
+            member.contains(&format!(
+                "<li data-optional><a class=\"block-site__link\" href=\"{href}\""
+            )),
+            "{href}: {member}"
+        );
+    }
+    assert!(!member.contains("href=\"/manage\""), "{member}");
+    let admin = side(&site.get("/", Some(&site.admin)).await.body);
+    assert!(
+        admin.contains("<li data-optional><a class=\"block-site__link\" href=\"/manage\""),
+        "{admin}"
+    );
     site.services.cleanup().await.unwrap();
 }

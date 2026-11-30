@@ -83,4 +83,6 @@ enabled = [
   "inline-replies",
   "user-card",
   "short-dates",
+  "post-menu",
+  "head-menus",
 ]

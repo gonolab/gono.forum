@@ -685,6 +685,101 @@ for (const instance of instances().filter((instance) => instance.content === 'fi
       expect((await time.textContent()).trim()).not.toBe(title.trim());
     });
 
+    // Ledger's post-menu module: the like, a link, the tools' menu and Reply stay in a post's actions; the bookmark,
+    // the downvote, the tip and Quote are items of the menu.
+    test('ledger: a post keeps the like, a link, its menu and Reply', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: instance.origin });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-104`);
+      const opening = page.locator('.floor--opening .actions-bar');
+      const link = opening.locator(':scope > button.post-menu__link');
+      await expect(link).toBeVisible();
+      const items = opening.locator('.mod-tools__items');
+      await expect(items.locator(':scope > .favorite-control[data-post-menu]')).toHaveCount(1);
+      await expect(opening.locator(':scope > .favorite-control')).toHaveCount(0);
+      await expect(items).toBeHidden();
+      await opening.locator('.mod-tools__toggle').click();
+      await expect(items.locator(':scope > .favorite-control')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(items).toBeHidden();
+      const replies = page.locator('#topic-replies .floor .actions-bar');
+      await expect(replies.locator(':scope > .floor__action--quote')).toHaveCount(0);
+      expect(await replies.locator('.mod-tools__items > .floor__action--quote[data-post-menu]').count()).toBeGreaterThan(0);
+      await link.click();
+      await expect(link).toHaveAttribute('data-copied', '');
+      await expect(page.locator('p.post-menu__status')).not.toHaveText('');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/thread-104#floor-1$/);
+    });
+
+    // Ledger's head-menus module: blocking and reporting a member, and following or filtering a board, behind a menu.
+    test('ledger: a member\'s and a board\'s less used actions are menus', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-103`);
+      const space = await page.locator('#topic-replies .floor__byline a.row-author').first().getAttribute('href');
+      await page.goto(`${instance.origin}${space}`);
+      const member = page.locator('[data-profile-head] details.head-menu--member');
+      const toggle = member.locator(':scope > summary.head-menu__toggle');
+      await expect(toggle).toBeVisible();
+      const report = member.locator('a[href*="target_type=profile"]');
+      await expect(report).toBeHidden();
+      await toggle.click();
+      await expect(report).toBeVisible();
+      await expect(member.locator('form.social-control[action$="/block"]')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(report).toBeHidden();
+      await expect(toggle).toBeFocused();
+      const board = await page.locator('.rows__item[data-member-pid] .profile__meta-board').first().getAttribute('href');
+      await page.goto(`${instance.origin}${board}`);
+      const bell = page.locator('.board-head__actions > details.head-menu--board');
+      await expect(bell.locator(':scope > summary')).toBeVisible();
+      await expect(bell.locator('.head-menu__items')).toBeHidden();
+      await bell.locator(':scope > summary').click();
+      await expect(bell.locator('.head-menu__items .social-control').first()).toBeVisible();
+      await page.locator('.rows--topics').click({ position: { x: 5, y: 5 } });
+      await expect(bell.locator('.head-menu__items')).toBeHidden();
+    });
+
+    test('ledger: a phone post stands beside its avatar and spans the floor', async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-103`);
+      await expect(page.locator('a.masthead__back--thread')).toBeVisible();
+      const floor = page.locator('#topic-replies .floor:not(.floor--sub)').first();
+      const box = await floor.evaluate((element) => {
+        const rect = (selector) => element.querySelector(selector).getBoundingClientRect();
+        const avatar = rect(':scope > .row-avatar');
+        const name = rect('.floor__byline');
+        const prose = rect('.prose');
+        return { avatar: avatar.top + avatar.height / 2, name: name.top + name.height / 2, avatarLeft: avatar.left, proseLeft: prose.left };
+      });
+      expect(Math.abs(box.avatar - box.name)).toBeLessThan(12);
+      expect(Math.abs(box.proseLeft - box.avatarLeft)).toBeLessThan(2);
+      const actions = floor.locator(':scope > .row-body > .actions-bar');
+      // One line: the actions' middles are within a few pixels of each other.
+      const spread = await actions.evaluate((bar) => {
+        const middles = [...bar.children].filter((child) => child.getClientRects().length).map((child) => { const rect = child.getBoundingClientRect(); return rect.top + rect.height / 2; });
+        return Math.max(...middles) - Math.min(...middles);
+      });
+      expect(spread).toBeLessThan(8);
+    });
+
+    test('ledger: the timeline names the day at its first end', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await preview(page, instance, 'ledger');
+      await page.goto(`${instance.origin}/thread-103`);
+      const first = page.locator('.timeline__end--first time');
+      await expect(first).toHaveAttribute('data-short-date', '');
+      const expected = await first.evaluate((time) => {
+        const at = new Date(time.dateTime);
+        const year = at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+        return new Intl.DateTimeFormat(document.documentElement.lang, { ...year, month: 'short', day: 'numeric' }).format(at);
+      });
+      await expect(first).toHaveText(expected);
+      await expect(page.locator('.timeline__date')).toHaveText(expected);
+    });
+
     test('ledger: a phone shows the floor being read and opens the timeline', async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await preview(page, instance, 'ledger');
