@@ -818,8 +818,12 @@ mod tests {
             // Dropping the socket ends the handshake, so the client fails at once instead of at its timeout.
             first[0]
         });
+        // The closed connection is what ends the attempt, not the timeout: with the default two seconds a busy machine
+        // (a full test run) could time the client out after it connected and before it sent its ClientHello, and the
+        // listener read an empty connection ("early eof").
         let config = RedisConfig {
             url: format!("rediss://127.0.0.1:{port}/0"),
+            timeout_milliseconds: 60_000,
             ..RedisConfig::default()
         };
         let Err(error) = Cache::connect(&config).await else {
