@@ -331,7 +331,7 @@ body {
 /* The board's glyph on a 60px square in its color (or its uploaded icon at that size) beside the name, with the
    counts as stat badges under the name (the board head's optional counts, docs/skins.md, "Optional elements"). The
    head is a grid then, and the wrapper of icon and name gives up its box, so the icon can stand
-   beside both lines. */
+   beside both lines. The square's size, --atrium-head-icon, is also the grid's first column; phones make it 48px. */
 .board-head__glyph {
   display: grid;
   place-items: center;
@@ -340,10 +340,14 @@ body {
   color: var(--board-on-color, var(--text));
 }
 
+.board-head {
+  --atrium-head-icon: 60px;
+}
+
 .board-head__glyph,
 .board-head__icon {
-  inline-size: 60px;
-  block-size: 60px;
+  inline-size: var(--atrium-head-icon);
+  block-size: var(--atrium-head-icon);
 }
 
 .board-head__glyph > svg {
@@ -358,7 +362,7 @@ body {
 
 .panel.board-head:has(> .board-head__top > :is(.board-head__glyph, .board-head__icon)) {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-columns: var(--atrium-head-icon) minmax(0, 1fr);
   column-gap: 16px;
 }
 
@@ -417,25 +421,36 @@ body {
    tags, which hold nothing focusable, so the focus order stays the visual order. Padding at the start holds the
    avatar. Above 900px likes, replies and views become stat boxes, each number over its word (the optional likes and
    words, docs/skins.md, "Optional elements"), and the last activity a column on the end side; narrower, they are
-   badges on the labels line (see the breakpoints). */
+   badges on the labels line (see the breakpoints).
+
+   The row's sizes are written once, as --atrium-row-* variables on the row, and what stands at an offset is placed
+   from them with calc(): the row's block padding (where the avatar, the boxes and the column start), the room at its
+   start for the avatar, and the least height of its content, as tall as a stat box, which is placed absolutely and
+   so holds nothing open (on phones, as tall as the avatar). The phone rules change the variables, not the rules. */
 .rows--topics > * + * {
   border-block-start: 0;
 }
 
 .rows--topics > .rows__item {
+  --atrium-row-pad: 24px;
+  /* The core's 40px avatar and 16px. */
+  --atrium-row-indent: calc(40px + 16px);
+  --atrium-row-h: 56px;
+  /* The last replier's avatar (from the posters, below). */
+  --atrium-row-replier: 20px;
   position: relative;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  min-block-size: 56px;
-  padding-block: 24px;
-  padding-inline: 56px 0;
+  min-block-size: var(--atrium-row-h);
+  padding-block: var(--atrium-row-pad);
+  padding-inline: var(--atrium-row-indent) 0;
   border-block-end: 1px solid var(--line);
 }
 
 .rows--topics > .rows__item > .row-avatar {
   position: absolute;
-  inset-block-start: 24px;
+  inset-block-start: var(--atrium-row-pad);
   inset-inline-start: 0;
 }
 
@@ -544,15 +559,15 @@ body {
 }
 
 .rows--topics .row-poster--latest > .avatar {
-  inline-size: 20px;
-  block-size: 20px;
+  inline-size: var(--atrium-row-replier);
+  block-size: var(--atrium-row-replier);
   font-size: 9px;
 }
 
 /* Wide rows: the stat boxes and the last-activity column sit in the padding at the end of the row: three 84px boxes
-   4px apart, 16px, then the 240px column. A box has room for the longest count a list writes, which shortens them
-   from 10,000 (docs/skins.md, "Counts"). A pinned thread keeps its tag, and the pin icon is left out (phones show the
-   icon instead, as the core does). */
+   4px apart, 16px, then the 240px column, and 12px between the text and the boxes. A box has room for the longest
+   count a list writes, which shortens them from 10,000 (docs/skins.md, "Counts"). A pinned thread keeps its tag, and
+   the pin icon is left out (phones show the icon instead, as the core does). */
 @media (min-width: 641px) {
   .rows--topics .row-icon--pinned {
     display: none;
@@ -564,8 +579,21 @@ body {
 }
 
 @media (min-width: 901px) {
+  /* Each box and the column stand at the end offset of the one after them plus its width and the space between, and
+     the row's end padding holds them all. The column has two lines, each half a box tall: the last replier over the
+     time. Its text starts after its 2px rule and 12px, and after the last replier's avatar and 6px where there is
+     one. */
   .rows--topics > .rows__item {
-    padding-inline-end: 528px;
+    --atrium-row-stat-w: 84px;
+    --atrium-row-stat-gap: 4px;
+    --atrium-row-column-w: 240px;
+    --atrium-row-column-pad: 12px;
+    --atrium-row-column-line: calc(var(--atrium-row-h) / 2);
+    --atrium-row-column-text: calc(var(--atrium-row-column-pad) + var(--atrium-row-replier) + 6px);
+    --atrium-row-views-end: calc(var(--atrium-row-column-w) + 16px);
+    --atrium-row-replies-end: calc(var(--atrium-row-views-end) + var(--atrium-row-stat-w) + var(--atrium-row-stat-gap));
+    --atrium-row-likes-end: calc(var(--atrium-row-replies-end) + var(--atrium-row-stat-w) + var(--atrium-row-stat-gap));
+    padding-inline-end: calc(var(--atrium-row-likes-end) + var(--atrium-row-stat-w) + 12px);
   }
 
   .rows--topics .row-meta__started[data-optional] {
@@ -577,11 +605,11 @@ body {
   .rows--topics :is(.row-meta__replies, .row-meta__views),
   .rows--topics .row-meta__likes[data-optional] {
     position: absolute;
-    inset-block-start: 24px;
+    inset-block-start: var(--atrium-row-pad);
     display: flex;
     flex-direction: column;
-    inline-size: 84px;
-    block-size: 56px;
+    inline-size: var(--atrium-row-stat-w);
+    block-size: var(--atrium-row-h);
     border-radius: var(--r-sm);
     background: var(--panel-alt);
   }
@@ -598,15 +626,15 @@ body {
   }
 
   .rows--topics .row-meta__likes {
-    inset-inline-end: 432px;
+    inset-inline-end: var(--atrium-row-likes-end);
   }
 
   .rows--topics .row-meta__replies {
-    inset-inline-end: 344px;
+    inset-inline-end: var(--atrium-row-replies-end);
   }
 
   .rows--topics .row-meta__views {
-    inset-inline-end: 256px;
+    inset-inline-end: var(--atrium-row-views-end);
   }
 
   .rows--topics :is(.row-meta__likes, .row-meta__replies, .row-meta__views) .stat {
@@ -623,36 +651,37 @@ body {
   .rows--topics :is(.row-meta__last, .row-meta__time) {
     position: absolute;
     inset-inline-end: 0;
-    inline-size: 240px;
-    block-size: 28px;
-    padding-inline-start: 12px;
+    inline-size: var(--atrium-row-column-w);
+    block-size: var(--atrium-row-column-line);
+    padding-inline-start: var(--atrium-row-column-pad);
     border-inline-start: 2px solid var(--board-color, var(--line-strong));
   }
 
   .rows--topics .row-meta__last {
-    inset-block-start: 24px;
+    inset-block-start: var(--atrium-row-pad);
   }
 
   .rows--topics .row-meta__time {
-    inset-block-start: 52px;
+    inset-block-start: calc(var(--atrium-row-pad) + var(--atrium-row-column-line));
   }
 
   .rows--topics .rows__item:not(:has(.row-meta__last)) .row-meta__time {
-    inset-block-start: 24px;
-    block-size: 56px;
+    inset-block-start: var(--atrium-row-pad);
+    block-size: var(--atrium-row-h);
   }
 
+  /* The last replier's avatar, centered on the first line of the column where its text starts. */
   .rows--topics > .rows__item > .row-posters {
     position: absolute;
-    inset-block-start: 28px;
-    inset-inline-end: 206px;
+    inset-block-start: calc(var(--atrium-row-pad) + (var(--atrium-row-column-line) - var(--atrium-row-replier)) / 2);
+    inset-inline-end: calc(var(--atrium-row-column-w) - 2px - var(--atrium-row-column-pad) - var(--atrium-row-replier));
     display: block;
-    inline-size: 20px;
-    block-size: 20px;
+    inline-size: var(--atrium-row-replier);
+    block-size: var(--atrium-row-replier);
   }
 
   .rows--topics > .rows__item:has(.row-poster--latest) .row-meta__last {
-    padding-inline-start: 38px;
+    padding-inline-start: var(--atrium-row-column-text);
   }
 
   .rows--topics > .rows__item:has(.row-poster--latest) .row-meta__last > .meta-glyph {
@@ -660,17 +689,17 @@ body {
   }
 
   /* With the optional excerpt of the last reply (docs/skins.md, "Optional elements") the column reads as a teaser:
-     the last replier's avatar and the time on one line, then two lines of what they wrote. The replier's name, which
-     the avatar stands for, stays for screen readers only. */
+     the last replier's avatar and the time on one line as tall as the avatar, then two lines of what they wrote in
+     the rest of the column. The replier's name, which the avatar stands for, stays for screen readers only. */
   .rows--topics .row-last-excerpt[data-optional] {
     position: absolute;
-    inset-block-start: 44px;
+    inset-block-start: calc(var(--atrium-row-pad) + var(--atrium-row-replier));
     inset-inline-end: 0;
     display: -webkit-box;
     box-sizing: border-box;
-    inline-size: 240px;
-    block-size: 36px;
-    padding-inline-start: 12px;
+    inline-size: var(--atrium-row-column-w);
+    block-size: calc(var(--atrium-row-h) - var(--atrium-row-replier));
+    padding-inline-start: var(--atrium-row-column-pad);
     border-inline-start: 2px solid var(--board-color, var(--line-strong));
     font-size: 12px;
   }
@@ -684,16 +713,16 @@ body {
   }
 
   .rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__time {
-    inset-block-start: 24px;
-    block-size: 20px;
+    inset-block-start: var(--atrium-row-pad);
+    block-size: var(--atrium-row-replier);
   }
 
   .rows--topics > .rows__item:has(.row-last-excerpt):has(.row-poster--latest) .row-meta__time {
-    padding-inline-start: 38px;
+    padding-inline-start: var(--atrium-row-column-text);
   }
 
   .rows--topics > .rows__item:has(.row-last-excerpt) > .row-posters {
-    inset-block-start: 24px;
+    inset-block-start: var(--atrium-row-pad);
   }
 }
 
@@ -748,7 +777,8 @@ body {
 
 /* The directory home (docs/skins.md, "Board directory home"): flat rows, the glyph on a square in the board's color,
    the counts as stat boxes (number over word, whatever order the language writes them in) and the latest thread
-   beside a rule in the board's color. */
+   beside a rule in the board's color. The square's size is --atrium-board-square, which the phone layout also indents
+   by. */
 .board-dir__title {
   font-size: 22px;
   font-weight: 500;
@@ -756,6 +786,7 @@ body {
 }
 
 .board-dir__item {
+  --atrium-board-square: 40px;
   border-block-end: 1px solid var(--line);
 }
 
@@ -766,8 +797,8 @@ body {
 }
 
 .board-dir__icon {
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: var(--atrium-board-square);
+  block-size: var(--atrium-board-square);
   background: var(--board-color, var(--panel-alt));
   color: var(--board-on-color, var(--text));
 }
@@ -781,8 +812,8 @@ body {
 .board-dir__board:not(:has(> .board-dir__icon))::before {
   content: "";
   flex: none;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: var(--atrium-board-square);
+  block-size: var(--atrium-board-square);
   border-radius: var(--r-sm);
   background-color: var(--board-color, var(--panel-hover));
   background-image: radial-gradient(circle, var(--board-on-color, var(--text-muted)) 3px, transparent 3.5px);
@@ -1146,7 +1177,8 @@ body {
 
 /* The opening post and the top-level replies hang on a 2px rule 24px in from the start edge, the 48px avatar centered
    on it; nested replies keep the core's rule at their start edge. Phones keep the core's floors, the avatar beside
-   the head. */
+   the head. The rule stands half an avatar (--atrium-rail-avatar) in, the avatar's half beyond it is the floor's first
+   column, and the avatar moves back by its other half and half the rule. */
 .rows--posts > * + * {
   border-block-start: 0;
 }
@@ -1163,17 +1195,18 @@ body {
 @media (min-width: 641px) {
   .thread > .floor--opening,
   .rows--posts > .floor {
-    grid-template-columns: 24px minmax(0, 1fr);
+    --atrium-rail-avatar: 48px;
+    grid-template-columns: calc(var(--atrium-rail-avatar) / 2) minmax(0, 1fr);
     column-gap: 20px;
-    margin-inline-start: 24px;
+    margin-inline-start: calc(var(--atrium-rail-avatar) / 2);
     border-inline-start: 2px solid var(--line);
   }
 
   .thread > .floor--opening > .row-avatar,
   .rows--posts > .floor > .row-avatar {
-    inline-size: 48px;
-    block-size: 48px;
-    margin-inline-start: -25px;
+    inline-size: var(--atrium-rail-avatar);
+    block-size: var(--atrium-rail-avatar);
+    margin-inline-start: calc(var(--atrium-rail-avatar) / -2 - 2px / 2);
   }
 }
 
@@ -1346,14 +1379,14 @@ body {
     display: none;
   }
 
-  /* One column: the counts and the latest thread start where the name does, beside the 40px square and its 12px gap
-     (the core indents them for its own 36px icon, and only where a board has one). */
+  /* One column: the counts and the latest thread start where the name does, beside the square and the core's 12px
+     gap after it (the core indents them for its own 36px icon, and only where a board has one). */
   .board-dir__item > .board-dir__counts {
-    padding-inline-start: 52px;
+    padding-inline-start: calc(var(--atrium-board-square) + 12px);
   }
 
   .board-dir__item > .board-dir__last {
-    margin-inline-start: 52px;
+    margin-inline-start: calc(var(--atrium-board-square) + 12px);
   }
 }
 
@@ -1382,13 +1415,9 @@ body {
      The meta line then holds only the two figures: it is one box again, so they wrap together, and it moves after
      the badge; it holds nothing focusable that shows, so the focus order stays the visual order. */
   .rows--topics > .rows__item {
-    min-block-size: 40px;
-    padding-block: 14px;
-    padding-inline-start: 52px;
-  }
-
-  .rows--topics > .rows__item > .row-avatar {
-    inset-block-start: 14px;
+    --atrium-row-pad: 14px;
+    --atrium-row-indent: calc(40px + 12px);
+    --atrium-row-h: 40px;
   }
 
   .rows--topics :is(.row-meta__author, .row-meta__last) {
@@ -1431,14 +1460,11 @@ body {
     gap: 4px;
   }
 
-  .board-head__glyph,
-  .board-head__icon {
-    inline-size: 48px;
-    block-size: 48px;
+  .board-head {
+    --atrium-head-icon: 48px;
   }
 
   .panel.board-head:has(> .board-head__top > :is(.board-head__glyph, .board-head__icon)) {
-    grid-template-columns: 48px minmax(0, 1fr);
     column-gap: 12px;
   }
 
