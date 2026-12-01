@@ -795,6 +795,16 @@
   font-size: 20px;
 }
 
+/* The columns of the topic rows and of their heads, and the counts of the table block, are written once here: the
+   posters, the replies, the views and the last activity. Narrower lists leave the views out by making their track
+   0 (see the breakpoints): the rows have no column gap, so a track of nothing takes no room. */
+:is(.rows-head, .rows--topics > .rows__item, .block-table__table) {
+  --ledger-posters-w: 140px;
+  --ledger-count-w: 64px;
+  --ledger-views-w: var(--ledger-count-w);
+  --ledger-time-w: 104px;
+}
+
 /* The optional column heads (docs/skins.md, "Optional elements") over the rows' columns: the topic, then replies,
    views and activity above their numbers; the poster column has no head. Phone rows are no longer columns, so they
    have no heads: the core keeps them hidden there. */
@@ -805,7 +815,9 @@
 }
 
 .rows-head {
-  grid-template-columns: minmax(0, 1fr) 140px 64px 64px 104px;
+  grid-template-columns:
+    minmax(0, 1fr) var(--ledger-posters-w) var(--ledger-count-w) var(--ledger-views-w)
+    var(--ledger-time-w);
   grid-template-areas: "topic . replies views activity";
   align-items: center;
   padding-block: 10px;
@@ -843,7 +855,9 @@
    infinite-scroll module), and a thread page loads its later floors the same way. */
 .rows--topics > .rows__item {
   display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto 140px 64px 64px 104px;
+  grid-template-columns:
+    auto auto auto minmax(0, 1fr) auto var(--ledger-posters-w) var(--ledger-count-w) var(--ledger-views-w)
+    var(--ledger-time-w);
   grid-template-areas:
     "title title title title pages posters replies views time"
     "chip featured kind unread . posters replies views time";
@@ -1770,11 +1784,11 @@ html[data-composer-dock="open"] [data-composer-box] {
 }
 
 .block-table__table :is(.block-table__replies, .block-table__views) {
-  min-inline-size: 64px;
+  min-inline-size: var(--ledger-count-w);
 }
 
 .block-table__table .block-table__time {
-  min-inline-size: 104px;
+  min-inline-size: var(--ledger-time-w);
 }
 
 .block-table__table td.block-table__replies {
@@ -1881,31 +1895,15 @@ html[data-composer-dock="open"] [data-composer-box] {
 }
 
 /* Breakpoints (docs/styles.md, "Breakpoints"). The lists have no aside, so their main column keeps all four columns
-   until the page becomes one column at 760px; narrower lists lose the views column first. A layout that gives the
-   lists an aside again narrows them, and they lose it from 900px down (:where keeps these rules below the phone
-   grid at 640px). */
+   until the page becomes one column at 760px; narrower lists lose the views column first, its track made 0. A layout
+   that gives the lists an aside again narrows them, and they lose it from 900px down. */
 @media (max-width: 900px) {
   [data-forum-directory] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  :where(.layout:has(> .layout__aside > *)) .rows--topics > .rows__item {
-    grid-template-columns: auto auto auto minmax(0, 1fr) auto 140px 64px 104px;
-    grid-template-areas:
-      "title title title title pages posters replies time"
-      "chip featured kind unread . posters replies time";
-  }
-
-  :where(.layout:has(> .layout__aside > *)) .rows--topics > .rows__item:has(> .row-body .row-opening-excerpt) {
-    grid-template-areas:
-      "title title title title pages posters replies time"
-      "chip featured kind unread . posters replies time"
-      "excerpt excerpt excerpt excerpt excerpt posters replies time";
-  }
-
-  :where(.layout:has(> .layout__aside > *)) .rows-head {
-    grid-template-columns: minmax(0, 1fr) 140px 64px 104px;
-    grid-template-areas: "topic . replies activity";
+  :where(.layout:has(> .layout__aside > *)) :is(.rows-head, .rows--topics > .rows__item) {
+    --ledger-views-w: 0px;
   }
 
   :where(.layout:has(> .layout__aside > *)) :is(.rows--topics .row-meta__views, .rows-head__views) {
@@ -1923,23 +1921,8 @@ html[data-composer-dock="open"] [data-composer-box] {
     padding-inline: 14px;
   }
 
-  .rows--topics > .rows__item {
-    grid-template-columns: auto auto auto minmax(0, 1fr) auto 140px 64px 104px;
-    grid-template-areas:
-      "title title title title pages posters replies time"
-      "chip featured kind unread . posters replies time";
-  }
-
-  .rows--topics > .rows__item:has(> .row-body .row-opening-excerpt) {
-    grid-template-areas:
-      "title title title title pages posters replies time"
-      "chip featured kind unread . posters replies time"
-      "excerpt excerpt excerpt excerpt excerpt posters replies time";
-  }
-
-  .rows-head {
-    grid-template-columns: minmax(0, 1fr) 140px 64px 104px;
-    grid-template-areas: "topic . replies activity";
+  :is(.rows-head, .rows--topics > .rows__item) {
+    --ledger-views-w: 0px;
   }
 
   .rows--topics .row-meta__views,
