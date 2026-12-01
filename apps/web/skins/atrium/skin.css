@@ -425,8 +425,9 @@ body {
 
    The row's sizes are written once, as --atrium-row-* variables on the row, and what stands at an offset is placed
    from them with calc(): the row's block padding (where the avatar, the boxes and the column start), the room at its
-   start for the avatar, and the least height of its content, as tall as a stat box, which is placed absolutely and
-   so holds nothing open (on phones, as tall as the avatar). The phone rules change the variables, not the rules. */
+   start for the avatar, and the least height of its content: as tall as the avatar, and above 900px as tall as a
+   stat box, which is placed absolutely and so holds nothing open. The phone rules change the variables, not the
+   rules. */
 .rows--topics > * + * {
   border-block-start: 0;
 }
@@ -435,7 +436,8 @@ body {
   --atrium-row-pad: 24px;
   /* The core's 40px avatar and 16px. */
   --atrium-row-indent: calc(40px + 16px);
-  --atrium-row-h: 56px;
+  /* The core's 40px avatar. */
+  --atrium-row-h: 40px;
   /* The last replier's avatar (from the posters, below). */
   --atrium-row-replier: 20px;
   position: relative;
@@ -584,6 +586,7 @@ body {
      time. Its text starts after its 2px rule and 12px, and after the last replier's avatar and 6px where there is
      one. */
   .rows--topics > .rows__item {
+    --atrium-row-h: 56px;
     --atrium-row-stat-w: 84px;
     --atrium-row-stat-gap: 4px;
     --atrium-row-column-w: 240px;
@@ -777,8 +780,14 @@ body {
 
 /* The directory home (docs/skins.md, "Board directory home"): flat rows, the glyph on a square in the board's color,
    the counts as stat boxes (number over word, whatever order the language writes them in) and the latest thread
-   beside a rule in the board's color. The square's size is --atrium-board-square, which the phone layout also indents
-   by. */
+   beside a rule in the board's color. The square and the glyph on it are --atrium-board-square and
+   --atrium-board-glyph, on the main column, so the forum directory (below) draws the same square; the phone layout
+   indents by the square. */
+.site-main {
+  --atrium-board-square: 40px;
+  --atrium-board-glyph: 22px;
+}
+
 .board-dir__title {
   font-size: 22px;
   font-weight: 500;
@@ -786,7 +795,6 @@ body {
 }
 
 .board-dir__item {
-  --atrium-board-square: 40px;
   border-block-end: 1px solid var(--line);
 }
 
@@ -804,8 +812,8 @@ body {
 }
 
 .board-dir__glyph {
-  inline-size: 22px;
-  block-size: 22px;
+  inline-size: var(--atrium-board-glyph);
+  block-size: var(--atrium-board-glyph);
 }
 
 /* A board without a glyph or an icon keeps the square, with a dot, so every name starts at the same place. */
@@ -992,10 +1000,12 @@ body {
 /* The forum directory page (site/forums.html) in the same manner: flat rows, large names, counts as stat badges.
    Each top-level board opens with its glyph on a square in its color, as in the board directory: a dot for a board
    without a glyph, a neutral square for one without a color. A board with an uploaded icon shows that instead.
-   Child boards keep their place beside their parent's rule, with names a size smaller. */
+   Child boards keep their place beside their parent's rule, with names a size smaller. The glyph is drawn over the
+   square, centered on it, from the row's top padding. */
 .rows[data-forum-directory] > .rows__item {
+  --atrium-forum-row-pad: 16px;
   position: relative;
-  padding-block: 16px;
+  padding-block: var(--atrium-forum-row-pad);
   padding-inline: 0;
 }
 
@@ -1006,8 +1016,8 @@ body {
 .rows[data-forum-directory] > .rows__item:not(:has(> .row-avatar))::before {
   content: "";
   flex: none;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: var(--atrium-board-square);
+  block-size: var(--atrium-board-square);
   border-radius: var(--r-sm);
   background: var(--board-color, var(--panel-hover));
 }
@@ -1015,10 +1025,10 @@ body {
 .rows[data-forum-directory] > .rows__item:not(:has(> .row-avatar))::after {
   content: "";
   position: absolute;
-  inset-block-start: 25px;
-  inset-inline-start: 9px;
-  inline-size: 22px;
-  block-size: 22px;
+  inset-block-start: calc(var(--atrium-forum-row-pad) + (var(--atrium-board-square) - var(--atrium-board-glyph)) / 2);
+  inset-inline-start: calc((var(--atrium-board-square) - var(--atrium-board-glyph)) / 2);
+  inline-size: var(--atrium-board-glyph);
+  block-size: var(--atrium-board-glyph);
   background: var(--board-on-color, var(--text-muted));
   mask-image: var(--board-glyph, radial-gradient(circle, currentColor 28%, transparent 32%));
   mask-size: 100% 100%;
@@ -1417,7 +1427,6 @@ body {
   .rows--topics > .rows__item {
     --atrium-row-pad: 14px;
     --atrium-row-indent: calc(40px + 12px);
-    --atrium-row-h: 40px;
   }
 
   .rows--topics :is(.row-meta__author, .row-meta__last) {
