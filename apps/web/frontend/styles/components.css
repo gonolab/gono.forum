@@ -1269,12 +1269,6 @@ a.row-title:hover {
   text-decoration: underline;
 }
 
-/* On a board's own page the badge would name the page's board on every row: only the rows that name a board of
-   their own (a child board's threads) keep it. */
-.site-main:has(.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-end {
-  display: none;
-}
-
 .meta-glyph {
   flex: none;
   inline-size: 14px;
@@ -1984,9 +1978,8 @@ a.person__name:hover {
     padding-inline: 12px;
   }
 
-  /* Only the first pinned row of a page stays on phones: a list that follows the cross-forum pins shows none. */
-  .rows--topics > .rows__item--pinned ~ .rows__item--pinned,
-  [data-cross-pins] ~ .rows--topics > .rows__item--pinned {
+  /* Only the first pinned row of a page stays on phones; the page marks the others (docs/skins.md, "List rows"). */
+  .rows__item--pinned-extra {
     display: none;
   }
 

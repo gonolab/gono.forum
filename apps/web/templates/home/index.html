@@ -97,7 +97,7 @@
             The row's class names, data attributes and [data-optional] elements are the skin hooks of docs/skins.md, "List rows"; site.js marks unread rows from data-maxposition and the row's time (docs/skins.md, "Unread"). #}
         <ul class="rows rows--topics" aria-label="{{ p.t.home_thread_list() }}" data-scroll-list>
           {%- for row in rows %}
-          <li class="rows__item{% if row.thread.pinned && !pinned_view %} rows__item--pinned{% endif %}" data-thread-id="{{ row.thread.id }}" data-maxposition="{{ row.thread.max_position }}" data-board="{{ row.thread.fid }}"{% if !row.thread.kind_code().is_empty() %} data-kind="{{ row.thread.kind_code() }}"{% endif %}{% let state = row.thread.state_tokens() %}{% if !state.is_empty() %} data-state="{{ state }}"{% endif %}>
+          <li class="rows__item{% if row.thread.pinned && !pinned_view %} rows__item--pinned{% endif %}{% if row.pinned_extra %} rows__item--pinned-extra{% endif %}" data-thread-id="{{ row.thread.id }}" data-maxposition="{{ row.thread.max_position }}" data-board="{{ row.thread.fid }}"{% if !row.thread.kind_code().is_empty() %} data-kind="{{ row.thread.kind_code() }}"{% endif %}{% let state = row.thread.state_tokens() %}{% if !state.is_empty() %} data-state="{{ state }}"{% endif %}>
             <span class="row-avatar">{% let avatar = row.avatar %}{% include "partials/avatar.html" %}</span>
             <div class="row-body">
               <div class="row-headline">
@@ -145,8 +145,8 @@
             </div>
             {#- The poster avatars: the author, then the recent posters with the latest last, each named for screen readers (docs/skins.md, "List rows"). #}
             <span class="row-posters"><span class="sr-only">{{ p.t.home_posters() }}</span>{% for poster in row.posters %}<span class="row-poster{% if loop.first %} row-poster--author{% endif %}{% if poster.latest %} row-poster--latest{% endif %}">{% let avatar = poster.avatar %}{% include "partials/avatar.html" %}<span class="sr-only" translate="no">{{ poster.name }}</span></span>{% endfor %}</span>
-            {#- The board badge; it stands in for .row-meta__board, which the core hides in these lists (docs/skins.md, "List rows"). #}
-            <span class="row-end"><a class="board-chip" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a></span>
+            {#- The board badge; it stands in for .row-meta__board, which the core hides in these lists, and is hidden on its own board's page, where it would name the page's board (docs/skins.md, "List rows"). #}
+            <span class="row-end"{% if row.own_board %} hidden{% endif %}><a class="board-chip" href="{{ crate::site::base() }}/{{ row.forum_slug }}">{{ row.forum_name }}</a></span>
           </li>
           {%- else %}
           <li class="empty">{{ p.t.home_empty() }}</li>

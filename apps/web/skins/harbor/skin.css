@@ -510,13 +510,6 @@
   }
 }
 
-/* On a board page the label would repeat the page's board: only the rows that name a board of their own (child
-   boards, and pins from other boards) keep theirs. Search results have a board head too, without data-board, and keep
-   every label. */
-.site-main:has(.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-end {
-  display: none;
-}
-
 /* Shown at every width: the core hides board chips from 420px down, where this label sits on a line of its own. */
 .rows--topics .board-chip {
   display: inline-flex;
@@ -1192,8 +1185,7 @@ html:not([data-composer-dock="open"]) .reply-box {
     margin-inline-start: 8px;
   }
 
-  .rows--topics > .rows__item:not(:has(> .row-end:not([hidden]))) > .row-body > .row-meta,
-  .site-main:has(.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-body > .row-meta {
+  .rows--topics > .rows__item:not(:has(> .row-end:not([hidden]))) > .row-body > .row-meta {
     grid-column: 2 / -1;
     margin-inline-start: 12px;
   }

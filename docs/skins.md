@@ -174,7 +174,7 @@ thread head's counts), the default look keeps it.
   `list-menus` (`atrium`, `harbor`), `inline-replies` (`atrium`, `ledger`), `share` and `search-suggest` (`harbor`,
   `ledger`). The three empty the asides of the home page and of board pages; the default look keeps their blocks.
 - **Thread lists** ("List rows"): the board badge at the end of a row in the board's color, in place of the meta
-  line's board and left out on the board's own page (all three); the pin and lock icons (all three), the pin in place
+  line's board (all three); the pin and lock icons (all three), the pin in place
   of the "Pinned" tag (`harbor`, `ledger`); the author shown by the avatar, the name kept for screen readers (all
   three); the poster avatars (`atrium`, `ledger`); a pinned thread's opening lines (`harbor`, `ledger`); titles in the
   strong text color (all three) at weight 400 (`harbor`, `ledger`), an unread title heavier instead of the dot
@@ -1589,6 +1589,11 @@ within their lifetime.
 
 `data-state` says what the thread is, whatever the list shows: in the "Pinned" view every row is `pinned`, although
 the list leaves out the "Pinned" tag there. `rows__item--pinned` keeps marking the rows the list shows as pinned.
+Every such row after the first one a page shows also carries `rows__item--pinned-extra`: the first cross-forum pin
+stays unmarked, or without cross-forum pins the list's first pinned row, and the rest are marked. The core hides the
+marked rows from 760px down, so phones keep one pinned row above the list. It does so in the `core` layer: a skin that
+sets `display` on rows on phones writes `.rows--topics > .rows__item--pinned-extra { display: none }` after that rule
+to keep the one row, or leaves it out to show every pin.
 These attributes are the same for every visitor, so lists stay cacheable; whether a row is unread is added in the
 browser ("Unread").
 
@@ -1607,7 +1612,7 @@ Inside the row:
 | `row-meta__likes`, `row-meta__started`, `row-meta__word` | Optional elements ("Optional elements"): the opening post's likes, the time the thread began, and the words under the main list's counts. |
 | `row-opening-excerpt` | `p.row-opening-excerpt`, in the row body of a pinned thread after `row-meta`: the start of the opening post as plain text, at most 120 characters (the thread row's copy, `opening_summary`, docs/queries.md, "Copy columns"); left out while the thread is withdrawn or erased. Two lines at most. |
 | `row-posters` | `span.row-posters`, after the row body and before `row-end`: `span.row-poster` for the author (`row-poster--author`, first) and each recent poster, the one who wrote the last reply marked `row-poster--latest`; each holds an avatar like `row-avatar`'s and the member's name in `sr-only`, after an `sr-only` "Posters". The recent posters are the distinct authors of the thread's latest 30 visible floors other than the author, at most four, the most recent last, without deleted accounts and members the viewer blocked ([queries.md](queries.md), "List posters"); a cross-forum pin has only the last replier. The core shows the recent posters as 24px avatars from 901px up and leaves the author's copy out, since `row-avatar` shows the author. |
-| `row-end` | `span.row-end > a.board-chip`, the end of the row: the thread's board as a badge and a link, filled with the board's color with its glyph before the name ("Board colors and glyphs"). It stands in for `row-meta__board`, which the core hides in these lists. On a board's own page only the rows that name a board of their own (a child board's threads) keep it. From 640px down it goes under the row's text. |
+| `row-end` | `span.row-end > a.board-chip`, the end of the row: the thread's board as a badge and a link, filled with the board's color with its glyph before the name ("Board colors and glyphs"). It stands in for `row-meta__board`, which the core hides in these lists. On a board's own page it carries `hidden` in the rows of that board, where it would name the page's board, so only the rows that name a board of their own (a child board's threads, and the cross-forum pins) show it; search results keep every badge. From 640px down it goes under the row's text. |
 
 In these lists the core shows the author by the row's avatar and keeps `row-meta__author` for screen readers (hidden
 on screen the way `sr-only` is), sets the title in `--text-strong` and an unread row's title heavier ("Unread"), and

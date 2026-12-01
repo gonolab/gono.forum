@@ -309,13 +309,6 @@
   margin-block-start: 0;
 }
 
-/* Board pages: every row's badge would name the page's own board, so only rows of another board keep it (a child
-   board's thread in its parent's list and the cross-forum pins, the rows with a .row-meta__board). The head of the
-   search results is the same block without a board, and their rows keep every badge. */
-.listing:has(.panel.board-head[data-board]) .rows--topics > .rows__item:not(:has(.row-meta__board)) > .row-end {
-  display: none;
-}
-
 .board-head__title {
   font-size: 24px;
 }
@@ -1939,9 +1932,8 @@ html[data-composer-dock="open"] [data-composer-box] {
     font-size: 23px;
   }
 
-  /* The rows are grids here, so the core rule that keeps one pinned row on phones is repeated. */
-  .rows--topics > .rows__item--pinned ~ .rows__item--pinned,
-  [data-cross-pins] ~ .rows--topics > .rows__item--pinned {
+  /* The rows are grids, so the core rule that keeps one pinned row on phones is repeated. */
+  .rows--topics > .rows__item--pinned-extra {
     display: none;
   }
 

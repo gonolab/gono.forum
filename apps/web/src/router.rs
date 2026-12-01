@@ -726,6 +726,12 @@ struct Row<'a> {
     /// A thread from a child forum in a parent forum's roll-up list: the row names that child forum and links to
     /// its page.
     child_forum: bool,
+    /// A thread of the board whose page lists it: the board badge (`span.row-end`) would name the page's own board,
+    /// so it is written `hidden` (docs/skins.md, "List rows").
+    own_board: bool,
+    /// A row the list shows as pinned after the page's first one (`rows__item--pinned-extra`, docs/skins.md, "List
+    /// rows"): the first pinned row of the cross-forum pins or, without them, of the list stays on phones.
+    pinned_extra: bool,
     /// Name and address of the thread's forum, taken by `fid` from the page frame's forum cache (the thread row has
     /// no copy of them).
     forum_name: String,
@@ -835,6 +841,8 @@ fn list_row<'t>(
         ),
         thumbs: list_thumbs(state, thread),
         child_forum: false,
+        own_board: false,
+        pinned_extra: false,
         forum_name: content::forum_name(&state.frame.all_forums, thread.fid),
         forum_slug: content::forum_slug(&state.frame.all_forums, thread.fid),
         reply_heat: state.frame.settings.display.reply_heat(thread.reply_count),
@@ -2114,18 +2122,29 @@ async fn browse(
     // marked with their child forum. In child forum pages and in lists of forums without child forums every thread
     // is in this forum, and the home page and search mark nothing.
     let own_fid = forum.filter(|_| !search).map(|f| f.fid);
-    let rows = threads
+    let mut rows: Vec<Row> = threads
         .threads
         .iter()
         .map(|thread| Row {
             child_forum: own_fid.is_some_and(|fid| fid != thread.fid),
+            own_board: own_fid == Some(thread.fid),
             ..list_row(&state, &reading, (&format, &absolute), thread, &blocked)
         })
         .collect();
-    let cross_pins = cross_pins
+    let mut cross_pins: Vec<Row> = cross_pins
         .iter()
         .map(|thread| list_row(&state, &reading, (&format, &absolute), thread, &blocked))
         .collect();
+    // Only the first pinned row a page shows stays on phones (docs/skins.md, "List rows"): the first cross-forum pin,
+    // or without them the first row of the list marked pinned (the "Pinned" view marks none). The rest are extra.
+    let mut pinned_seen = false;
+    for row in cross_pins.iter_mut().chain(
+        rows.iter_mut()
+            .filter(|row| row.thread.pinned && sort != Sort::Pinned),
+    ) {
+        row.pinned_extra = pinned_seen;
+        pinned_seen = true;
+    }
     let active_sort = sort;
     let tabs = [Sort::Latest, Sort::Created, Sort::Pinned, Sort::Featured]
         .into_iter()

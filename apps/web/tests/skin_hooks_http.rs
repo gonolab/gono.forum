@@ -427,6 +427,26 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
         "<span class=\"row-meta__views\" aria-label=\"{views} views\"><span class=\"stat\"><span class=\"stat__value\">{views}</span> <span class=\"stat__label\">views</span></span></span>"
     )), "{pin}");
     assert!(pin.contains("<span class=\"row-icon row-icon--pinned\">"));
+    // On a board's own page its threads' badges are hidden; a child board's thread and the cross-forum pins keep theirs.
+    assert!(
+        row(&board, FEATURED).contains("<span class=\"row-end\" hidden><a class=\"board-chip\""),
+        "{}",
+        row(&board, FEATURED)
+    );
+    assert!(!row(&board, LOCKED_POLL).contains("row-end\" hidden"));
+    assert!(!pins.contains("row-end\" hidden") && !home.contains("row-end\" hidden"));
+
+    // Every pinned row a page shows after its first is marked extra, which phones leave out: the first cross-forum
+    // pin stays, and with cross-forum pins every pinned row of the list is extra.
+    let extra = "rows__item--pinned rows__item--pinned-extra\"";
+    assert!(!opening_tag(row(&home, SITE_PIN)).contains("pinned-extra"));
+    assert!(opening_tag(row(&home, PINNED)).contains(extra));
+    let meta = page(&app, "/meta", None).await;
+    assert!(!opening_tag(row(cross_pins(&meta), SITE_PIN)).contains("pinned-extra"));
+    assert!(opening_tag(row(&meta, PINNED)).contains(extra), "{meta}");
+    // The "Pinned" view marks no row pinned.
+    let pinned_view = page(&app, "/?sort=pinned", None).await;
+    assert!(!pinned_view.contains("rows__item--pinned"));
 
     // Search results use the same rows.
     let search = page(&app, "/search?q=RSS", None).await;
