@@ -111,6 +111,27 @@ whatever a skin says); a module that restyles a block moves it into an element o
 (`floor-position` moves the outline block into `div.floor-position__sheet`). [skins.md](skins.md) ("Behavior modules",
 "Markup") now says so.
 
+### Hiding what the page could have said
+
+The core hid a few things with selectors that worked out from the page what the server already knew: the board badge
+in the rows of a board's own page (`.site-main:has(.board-head[data-board]) … :not(:has(.row-meta__board)) >
+.row-end`), the pinned rows after the first on phones (`.rows__item--pinned ~ .rows__item--pinned`), the pager under
+the replies and the list of providers on the account security page while they were empty. Any skin rule that set
+`display` on such an element undid the core's (see "A skin's rule beats the core's at every width"), so each skin
+copied the rule, and the copies differed: Atrium's hid the badge but not its `row-end`, Atrium's and Ledger's looked
+for the board head inside `.listing`, Harbor's repeated the core's word for word and again in a phone grid rule, and
+Ledger repeated the pinned rule because its rows are grids.
+
+**What was done.** The page writes what it knows: `hidden` on the `span.row-end` of the rows of the page's own board,
+`rows__item--pinned-extra` on the pinned rows phones leave out ([skins.md](skins.md), "List rows"), and no pager or
+provider list where they would be empty. `hidden` is in the `guards` layer, so the copies went. The pinned rows stay
+a `core` rule, since only phones leave them out and a look may show every pin; Ledger keeps one line naming the class.
+
+**Next time.** Before hiding something with `:has()` or a sibling selector, ask whether the server knows the state.
+If no look should show the element, write `hidden` or leave it out; if a look may, give the state a class or an
+attribute and hide by that. A `:has()` that only decides how something is drawn, or that a look is meant to undo
+(Ledger shows the board tree's directory link, which the core hides beside a nav-site block), stays CSS.
+
 ### Skins cannot add markup
 
 Templates are compiled into the binary and skins bring no HTML. Every element a reference forum shows and the core

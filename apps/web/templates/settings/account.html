@@ -86,8 +86,7 @@
       </div>
     </form>
     {%- endif %}
-    {%- if external.confirmed.is_none() %}
-    {#- May end up empty (no bound provider enabled on this domain); settings.css hides it then. #}
+    {%- if external.confirmed.is_none() && external.can_confirm() %}
     <div class="provider-list">
       {%- for row in external.rows %}
       {%- if row.bound.is_some() && row.available %}

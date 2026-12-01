@@ -7,11 +7,6 @@
 /* Account security                                                    */
 /* ------------------------------------------------------------------ */
 
-/* "Confirm with a provider" renders its frame even when no bound provider is enabled here; hide it then. */
-.account-security .provider-list:not(:has(> *)) {
-  display: none;
-}
-
 /* Current state of a sign-in method: a dot (muted when off, success when on) before the sentence.
    The sentence carries the meaning; the dot only repeats it. */
 .security-state {

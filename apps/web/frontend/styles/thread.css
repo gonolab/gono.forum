@@ -869,11 +869,6 @@ summary.mod-tools__link::-webkit-details-marker {
   border-block-start: 1px solid var(--line);
 }
 
-/* partials/pagination.html renders nothing for a single page. */
-.replies-pane__pager:not(:has(*)) {
-  display: none;
-}
-
 .reply-box {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

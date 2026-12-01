@@ -293,9 +293,11 @@
           <li class="empty">{{ p.t.topic_no_replies() }}</li>
           {%- endfor %}
         </ol>
+        {%- if pages.len() > 1 %}
         <div class="replies-pane__pager">
           {%- include "partials/pagination.html" %}
         </div>
+        {%- endif %}
       </div>
       {%- if self.foot_summary() %}
       {#- Optional, hidden unless a skin shows it (docs/skins.md, "Optional elements"): the summary again after the floors of a thread with ten replies or more. It is part of the fragment a posted reply brings back, so its counts follow without ids of its own. #}

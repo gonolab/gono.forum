@@ -83,6 +83,13 @@ struct ExternalView {
     notice: String,
 }
 
+impl ExternalView {
+    /// Whether a linked provider is open on this domain, so "Confirm with a provider" has a button to show.
+    fn can_confirm(&self) -> bool {
+        self.rows.iter().any(|row| row.bound.is_some() && row.available)
+    }
+}
+
 struct PendingLink {
     value: &'static str,
     label: &'static str,
