@@ -360,16 +360,18 @@
 }
 
 /* The reply count stands in the row's end padding, as far from the end as the row's start padding, with the row's
-   gap before the text; the pin and lock icons stack on the avatar from --harbor-row-icon-top. */
+   gap before the text, and level with the board label, which wide rows move down by --harbor-row-label-drop; the pin
+   and lock icons stack on the avatar from --harbor-row-icon-top. */
 .rows--topics > .rows__item {
   --harbor-row-pad: 12px;
+  --harbor-row-label-drop: 2px;
   --harbor-row-gap: 16px;
   --harbor-row-replies-w: 56px;
   --harbor-row-icon: 22px;
   --harbor-row-icon-top: 6px;
   position: relative;
   gap: var(--harbor-row-gap);
-  padding-block: 12px;
+  padding-block: var(--harbor-row-pad);
   padding-inline:
     var(--harbor-row-pad) calc(var(--harbor-row-pad) + var(--harbor-row-replies-w) + var(--harbor-row-gap));
   border-radius: var(--r-sm);
@@ -504,7 +506,7 @@
 @media (min-width: 761px) {
   .rows--topics .row-end {
     align-self: flex-start;
-    margin-block-start: 2px;
+    margin-block-start: var(--harbor-row-label-drop);
   }
 }
 
@@ -547,7 +549,7 @@
 
 .rows--topics .row-meta__replies {
   position: absolute;
-  inset-block-start: 14px;
+  inset-block-start: calc(var(--harbor-row-pad) + var(--harbor-row-label-drop));
   inset-inline-end: var(--harbor-row-pad);
   gap: 6px;
   color: var(--text-muted);
