@@ -359,11 +359,19 @@
   border-block-start: 0;
 }
 
+/* The reply count stands in the row's end padding, as far from the end as the row's start padding, with the row's
+   gap before the text; the pin and lock icons stack on the avatar from --harbor-row-icon-top. */
 .rows--topics > .rows__item {
+  --harbor-row-pad: 12px;
+  --harbor-row-gap: 16px;
+  --harbor-row-replies-w: 56px;
+  --harbor-row-icon: 22px;
+  --harbor-row-icon-top: 6px;
   position: relative;
-  gap: 16px;
+  gap: var(--harbor-row-gap);
   padding-block: 12px;
-  padding-inline: 12px 84px;
+  padding-inline:
+    var(--harbor-row-pad) calc(var(--harbor-row-pad) + var(--harbor-row-replies-w) + var(--harbor-row-gap));
   border-radius: var(--r-sm);
 }
 
@@ -414,13 +422,13 @@
    "Pinned" label of the same row. */
 .rows--topics .row-icon {
   position: absolute;
-  inset-block-start: 6px;
+  inset-block-start: var(--harbor-row-icon-top);
   inset-inline-start: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 22px;
-  block-size: 22px;
+  inline-size: var(--harbor-row-icon);
+  block-size: var(--harbor-row-icon);
   border-radius: 50%;
   background: var(--text-muted);
   box-shadow: 0 0 0 2px var(--bg);
@@ -432,7 +440,7 @@
 }
 
 .rows--topics .row-icon--pinned ~ .row-icon--locked {
-  inset-block-start: 30px;
+  inset-block-start: calc(var(--harbor-row-icon-top) + var(--harbor-row-icon) + 2px);
 }
 
 .rows--topics .row-icon .meta-glyph {
@@ -533,14 +541,14 @@
 /* The reply count as a column at the top of the end side, 56px wide where the row has its columns. */
 @media (min-width: 761px) {
   .rows--topics .row-meta__replies {
-    inline-size: 56px;
+    inline-size: var(--harbor-row-replies-w);
   }
 }
 
 .rows--topics .row-meta__replies {
   position: absolute;
   inset-block-start: 14px;
-  inset-inline-end: 12px;
+  inset-inline-end: var(--harbor-row-pad);
   gap: 6px;
   color: var(--text-muted);
   font-size: 14px;
@@ -817,15 +825,17 @@ html:not([data-composer-dock="open"]) .reply-box {
   color: inherit;
 }
 
+/* A top-level floor's avatar is 64px wide and tall, and so is the floor's first column. */
 @media (min-width: 641px) {
   .floor:not(.floor--sub) {
-    grid-template-columns: 64px minmax(0, 1fr);
+    --harbor-floor-avatar: 64px;
+    grid-template-columns: var(--harbor-floor-avatar) minmax(0, 1fr);
     column-gap: 20px;
   }
 
   .floor:not(.floor--sub) > .row-avatar {
-    inline-size: 64px;
-    block-size: 64px;
+    inline-size: var(--harbor-floor-avatar);
+    block-size: var(--harbor-floor-avatar);
   }
 }
 
@@ -1154,6 +1164,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 
   .rows--topics > .rows__item {
+    --harbor-row-icon-top: 2px;
     display: grid;
     grid-template-columns: 32px auto minmax(0, 1fr);
     gap: 4px 0;
@@ -1191,12 +1202,7 @@ html:not([data-composer-dock="open"]) .reply-box {
   }
 
   .rows--topics .row-icon {
-    inset-block-start: 2px;
     inset-inline-start: -4px;
-  }
-
-  .rows--topics .row-icon--pinned ~ .row-icon--locked {
-    inset-block-start: 26px;
   }
 
   .rows--topics .row-avatar {
