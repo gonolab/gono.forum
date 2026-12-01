@@ -125,7 +125,8 @@ Ledger repeated the pinned rule because its rows are grids.
 **What was done.** The page writes what it knows: `hidden` on the `span.row-end` of the rows of the page's own board,
 `rows__item--pinned-extra` on the pinned rows phones leave out ([skins.md](skins.md), "List rows"), and no pager or
 provider list where they would be empty. `hidden` is in the `guards` layer, so the copies went. The pinned rows stay
-a `core` rule, since only phones leave them out and a look may show every pin; Ledger keeps one line naming the class.
+a `core` rule, since only phones leave them out and a look may show every pin. Ledger keeps one line naming the class,
+and Harbor, whose phone rows are grids too and so had shown every pin on phones, gained the same line.
 
 **Next time.** Before hiding something with `:has()` or a sibling selector, ask whether the server knows the state.
 If no look should show the element, write `hidden` or leave it out; if a look may, give the state a class or an

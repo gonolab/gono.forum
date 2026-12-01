@@ -1166,6 +1166,11 @@ html:not([data-composer-dock="open"]) .reply-box {
     padding-inline: 0 48px;
   }
 
+  /* The rows are grids, so the core rule that keeps one pinned row on phones is repeated. */
+  .rows--topics > .rows__item--pinned-extra {
+    display: none;
+  }
+
   .rows--topics > .rows__item > .row-body {
     display: contents;
   }
