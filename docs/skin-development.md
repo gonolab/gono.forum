@@ -187,6 +187,31 @@ rule named 11 and missed the days of the sign-in calendar), and misses the ones 
 **Since then.** Those rules read `--font-figures` (`var(--font-mono)` by default) with `tabular-nums`, and a skin sets
 `:root { --font-figures: var(--font-sans); }` alone, as Ledger does ([styles.md](styles.md), "Design variables").
 
+### Sizes worked out by hand
+
+Atrium's wide topic rows placed the stat boxes, the last-activity column and the last replier's avatar absolutely, at
+offsets worked out by hand: the row's `padding-inline-end: 528px` was 240 + 16 + 3 × 84 + 2 × 4 + 12, and the boxes
+stood at 432, 344 and 256px from the end. Ledger wrote its four column widths in six grid templates, and rewrote the
+templates whole where the views column folds away. Changing one size meant finding every number made from it.
+
+**Since then.** Each such size is a variable of the skin's own, declared once on the element it sizes (the row, the
+floor, the board head), and every offset made from it is a `calc()` over those variables; a narrower layout changes the
+variable, not the rules. Ledger's narrower lists set the views track to 0 (`--ledger-views-w: 0px`), which takes no
+room because the rows have no column gap. Atrium's rows stay a wrapping flex line with the end side placed absolutely:
+their labels line is one flow of items from three wrappers (`row-headline`, `row-meta`, `row-end`), and a grid cell
+holds one item, so a grid would need a wrapper in the template.
+
+**Next time.** Prefer a grid whose tracks are the sizes, where the items are the row's children (or are given to it
+with `display: contents`); where the layout needs offsets, name the sizes:
+
+- `--<skin id>-<part>-<what>` (`--atrium-row-pad`, `--ledger-posters-w`). The checker refuses only `--gonof-*` and
+  holds the design variables of [styles.md](styles.md) to their values; the prefix keeps a skin's own variables apart
+  from the palette tokens, the core's variables and the board variables.
+- On the element whose layout they belong to, not `:root`: custom properties inherit, so the descendants placed from
+  them see them, and a rule for one view does not reach others.
+- A value the core sets (the row avatar's 40px) is written as such, `calc(40px + 16px)` beside a comment, so the
+  relation shows.
+
 ### Tests and caches that need care
 
 - `tests/default_layout_http.rs` compares the default layout's HTML byte for byte with recordings in
