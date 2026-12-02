@@ -415,19 +415,22 @@ body {
 /* ------------------------------------------------------------------ */
 
 /* The title on a line of its own, then a line of labels: the tags, the board as a badge with its glyph and the time
-   the thread began (the optional row-meta__started); the author's name stays for screen readers, the avatar stands
-   for it. The row's wrappers give up their boxes (display: contents), so the title, the labels and the meta items are
-   items of one wrapping row. order only moves the title (and the page links and unread badge after it) ahead of the
-   tags, which hold nothing focusable, so the focus order stays the visual order. Padding at the start holds the
-   avatar. Above 900px likes, replies and views become stat boxes, each number over its word (the optional likes and
-   words, docs/skins.md, "Optional elements"), and the last activity a column on the end side; narrower, they are
-   badges on the labels line (see the breakpoints).
+   the thread began; the author's name stays for screen readers, the avatar stands for it. The badge and the time are
+   the optional end of the labels line (row-tagline, docs/skins.md, "Optional elements"), in the headline after the
+   title and its page links, and the row's own badge (row-end) is left out. Up to 900px the row's wrappers give up
+   their boxes (display: contents), so the title, the labels and the meta items are items of one wrapping row; above
+   900px the headline is a box of its own in the row's grid (see the wide rows below). order only moves the title (and
+   the page links and unread badge after it) ahead of the tags, which hold nothing focusable, and the badge after the
+   meta items, which hold nothing focusable that shows, so the focus order stays the visual order. Padding at the start
+   holds the avatar. Above 900px likes, replies and views become stat boxes, each number over its word (the optional
+   likes and words, docs/skins.md, "Optional elements"), and the last activity a column on the end side; narrower,
+   they are badges on the labels line (see the breakpoints).
 
-   The row's sizes are written once, as --atrium-row-* variables on the row, and what stands at an offset is placed
-   from them with calc(): the row's block padding (where the avatar, the boxes and the column start), the room at its
-   start for the avatar, and the least height of its content: as tall as the avatar, and above 900px as tall as a
-   stat box, which is placed absolutely and so holds nothing open. The phone rules change the variables, not the
-   rules. */
+   The row's sizes are written once, as --atrium-row-* variables on the row: its block padding (where the avatar
+   starts), the room at its start for the avatar, and a least height as tall as the avatar, above 900px as tall as a
+   stat box. min-block-size counts the block padding (every element is border-box), so that least height holds no row
+   open: the rows' content is taller at every width, and above 900px the boxes reach into the padding of a row whose
+   headline is shorter than they are. The phone rules change the variables, not the rules. */
 .rows--topics > * + * {
   border-block-start: 0;
 }
@@ -456,8 +459,12 @@ body {
   inset-inline-start: 0;
 }
 
-.rows--topics :is(.row-body, .row-headline, .row-meta, .row-end) {
+.rows--topics :is(.row-body, .row-headline, .row-meta, .row-tagline) {
   display: contents;
+}
+
+.rows--topics > .rows__item > .row-end {
+  display: none;
 }
 
 .rows--topics .row-title {
@@ -478,6 +485,10 @@ body {
   font-size: 13px;
 }
 
+.rows--topics .row-tagline > * {
+  order: 1;
+}
+
 .rows--topics .row-thumbs {
   order: 2;
   flex-basis: 100%;
@@ -492,6 +503,12 @@ body {
   border-radius: var(--r-input);
   font-size: 12px;
   text-decoration: none;
+}
+
+/* The row's badge is the copy in the headline (row-tagline), which sets its lines 1.5 high; the badge keeps the page's
+   1.75 it had in row-end, so its name sits where it did. */
+.rows--topics .row-tagline > .board-chip {
+  line-height: 1.75;
 }
 
 /* A locked thread shows the lock icon at the start of its labels; nothing else in a row says so. No row shows the
@@ -560,10 +577,10 @@ body {
   font-size: 9px;
 }
 
-/* Wide rows: the stat boxes and the last-activity column sit in the padding at the end of the row: three 84px boxes
-   4px apart, 16px, then the 240px column, and 12px between the text and the boxes. A box has room for the longest
-   count a list writes, which shortens them from 10,000 (docs/skins.md, "Counts"). A pinned thread keeps its tag, and
-   the pin icon is left out (phones show the icon instead, as the core does). */
+/* Wide rows: a grid whose tracks are the text, 12px, three 84px stat boxes 4px apart, 16px and the 240px column of
+   the last activity. A box has room for the longest count a list writes, which shortens them from 10,000
+   (docs/skins.md, "Counts"). A pinned thread keeps its tag, and the pin icon is left out (phones show the icon
+   instead, as the core does). */
 @media (min-width: 641px) {
   .rows--topics .row-icon--pinned {
     display: none;
@@ -575,37 +592,61 @@ body {
 }
 
 @media (min-width: 901px) {
-  /* Each box and the column stand at the end offset of the one after them plus its width and the space between, and
-     the row's end padding holds them all. The column has two lines, each half a box tall: the last replier over the
-     time. Its text starts after its 2px rule and 12px, and after the last replier's avatar and 6px where there is
-     one. */
+  /* The row is as tall as its headline (the title over the labels line) and, under it, the thumbnails; the boxes
+     and the column stand from its top whatever its height and may reach into its padding. So the grid's first row is
+     the column's first line (the last replier, half a box tall), the second a row of no height that the second line
+     (the time) hangs from, the third holds the rest of the headline, which spans all three, and the fourth the
+     thumbnails, where the row has them. The boxes and the column's lines sit in the fixed rows, which do not grow
+     for them. The column's text starts after its 2px rule and 12px, and after the last replier's avatar and 6px
+     where there is one. */
   .rows--topics > .rows__item {
     --atrium-row-h: 56px;
-    --atrium-row-stat-w: 84px;
-    --atrium-row-stat-gap: 4px;
-    --atrium-row-column-w: 240px;
     --atrium-row-column-pad: 12px;
     --atrium-row-column-line: calc(var(--atrium-row-h) / 2);
     --atrium-row-column-text: calc(var(--atrium-row-column-pad) + var(--atrium-row-replier) + 6px);
-    --atrium-row-views-end: calc(var(--atrium-row-column-w) + 16px);
-    --atrium-row-replies-end: calc(var(--atrium-row-views-end) + var(--atrium-row-stat-w) + var(--atrium-row-stat-gap));
-    --atrium-row-likes-end: calc(var(--atrium-row-replies-end) + var(--atrium-row-stat-w) + var(--atrium-row-stat-gap));
-    padding-inline-end: calc(var(--atrium-row-likes-end) + var(--atrium-row-stat-w) + 12px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 12px 84px 4px 84px 4px 84px 16px 240px;
+    grid-template-areas: "text . likes . replies . views . column";
+    grid-template-rows: var(--atrium-row-column-line) 0px auto auto;
+    align-items: start;
+    gap: 0;
+  }
+
+  .rows--topics .row-headline {
+    display: flex;
+    grid-column: text;
+    grid-row: 1 / 4;
+    align-self: stretch;
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  /* Under the headline, the core's 4px and the 6px between the lines of the headline. */
+  .rows--topics .row-thumbs {
+    grid-column: text;
+    grid-row: 4;
+    margin-block-start: calc(4px + 6px);
+  }
+
+  /* The author's name, hidden the way sr-only hides, stands where it stood in the row's flex line: at the start of
+     the text, halfway down the row's content. */
+  .rows--topics .row-meta__author {
+    grid-column: text;
+    grid-row: 1 / -1;
+    align-self: center;
   }
 
   .rows--topics .row-meta__started[data-optional] {
     display: inline;
-    order: 1;
+    color: var(--text-muted);
     font-size: 12px;
   }
 
   .rows--topics :is(.row-meta__replies, .row-meta__views),
   .rows--topics .row-meta__likes[data-optional] {
-    position: absolute;
-    inset-block-start: var(--atrium-row-pad);
     display: flex;
     flex-direction: column;
-    inline-size: var(--atrium-row-stat-w);
+    grid-row: 1;
     block-size: var(--atrium-row-h);
     border-radius: var(--r-sm);
     background: var(--panel-alt);
@@ -623,15 +664,15 @@ body {
   }
 
   .rows--topics .row-meta__likes {
-    inset-inline-end: var(--atrium-row-likes-end);
+    grid-column: likes;
   }
 
   .rows--topics .row-meta__replies {
-    inset-inline-end: var(--atrium-row-replies-end);
+    grid-column: replies;
   }
 
   .rows--topics .row-meta__views {
-    inset-inline-end: var(--atrium-row-views-end);
+    grid-column: views;
   }
 
   .rows--topics :is(.row-meta__likes, .row-meta__replies, .row-meta__views) .stat {
@@ -644,37 +685,36 @@ body {
     font-size: 20px;
   }
 
-  /* The column: the last replier over the time, beside a rule in the board's color. */
+  /* The column: the last replier over the time, beside a rule in the board's color; the time alone takes both lines. */
   .rows--topics :is(.row-meta__last, .row-meta__time) {
-    position: absolute;
-    inset-inline-end: 0;
-    inline-size: var(--atrium-row-column-w);
+    grid-column: column;
     block-size: var(--atrium-row-column-line);
     padding-inline-start: var(--atrium-row-column-pad);
     border-inline-start: 2px solid var(--board-color, var(--line-strong));
   }
 
   .rows--topics .row-meta__last {
-    inset-block-start: var(--atrium-row-pad);
+    grid-row: 1;
   }
 
   .rows--topics .row-meta__time {
-    inset-block-start: calc(var(--atrium-row-pad) + var(--atrium-row-column-line));
+    grid-row: 2;
   }
 
   .rows--topics .rows__item:not(:has(.row-meta__last)) .row-meta__time {
-    inset-block-start: var(--atrium-row-pad);
+    grid-row: 1;
     block-size: var(--atrium-row-h);
   }
 
   /* The last replier's avatar, centered on the first line of the column where its text starts. */
   .rows--topics > .rows__item > .row-posters {
-    position: absolute;
-    inset-block-start: calc(var(--atrium-row-pad) + (var(--atrium-row-column-line) - var(--atrium-row-replier)) / 2);
-    inset-inline-end: calc(var(--atrium-row-column-w) - 2px - var(--atrium-row-column-pad) - var(--atrium-row-replier));
     display: block;
+    grid-column: column;
+    grid-row: 1;
+    align-self: center;
     inline-size: var(--atrium-row-replier);
     block-size: var(--atrium-row-replier);
+    margin-inline-start: calc(2px + var(--atrium-row-column-pad));
   }
 
   .rows--topics > .rows__item:has(.row-poster--latest) .row-meta__last {
@@ -686,22 +726,28 @@ body {
   }
 
   /* With the optional excerpt of the last reply (docs/skins.md, "Optional elements") the column reads as a teaser:
-     the last replier's avatar and the time on one line as tall as the avatar, then two lines of what they wrote in
-     the rest of the column. The replier's name, which the avatar stands for, stays for screen readers only. */
+     the last replier's avatar and the time on a first line as tall as the avatar, then two lines of what they wrote
+     in the rest of the box's height. The replier's name, which the avatar stands for, stays for screen readers only,
+     at the end of its line (the grid area is its containing block). */
+  .rows--topics > .rows__item:has(.row-last-excerpt) {
+    --atrium-row-column-line: var(--atrium-row-replier);
+  }
+
   .rows--topics .row-last-excerpt[data-optional] {
-    position: absolute;
-    inset-block-start: calc(var(--atrium-row-pad) + var(--atrium-row-replier));
-    inset-inline-end: 0;
     display: -webkit-box;
+    grid-column: column;
+    grid-row: 2;
     box-sizing: border-box;
-    inline-size: var(--atrium-row-column-w);
-    block-size: calc(var(--atrium-row-h) - var(--atrium-row-replier));
+    block-size: calc(var(--atrium-row-h) - var(--atrium-row-column-line));
     padding-inline-start: var(--atrium-row-column-pad);
     border-inline-start: 2px solid var(--board-color, var(--line-strong));
     font-size: 12px;
   }
 
   .rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__last {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
     inline-size: 1px;
     block-size: 1px;
     padding-inline-start: 0;
@@ -710,16 +756,11 @@ body {
   }
 
   .rows--topics > .rows__item:has(.row-last-excerpt) .row-meta__time {
-    inset-block-start: var(--atrium-row-pad);
-    block-size: var(--atrium-row-replier);
+    grid-row: 1;
   }
 
   .rows--topics > .rows__item:has(.row-last-excerpt):has(.row-poster--latest) .row-meta__time {
     padding-inline-start: var(--atrium-row-column-text);
-  }
-
-  .rows--topics > .rows__item:has(.row-last-excerpt) > .row-posters {
-    inset-block-start: var(--atrium-row-pad);
   }
 }
 
