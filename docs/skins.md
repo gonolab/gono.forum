@@ -611,6 +611,42 @@ that sets `display`, a grid, `position` or `order` for wide screens keeps it the
 apply below it; `@media (min-width: 1100px)` is where the side navigation shows beside the page, and
 `@media (max-width: 1099px)` where it has folded into the drawer.
 
+## Text for screen readers only
+
+What no look shows on screen but every page should still say carries the class `sr-only` in the templates: the
+`guards` layer keeps it out of sight and in the accessibility tree, and no skin can show it. What a look decides on
+is hidden from sight in the `core` layer instead, with the same declarations, so a skin may show it again: the
+author's name in topic rows and the unread words ("List rows", "Unread"), and what only some widths or states leave
+out (the rail header's labels, the timeline's heading once its scrubber is drawn, the docked reply box's label). A
+skin shows such an element by undoing them: `position: static; inline-size: auto; block-size: auto; overflow:
+visible; clip-path: none; white-space: normal`.
+
+A skin brings no markup, so it cannot add the class to what it wants read but not seen (a label beside an icon, a
+heading its layout makes needless). It writes the declarations of `.sr-only` itself, in one rule for each media query
+whose selector lists every such element, and adds a line to the list for the next one:
+
+```css
+.replies-head,
+.floor__edited-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+```
+
+Not `display: none`, `visibility: hidden` or `content-visibility: hidden`, which take the text out of the
+accessibility tree as well: a link whose label goes that way loses its name. A link or button hidden this way must show
+again while it has keyboard focus (the core's skip link and notifications link do, with `:not(:focus)` and `:focus`
+rules of their own); none of the built-in skins hides one. `scripts/skin-lint.mjs` holds the built-in skins to the
+form: a rule with `clip-path: inset(50%)` that lacks one of the other six declarations, or a second such rule in the
+same media query, is an `sr-only` finding ([skin-development.md](skin-development.md), "What a skin no longer
+needs"). The checker does not look for it, so an imported or instance skin may write it any way that keeps the text
+in the tree.
+
 ## The stylesheet of a skin
 
 Every page on `layout/base.html` links the skin after `forum.css` and before a personal style:
@@ -1619,10 +1655,10 @@ Inside the row:
 | `row-tagline` | `span.row-tagline[data-optional]`, an optional element ("Optional elements"): last in `row-headline`, after `row-title`, `row-pages` and the `row-unread` words, a copy of the board badge (`a.board-chip`, `hidden` where the badge of `row-end` is) and the time the thread began (`time.row-meta__started`), for a skin that sets the title over a line of labels with the board and the time in it. |
 | `row-end` | `span.row-end > a.board-chip`, the end of the row: the thread's board as a badge and a link, filled with the board's color with its glyph before the name ("Board colors and glyphs"). It stands in for `row-meta__board`, which the core hides in these lists. On a board's own page it carries `hidden` in the rows of that board, where it would name the page's board, so only the rows that name a board of their own (a child board's threads, and the cross-forum pins) show it; search results keep every badge. From 640px down it goes under the row's text. |
 
-In these lists the core shows the author by the row's avatar and keeps `row-meta__author` for screen readers (hidden
-on screen the way `sr-only` is), sets the title in `--text-strong` and an unread row's title heavier ("Unread"), and
-gives rows no ground of their own, pinned ones included. A skin that wants any of it otherwise says so in its
-stylesheet.
+In these lists the core shows the author by the row's avatar and keeps `row-meta__author` for screen readers (hidden on
+screen the way `sr-only` is, "Text for screen readers only"), sets the title in `--text-strong` and an unread row's
+title heavier ("Unread"), and gives rows no ground of their own, pinned ones included. A skin that wants any of it
+otherwise says so in its stylesheet.
 
 Other lists use the same names for the same items where they have them: a member's space (`user/profile.html`:
 `row-meta__board`, `row-meta__time`, `row-meta__replies` on threads, and `row-labels` around the category tag) and the
@@ -1649,7 +1685,7 @@ the page ground without cards.
 | `span.thread-head__board > a.board-chip` | First in the thread head's tags (`p.thread-head__tags`): the thread's own board as a badge and a link, the breadcrumb's last item, drawn like the board badge of list rows. It stands in for the breadcrumb over the thread (`.topic__main > .crumbs`), which the core leaves out; a skin may show it again. |
 | `a.thread-head__reply` | First in the thread's tools (in the head, or after the floors under `frame.thread_actions_foot`, "Frame"): a "Reply" button linking to `#reply-editor`, the reply box, which every thread page has (for locked threads and visitors who cannot reply it holds the notice instead of the editor). The core shows it from 760px down, where the aside with its Reply button folds away. |
 | `a.floor__action--reply` (opening post) | In the opening post's actions, after Quote: "Reply", linking to `#reply-editor` like the head's shortcut, as the floors have it. |
-| `svg.floor__action-icon` | First in each floor's Reply and Quote action (`a.floor__action--reply`, `a.floor__action--quote`), whose text is in `span.floor__action-label`. The icon is a `<use>` of a symbol the thread page defines once (`#action-icon-reply`, `#action-icon-quote`), 14px, drawn in the text color; the Reply arrow mirrors in right-to-left pages. A stylesheet that shows only the icon must keep the label readable, hidden visually the way `sr-only` does it, not with `display: none`, or the link loses its name. |
+| `svg.floor__action-icon` | First in each floor's Reply and Quote action (`a.floor__action--reply`, `a.floor__action--quote`), whose text is in `span.floor__action-label`. The icon is a `<use>` of a symbol the thread page defines once (`#action-icon-reply`, `#action-icon-quote`), 14px, drawn in the text color; the Reply arrow mirrors in right-to-left pages. A stylesheet that shows only the icon must keep the label readable, hidden visually the way `sr-only` does it ("Text for screen readers only"), not with `display: none`, or the link loses its name. |
 | `span.floor__context-avatar` | In a reply's context line (`p.floor__context`, "Reply to … · #3"), while the post it answers can be shown: that post's author's avatar, drawn between the arrow and the link. Left out when that post is hidden (itself, or with the floor it is nested under), withdrawn or erased, its author's account is deleted, or the reader blocked its author. The start of what that post says follows as an optional element ("Optional elements"). |
 | `a.floor__replies` | In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in the nested view, where its nested replies are. The `inline-replies` module ("Behavior modules") opens them under the reply instead. |
 

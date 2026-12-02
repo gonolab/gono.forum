@@ -381,8 +381,10 @@ Draw new icons yourself, or take them from a set whose licence allows it and rec
   scripts). The page's Content-Security-Policy allows styles and scripts only from the site.
 - Member names, the brand and other names carry `translate="no"`. So does the footer line "Built on Gono Forum", which
   is English in every language on purpose and which no skin can hide ([skins.md](skins.md), "Built on Gono Forum").
-- Visually hidden text uses `sr-only`. `hidden` always hides: `site.css` gives `[hidden]` precedence over any
-  `display` rule. `data-optional` also hides, but a later `display` rule may show the element.
+- Visually hidden text uses `sr-only`. Where a look decides (a skin may show it, or only some widths or states hide it),
+  the stylesheet writes the same declarations in the `core` layer, one rule for each file and media query that lists the
+  selectors ([skins.md](skins.md), "Text for screen readers only"). `hidden` always hides: `site.css` gives `[hidden]`
+  precedence over any `display` rule. `data-optional` also hides, but a later `display` rule may show the element.
 - Shown times are `<time>` elements with `datetime` in UTC (`crate::clock::iso`); see [skins.md](skins.md), "Times".
 - Every focusable element shows keyboard focus. Links, buttons and other controls get a `:focus-visible` ring,
   normally a 2px outline in `--focus-ring`. Form fields get no ring: text fields, selects and textareas darken their

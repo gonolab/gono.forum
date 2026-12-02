@@ -154,6 +154,29 @@ the test, with neither a database nor Redis. The section is one heading per elem
 and "Thread pages" what every skin already shows. Where the new
 element stands in for something the page already says, the skin must hide that, or screen readers read it twice.
 
+### Text for screen readers only, copied by hand
+
+A skin that turns a label into an icon or drops a heading its layout does not need must keep the words for screen
+readers, and since it cannot add the `sr-only` class to the markup, it copies the class's declarations. By the end the
+three skins had fourteen such rules (Atrium 3, Harbor 2, Ledger 9) and the core ten beside `.sr-only` itself, each
+written out again, and they differed: most lacked `padding: 0`, some added `margin`, `border: 0` or offsets, one relied
+on another rule for `overflow` and `white-space`. Two were not needed at all: Ledger hid the timeline's heading in the
+aside, which the core already hides, and Harbor showed the rows' author name (which the core hides) and then hid it
+again in rows with a reply, where showing it only in rows without one says the same.
+
+**What was done.** Each stylesheet now writes one such rule for each media query, its selector a list of everything it
+keeps for screen readers, with exactly the declarations of `.sr-only` ([skins.md](skins.md), "Text for screen readers
+only"); a rule that does something else to the element as well (Atrium's last replier keeps its offsets) is the only
+one in its query. The two redundant rules went. The core's skip link and notifications link keep rules of their own,
+since they show again on focus. A manifest key from which the server would write the rule was considered and left
+out: every such element was one look's choice or depended on a width or a state, so it would have moved fourteen CSS
+rules into a new part of the contract without making any of them unnecessary; nor could the templates write `sr-only`
+on any of them, for the same reason.
+
+**Next time.** To keep something for screen readers, add its selector to the skin's rule for that media query, or start
+one there. `node scripts/skin-lint.mjs --strict` fails on a second rule in the same query and on one that lacks a
+declaration.
+
 ### Behavior modules live in the core
 
 Skins bring no scripts; modules are core files turned on by name. Each new module needs `static/js/behaviors/<name>.js`,
@@ -274,7 +297,8 @@ templates, and lists:
 - `same`: a declaration the core makes with the same selector, media query and value, where no other rule of the
   skin or the core sets that property on the element;
 - `twice`: one selector setting a property again in the same media query;
-- `sr-only`: a rule that hides the way `.sr-only` does and lacks one of its declarations;
+- `sr-only`: a rule that hides the way `.sr-only` does and lacks one of its declarations, or a second such rule in
+  the same media query;
 - with `--all` also `restated` (a copy of a core declaration beside other rules for the property: usually needed, see
   "A skin's rule beats the core's at every width") and `shared` (a declaration two or more skins make alike, a
   candidate for the default look).
