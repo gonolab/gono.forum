@@ -1609,9 +1609,10 @@ Inside the row:
 | `row-meta__views` | The view count, after the reply count and built the same way: an icon and the number in the main list, the number and the word in the pins block, named by its `aria-label` in both. Approximate ([queries.md](queries.md), "Views"). |
 | `row-meta__last` | The last replier, when the thread has replies. |
 | `row-meta__time` | The time of the last activity, a `<time>` (see "Times"); in the main list its `title` is the full date. |
-| `row-meta__likes`, `row-meta__started`, `row-meta__word` | Optional elements ("Optional elements"): the opening post's likes, the time the thread began, and the words under the main list's counts. |
+| `row-meta__likes`, `row-meta__word` | Optional elements ("Optional elements"): the opening post's likes, and the words under the main list's counts. |
 | `row-opening-excerpt` | `p.row-opening-excerpt`, in the row body of a pinned thread after `row-meta`: the start of the opening post as plain text, at most 120 characters (the thread row's copy, `opening_summary`, docs/queries.md, "Copy columns"); left out while the thread is withdrawn or erased. Two lines at most. |
 | `row-posters` | `span.row-posters`, after the row body and before `row-end`: `span.row-poster` for the author (`row-poster--author`, first) and each recent poster, the one who wrote the last reply marked `row-poster--latest`; each holds an avatar like `row-avatar`'s and the member's name in `sr-only`, after an `sr-only` "Posters". The recent posters are the distinct authors of the thread's latest 30 visible floors other than the author, at most four, the most recent last, without deleted accounts and members the viewer blocked ([queries.md](queries.md), "List posters"); a cross-forum pin has only the last replier. The core shows the recent posters as 24px avatars from 901px up and leaves the author's copy out, since `row-avatar` shows the author. |
+| `row-tagline` | `span.row-tagline[data-optional]`, an optional element ("Optional elements"): last in `row-headline`, after `row-title`, `row-pages` and the `row-unread` words, a copy of the board badge (`a.board-chip`, `hidden` where the badge of `row-end` is) and the time the thread began (`time.row-meta__started`), for a skin that sets the title over a line of labels with the board and the time in it. |
 | `row-end` | `span.row-end > a.board-chip`, the end of the row: the thread's board as a badge and a link, filled with the board's color with its glyph before the name ("Board colors and glyphs"). It stands in for `row-meta__board`, which the core hides in these lists. On a board's own page it carries `hidden` in the rows of that board, where it would name the page's board, so only the rows that name a board of their own (a child board's threads, and the cross-forum pins) show it; search results keep every badge. From 640px down it goes under the row's text. |
 
 In these lists the core shows the author by the row's avatar and keeps `row-meta__author` for screen readers (hidden
@@ -1810,10 +1811,22 @@ Last in a `thread.outline` block in its `timeline` view that shows the page's ow
 
 Stands in for: Nothing: it adds a shortcut.
 
+#### `span.row-tagline[data-optional]`
+
+Last in `div.row-headline` of every topic list row and cross-forum pin, after `row-title`, `row-pages` and the
+`row-unread` words `site.js` writes after the title: the end of a line of labels, `a.board-chip` (a copy of the badge
+in `row-end`, the same link, `hidden` on its own board's page as that badge is) and then `time.row-meta__started`,
+which is optional on its own. It is a wrapper so that a stylesheet can give the headline a box of its own, holding the
+title, the labels and these two, in a grid whose other cells are the row's counts: the badge of `row-end` is outside
+the row body, and a grid cell holds one item.
+
+Stands in for: `span.row-end`, which a stylesheet that shows the copy hides, so that the board is read once.
+
 #### `time.row-meta__started[data-optional]`
 
-In `p.row-meta` of every topic list row and cross-forum pin, before the counts: the time the thread began, a `<time>`
-written like `row-meta__time` ("Times"), with the full date as its `title`.
+In `span.row-tagline` of every topic list row and cross-forum pin, after its board badge: the time the thread began, a
+`<time>` written like `row-meta__time` ("Times"), with the full date as its `title`. It is hidden while the wrapper is,
+so a stylesheet shows both. It keeps its name from when it was in `p.row-meta`, before the counts.
 
 Stands in for: Nothing.
 

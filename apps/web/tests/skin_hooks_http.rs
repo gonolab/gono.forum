@@ -205,14 +205,26 @@ fn assert_list_row_hooks(row: &str) {
         "<span class=\"row-meta__views\" aria-label=\"",
         "<span class=\"stat\"><span class=\"stat__value\">",
         "<time class=\"row-meta__time\" datetime=\"",
-        // The optional time the thread began and likes of its opening post.
-        "<time class=\"row-meta__started\" datetime=\"",
+        // The optional likes of the opening post.
         "<span class=\"row-meta__likes\" aria-label=\"",
-        // The optional board badge, after the row body.
+        // The board badge, after the row body.
         "<span class=\"row-end\"><a class=\"board-chip\" href=\"/",
+        // The optional end of a labels line: a copy of the badge and the optional time the thread began.
+        "<span class=\"row-tagline\" data-optional><a class=\"board-chip\" href=\"/",
+        "<time class=\"row-meta__started\" datetime=\"",
     ] {
         assert!(row.contains(hook), "{hook} in {row}");
     }
+    // The end of the labels line is the headline's last item, and the started time is in it, not in the meta line.
+    let tagline = row.find("<span class=\"row-tagline\"").unwrap();
+    let meta = row.find("<p class=\"row-meta\">").unwrap();
+    let between = &row[tagline..meta];
+    let end = between.find("</time></span>").unwrap() + "</time></span>".len();
+    assert!(between[end..].trim_start().starts_with("</div>"), "{row}");
+    assert!(
+        row.find("row-meta__started").unwrap() < meta,
+        "the started time comes before the meta line: {row}"
+    );
 }
 
 #[tokio::test]
@@ -435,6 +447,15 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     );
     assert!(!row(&board, LOCKED_POLL).contains("row-end\" hidden"));
     assert!(!pins.contains("row-end\" hidden") && !home.contains("row-end\" hidden"));
+    // The copy of the badge at the end of the labels line is hidden where the badge is.
+    let copy_hidden = |row: &str| {
+        let tagline = &row[row.find("<span class=\"row-tagline\"").unwrap()..];
+        let badge = &tagline[tagline.find("<a ").unwrap()..];
+        badge[..badge.find('>').unwrap()].ends_with(" hidden")
+    };
+    assert!(copy_hidden(row(&board, FEATURED)), "{}", row(&board, FEATURED));
+    assert!(!copy_hidden(row(&board, LOCKED_POLL)), "{}", row(&board, LOCKED_POLL));
+    assert!(!copy_hidden(row(&home, FEATURED)), "{}", row(&home, FEATURED));
 
     // Every pinned row a page shows after its first is marked extra, which phones leave out: the first cross-forum
     // pin stays, and with cross-forum pins every pinned row of the list is extra.
