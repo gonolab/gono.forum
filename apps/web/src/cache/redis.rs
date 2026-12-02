@@ -826,13 +826,34 @@ mod tests {
             timeout_milliseconds: 60_000,
             ..RedisConfig::default()
         };
-        let Err(error) = Cache::connect(&config).await else {
-            panic!("the handshake cannot succeed");
+        // Before it connects, the client reads the system's root certificates (rustls-native-certs). On macOS that read
+        // asks the Security framework for the trust settings, which under load (a full test run on a busy machine)
+        // can take seconds and then fail with an I/O error (OSStatus -36): the attempt ends there, the listener never
+        // sees a connection, and nothing about the crypto provider has been tested yet. Only that failure, and only
+        // while the listener is still waiting, is tried again.
+        let mut attempts = 0;
+        let error = loop {
+            let Err(error) = Cache::connect(&config).await else {
+                panic!("the handshake cannot succeed");
+            };
+            assert!(error.downcast_ref::<Unavailable>().is_some(), "{error:#}");
+            let certificates_unread = error
+                .chain()
+                .filter_map(|cause| cause.downcast_ref::<redis::RedisError>())
+                .any(|cause| cause.to_string().starts_with("Fetch certs Error"));
+            attempts += 1;
+            if server.is_finished() || !certificates_unread {
+                break error;
+            }
+            assert!(
+                attempts < 10,
+                "the system's root certificates could not be read in {attempts} attempts: {error:#}"
+            );
+            tokio::time::sleep(Duration::from_millis(200)).await;
         };
-        assert!(error.downcast_ref::<Unavailable>().is_some(), "{error:#}");
         let first = tokio::time::timeout(Duration::from_secs(5), server)
             .await
-            .expect("the client never connected")
+            .unwrap_or_else(|_| panic!("the client never connected: {error:#}"))
             .unwrap();
         // 0x16 is the TLS handshake record type, the first byte of a ClientHello.
         assert_eq!(first, 0x16);
