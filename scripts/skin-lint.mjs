@@ -9,7 +9,8 @@
 //   restated  the same, beside other rules for that property: often needed, since any rule of the skin beats every rule
 //             of the core (docs/skins.md, "Cascade layers"); listed with --all
 //   twice     one selector setting a property again in the same media query, so the earlier value is never used
-//   sr-only   a rule that hides something the way .sr-only does but lacks one of its declarations
+//   sr-only   a rule that hides something the way .sr-only does but lacks one of its declarations, or a second such
+//             rule in the same media query (one rule lists every selector)
 //   shared    a declaration two or more skins make alike: a candidate for the core's default look (docs/skins.md,
 //             "What the built-in skins share"); listed with --all, counted otherwise
 //
@@ -440,9 +441,17 @@ for (const id of wanted) {
     seen.set(key, declaration);
   }
 
-  // sr-only: what .sr-only declares (guards.css), which a skin repeats to hide something from sight only.
-  const SR_ONLY = [['position', 'absolute'], ['inline-size', '1px'], ['block-size', '1px'], ['overflow', 'hidden'], ['white-space', 'nowrap']];
-  for (const declaration of own.filter((d) => d.property === 'clip-path' && d.value === 'inset(50%)')) {
+  // sr-only: what .sr-only declares (guards.css), which a skin repeats to hide something from sight only, in one rule
+  // per media query that lists every selector (docs/skins.md, "Text for screen readers only").
+  const SR_ONLY = [['position', 'absolute'], ['inline-size', '1px'], ['block-size', '1px'], ['padding', '0'], ['overflow', 'hidden'], ['white-space', 'nowrap']];
+  const hiding = own.filter((d) => d.property === 'clip-path' && d.value === 'inset(50%)');
+  const firstByMedia = new Map();
+  for (const declaration of hiding) {
+    const first = firstByMedia.get(declaration.media);
+    if (!first) firstByMedia.set(declaration.media, declaration);
+    else if (first.line !== declaration.line) report('sr-only', declaration, `a second rule hiding this way in the same media query (the first at line ${first.line}): add its selectors to that one`);
+  }
+  for (const declaration of hiding) {
     const inRule = own.filter((d) => d.media === declaration.media && d.rule === declaration.rule && d.selector === declaration.selector);
     const target = element(declaration.selector);
     const missing = SR_ONLY.filter(([property, value]) => !inRule.some((d) => d.property === property && d.value === value)
@@ -473,7 +482,7 @@ const kinds = all ? [...STRICT, 'restated'] : STRICT;
 const once = new Set();
 for (const kind of kinds) {
   const list = findings.filter((finding) => finding.kind === kind).filter((finding) => {
-    const key = `${kind}\n${where(finding.declaration)}\n${finding.declaration.selector}`;
+    const key = `${kind}\n${where(finding.declaration)}\n${finding.declaration.selector}\n${finding.note}`;
     return !once.has(key) && once.add(key);
   });
   if (!list.length) continue;

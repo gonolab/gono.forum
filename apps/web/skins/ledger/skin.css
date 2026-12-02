@@ -27,6 +27,26 @@
   padding-inline: 16px;
 }
 
+/* For screen readers only, hidden the way sr-only hides (docs/skins.md, "Text for screen readers only"); each is
+   described where the rest of its part is: the forum directory's heading (its tabs open the page), the word of the
+   cross-forum pins' counts (the columns show the number), the replies' own head (the summary's switch takes its
+   place), a new thread's title and board labels (read from the fields' names), Quote's label (the icon shows it) and
+   the word "Edited" (a pencil with the word as its title). Quote's label shows again in the post menu, further down. */
+.reader:has(> .reader__body > [data-forum-directory]) > .reader__head,
+[data-cross-pins] :is(.row-meta__replies, .row-meta__views) .stat__label,
+.replies-head,
+#thread-editor .editor > .field:has(> :is(#editor-title, #editor-fid)) > .field__label,
+.actions-bar .floor__action--quote .floor__action-label,
+.floor__edited-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Log in and sign up keep their tabs as equal columns across the top of the card, over its rule, the current one in
    the accent. */
 .tabs--auth {
@@ -283,15 +303,6 @@
 .forum-directory__tabs > .tabs__item:hover,
 .forum-directory__tabs > .tabs__item[aria-current] {
   color: var(--accent);
-}
-
-.reader:has(> .reader__body > [data-forum-directory]) > .reader__head {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .reader:has(> .reader__body > [data-forum-directory]) > .reader__body {
@@ -996,17 +1007,6 @@
   color: var(--tag-redpacket-text);
 }
 
-/* The cross-forum pins write their counts with a word; the columns show the number, and the word stays for screen
-   readers (hidden the way sr-only hides). */
-[data-cross-pins] :is(.row-meta__replies, .row-meta__views) .stat__label {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* The board badge opens the second line; it stands in for the meta line's board, which is hidden with the
    names the poster's avatar and the activity column already give. */
 .rows--topics > .rows__item > .row-end {
@@ -1284,16 +1284,6 @@
   display: none;
 }
 
-.replies-head {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 /* The reading time and the top replies at the summary's end, as Discourse's topic map has them before its filter. */
 .thread-summary__reading {
@@ -1422,15 +1412,6 @@ html[data-composer-dock="open"] [data-composer-box] {
 #thread-editor .editor > .field:has(> #editor-fid) {
   grid-column: 2;
   order: -2;
-}
-
-#thread-editor .editor > .field:has(> :is(#editor-title, #editor-fid)) > .field__label {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 #thread-editor .composer-shell {
@@ -1602,17 +1583,8 @@ html[data-composer-dock="open"] [data-composer-box] {
 }
 
 /* The icons of Reply and Quote (the core shows them). Reply keeps its label beside the icon; Quote and the bookmark
-   show only the icon. Quote's label stays readable, hidden the way sr-only hides (docs/skins.md, "Thread pages"); the
-   bookmark button is named by its aria-label, so its label can go. */
-.actions-bar .floor__action--quote .floor__action-label {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
+   show only the icon. Quote's label stays readable, for screen readers only (at the top; docs/skins.md, "Thread
+   pages"); the bookmark button is named by its aria-label, so its label can go. */
 .actions-bar .favorite-control .actions-bar__label {
   display: none;
 }
@@ -1688,19 +1660,10 @@ html[data-composer-dock="open"] [data-composer-box] {
   block-size: 16px;
 }
 
-/* The timeline needs no heading on screen, nor the rule of an aside section: the scrubber says what it is. The
-   heading stays for screen readers. */
+/* The timeline needs no rule of an aside section, as it has no heading on screen (the core keeps that for screen
+   readers): the scrubber says what it is. */
 .layout__aside .block-outline {
   border-block-start: 0;
-}
-
-.layout__aside .block-outline > .panel__title {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* The thread's foot: the related threads (the threads source's table view) after the floors, as Discourse lists its
@@ -1813,15 +1776,6 @@ html[data-composer-dock="open"] [data-composer-box] {
 
 .floor__edited {
   color: var(--text-muted);
-}
-
-.floor__edited-label {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* A list's end and a thread's end say where to read on, as Discourse ends them (the optional list-end and
@@ -1957,15 +1911,6 @@ html[data-composer-dock="open"] [data-composer-box] {
     block-size: 40px;
   }
 
-  .rows--topics .row-poster:not(.row-poster--author) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .rows--topics .row-meta__replies {
     font-size: 16px;
   }
@@ -2023,11 +1968,14 @@ html[data-composer-dock="open"] [data-composer-box] {
     grid-row: 2;
   }
 
-  /* The actions keep one line: Reply shows its icon alone, its name kept for screen readers. */
+  /* For screen readers only: the posters other than the author, as one avatar is shown (above); Reply's name, as the
+     actions keep one line and Reply shows its icon alone. */
+  .rows--topics .row-poster:not(.row-poster--author),
   .actions-bar > .floor__action--reply .floor__action-label {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
+    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;

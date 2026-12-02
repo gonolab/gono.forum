@@ -1432,7 +1432,7 @@ html[data-header="rail"] body {
   background: var(--panel-alt);
 }
 
-/* Guest buttons are their icons; the words stay for screen readers. */
+/* Guest buttons are their icons; the words stay for screen readers (with the rail's labels, below). */
 .masthead--rail .masthead__action {
   inline-size: 36px;
   block-size: 36px;
@@ -1443,15 +1443,6 @@ html[data-header="rail"] body {
   flex: none;
   inline-size: 20px;
   block-size: 20px;
-}
-
-.masthead--rail .masthead__action-label {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .masthead--rail .account-nav__caret {
@@ -1516,10 +1507,15 @@ html[data-header="rail"] .side-nav .block-site__link {
   padding-inline: 0;
 }
 
+/* For screen readers only (docs/skins.md, "Text for screen readers only"): the guest buttons' words, which the icons
+   stand for (shown again on narrow screens, below), and the rail's link labels, which the icons and their titles stand
+   for (rail-expand shows them again). */
+.masthead--rail .masthead__action-label,
 html[data-header="rail"] .side-nav .block-site__label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
+  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -1718,6 +1714,7 @@ html[data-header="rail"][data-header-hidden] .masthead {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
+    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;

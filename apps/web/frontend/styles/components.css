@@ -973,25 +973,10 @@ a.row-title:hover {
   font-weight: 600;
 }
 
-/* The row's avatar shows the author, so the name in the meta line is for screen readers; the board badge at the end
-   of the row (.row-end) names the board, so the meta line's own board is left out; the pin icon says "pinned", so the
-   tag is left out. A skin may show any of them again. */
-.rows--topics .row-meta__author {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.rows--topics .row-meta__board,
-.rows--topics .row-labels > .tag--pinned {
-  display: none;
-}
-
-/* The words site.js writes after an unread title ("3 new replies", "Unread"): hidden on screen like sr-only and read
-   by screen readers, but in the core layer, so a skin can show them. */
+/* For screen readers only, hidden on screen the way sr-only hides (docs/skins.md, "Text for screen readers only"),
+   but in the core layer, so a skin can show them: the author's name in a topic row's meta line, which the row's
+   avatar shows; the words site.js writes after an unread title ("3 new replies", "Unread"). */
+.rows--topics .row-meta__author,
 .row-unread {
   position: absolute;
   inline-size: 1px;
@@ -1000,6 +985,13 @@ a.row-title:hover {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The board badge at the end of the row (.row-end) names the board, so the meta line's own board is left out; the
+   pin icon says "pinned", so the tag is left out. A skin may show either again. */
+.rows--topics .row-meta__board,
+.rows--topics .row-labels > .tag--pinned {
+  display: none;
 }
 
 /* Content the reader can no longer open: plain text, not a link. */
