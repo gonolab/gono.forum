@@ -219,9 +219,16 @@ templates whole where the views column folds away. Changing one size meant findi
 **Since then.** Each such size is a variable of the skin's own, declared once on the element it sizes (the row, the
 floor, the board head), and every offset made from it is a `calc()` over those variables; a narrower layout changes the
 variable, not the rules. Ledger's narrower lists set the views track to 0 (`--ledger-views-w: 0px`), which takes no
-room because the rows have no column gap. Atrium's rows stay a wrapping flex line with the end side placed absolutely:
-their labels line is one flow of items from three wrappers (`row-headline`, `row-meta`, `row-end`), and a grid cell
-holds one item, so a grid would need a wrapper in the template.
+room because the rows have no column gap.
+
+Atrium's wide rows took a template change first. Their labels line was one flow of items from three wrappers
+(`row-headline`, `row-meta`, `row-end`), and a grid cell holds one item. The board badge could not simply move next to
+the labels: the default look and Harbor keep it at the row's end, outside the row body, and a badge inside the
+headline's box cannot get there. So the headline now ends with an optional `span.row-tagline` holding a copy of the
+badge and the started time, moved there from the meta line ([skins.md](skins.md), "Optional elements"); Atrium shows it
+and hides `row-end`. Above 900px the headline is then the grid's text cell, and the stat boxes and the column of the
+last activity are tracks written once in `grid-template-columns`; the grid's rows are the column's two lines, each half
+a box tall, so the column needs no offsets either.
 
 **Next time.** Prefer a grid whose tracks are the sizes, where the items are the row's children (or are given to it
 with `display: contents`); where the layout needs offsets, name the sizes:
@@ -233,6 +240,12 @@ with `display: contents`); where the layout needs offsets, name the sizes:
   them see them, and a rule for one view does not reach others.
 - A value the core sets (the row avatar's 40px) is written as such, `calc(40px + 16px)` beside a comment, so the
   relation shows.
+- Before moving an element in a template so that one skin can group it, look at where every look places it: an
+  element another look keeps in another box (the default look's badge at the row's end) is copied into an optional
+  wrapper instead, and the skin that shows the copy hides the original.
+- Read a least height against `box-sizing`: every element is `border-box`, so `min-block-size` counts the padding,
+  and Atrium's `min-block-size: 56px` on rows with 48px of block padding never held one open. Its boxes reach 2px into
+  the padding of a row whose headline is 54px tall, and the grid keeps that by setting them in rows that do not grow.
 
 ### Tests and caches that need care
 

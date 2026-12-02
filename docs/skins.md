@@ -209,14 +209,15 @@ summary, tools after the floors and its sixteen modules of its own.
 - A white page between two light grey rails, wider than the default look's (`--container` 1320px) and with 16px body
   text, round avatars with capital initials.
 - Lists are flat rows divided by rules: the title on its own line, then the tags (a locked thread's lock icon first),
-  the board as a badge in its color with its glyph (`.board-chip`; on a board's own page only rows of a
-  child board keep it) and the time the thread began (the optional `row-meta__started`), the author's name kept for
-  screen readers; likes, replies and views as stat boxes, each number over its word (the optional `row-meta__likes` and
-  `row-meta__word`), and beside a rule in the board's color the last reply as a teaser: the last replier's avatar (the
-  latest of `row-posters`) and the time over two lines of the reply (the optional `row-last-excerpt`; a row
-  without them keeps the replier's name over the time), folded back into the line of labels from 900px down without the
-  likes, the words and the starting time; on phones the line under the title keeps only the labels (the pin icon instead
-  of the pinned tag), the board badge, the replies and the time of the last activity as plain figures.
+  the board as a badge in its color with its glyph and the time the thread began (the optional `row-tagline` with its
+  `.board-chip` and `row-meta__started`, in place of `row-end`; on a board's own page only rows of a child board keep
+  the badge), the author's name kept for screen readers; likes, replies and views as stat boxes, each number over its
+  word (the optional `row-meta__likes` and `row-meta__word`), and beside a rule in the board's color the last reply as a
+  teaser: the last replier's avatar (the latest of `row-posters`) and the time over two lines of the reply (the optional
+  `row-last-excerpt`; a row without them keeps the replier's name over the time), folded back into the line of labels
+  from 900px down without the likes, the words and the starting time; on phones the line under the title keeps only the
+  labels (the pin icon instead of the pinned tag), the board badge, the replies and the time of the last activity as
+  plain figures.
 - The sort and category filters are two menus (the `list-menus` module) in a bordered bar that sticks at the top of the
   window, with the new-thread button at its end, for visitors the optional one that asks them to sign in
   (`list-toolbar__compose--guest`).
