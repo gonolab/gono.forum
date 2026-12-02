@@ -82,7 +82,8 @@ test('the first visit writes the starting point and marks nothing', async ({ pag
   await page.goto(`${instance.origin}/`);
   expect(await readerOf(page)).toBe('0');
   const state = await stored(page, '0');
-  // The server's time, which the page data block gives in whole seconds.
+  // The server's time, which the page data block gives in whole seconds and the starting point keeps in whole seconds.
+  expect(state.since % 1000).toBe(0);
   expect(state.since).toBeGreaterThanOrEqual(Math.floor(before / 1000) * 1000);
   expect(state.since).toBeLessThanOrEqual(Date.now());
   expect(state.threads).toEqual({});

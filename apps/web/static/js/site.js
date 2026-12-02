@@ -554,7 +554,9 @@ function pageData() {
 // is the server's, so a device clock that is fast does not push the starting point past posts still to come, nor one
 // that is slow pull it back before posts already shown. The difference is measured once per block, when syncUnread
 // first sees it (the replies section a posted reply swaps in leaves the block as it was), so a starting point written
-// later, after the progress was cleared in another tab, is still the server's present.
+// later, after the progress was cleared in another tab, is still the server's present. It is taken down to the whole
+// second, as pages write every time it is compared with: milliseconds would change no comparison and only order two
+// starting points of the same second by chance.
 let serverClock = { now: null, offset: 0 };
 function serverNow(data) {
   const now = typeof data?.now === 'string' ? data.now : null;
@@ -562,7 +564,7 @@ function serverNow(data) {
     const at = Date.parse(now || '');
     serverClock = { now, offset: Number.isFinite(at) ? at - Date.now() : 0 };
   }
-  return Date.now() + serverClock.offset;
+  return Math.floor((Date.now() + serverClock.offset) / 1000) * 1000;
 }
 // The latest time the page shows: a new starting point is never earlier, so a first visit marks nothing unread.
 function latestShown(data) {

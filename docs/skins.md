@@ -2088,9 +2088,9 @@ is marked.
   the highest floor read and when. At most 1,000 threads are kept; the least recently read go first.
 - **Starting point.** The first list, directory or thread page the reader opens in a browser writes the starting point,
   a list without rows (a search without results) included: the server's time, the page data block's `now` moved on by
-  as much as this device's clock has moved since the page came, or the latest time the page shows if that is later. A
-  device clock that is fast or slow therefore moves nothing. Everything before it counts as read, so a new device does
-  not mark the whole forum.
+  as much as this device's clock has moved since the page came and taken down to the whole second as pages write
+  times, or the latest time the page shows if that is later. A device clock that is fast or slow therefore moves
+  nothing. Everything before it counts as read, so a new device does not mark the whole forum.
 - **Reading.** Opening a thread page records the page data block's `thread.read_through` for the thread, keeping the
   higher of it and the floor already recorded. It is the highest floor such that every floor up to it is on this page
   or an earlier one of the view being read: the page's highest floor in the flat view; in the nested view, which pages
