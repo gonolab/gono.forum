@@ -35,7 +35,7 @@
 .reader:has(> .reader__body > [data-forum-directory]) > .reader__head,
 [data-cross-pins] :is(.row-meta__replies, .row-meta__views) .stat__label,
 .replies-head,
-#thread-editor .editor > .field:has(> :is(#editor-title, #editor-fid)) > .field__label,
+[data-composer-box="thread"] .editor > :is(.editor__title, .editor__board) > .field__label,
 .actions-bar .floor__action--quote .floor__action-label,
 .floor__edited-label {
   position: absolute;
@@ -273,12 +273,12 @@
   background: none;
 }
 
-.list-toolbar__filters > .tabs + .tabs .tabs__item {
+.list-toolbar__filters > .tabs--categories .tabs__item {
   color: var(--text-muted);
   font-size: 14px;
 }
 
-.list-toolbar__filters > .tabs + .tabs .tabs__item[aria-current] {
+.list-toolbar__filters > .tabs--categories .tabs__item[aria-current] {
   color: var(--accent);
 }
 
@@ -360,11 +360,13 @@
   background: currentColor;
 }
 
+/* The description is in the band's text color (--board-on-color, 4.5:1 on the board's color), as the title: the
+   palette's muted text is made for its grounds, not for a board's color, and a translucent one would fall short of
+   that contrast on some colors. */
 .panel.board-head[data-board] > .board-head__desc {
   max-inline-size: 640px;
   margin: 0;
   font-size: 15px;
-  opacity: 0.92;
 }
 
 .panel.board-head[data-board] > .board-head__actions {
@@ -888,7 +890,7 @@
   margin-block-start: 5px;
 }
 
-.rows--topics .row-icon--pinned + .row-icon--locked {
+.rows--topics .row-labels:has(> .row-icon--pinned) > .row-icon--locked {
   margin-inline-start: 20px;
 }
 
@@ -1391,30 +1393,30 @@ html[data-composer-dock="open"] [data-composer-box] {
 
 /* A new thread's title and board share the first row, as Discourse's composer puts the title beside the category, and
    their labels are read from the fields' names. */
-#thread-editor .editor {
+[data-composer-box="thread"] .editor {
   grid-template-columns: minmax(0, 1fr) minmax(160px, 30%);
   gap: 12px;
 }
 
-#thread-editor .editor > * {
+[data-composer-box="thread"] .editor > * {
   grid-column: 1 / -1;
 }
 
-#thread-editor .editor > :is(.form-feedback, .conflict-note) {
+[data-composer-box="thread"] .editor > :is(.form-feedback, .conflict-note) {
   order: -3;
 }
 
-#thread-editor .editor > .field:has(> #editor-title) {
+[data-composer-box="thread"] .editor > .editor__title {
   grid-column: 1;
   order: -2;
 }
 
-#thread-editor .editor > .field:has(> #editor-fid) {
+[data-composer-box="thread"] .editor > .editor__board {
   grid-column: 2;
   order: -2;
 }
 
-#thread-editor .composer-shell {
+[data-composer-box="thread"] .composer-shell {
   margin-block: 0;
 }
 
@@ -1529,7 +1531,7 @@ html[data-composer-dock="open"] [data-composer-box] {
   font-size: 12.5px;
 }
 
-.floor__context > a + a {
+.floor__context > .floor__context-root {
   display: none;
 }
 
@@ -1738,8 +1740,9 @@ html[data-composer-dock="open"] [data-composer-box] {
   padding-block-start: 4px;
 }
 
-/* A mention is a grey pill with the name in the text color, as Discourse draws it. */
-.prose a[href*="/space/"] {
+/* A mention (a.mention, written for [@name](member:N) only) is a grey pill with the name in the text color, as
+   Discourse draws its mentions; a link a member wrote to someone's space stays a link. */
+.prose a.mention {
   padding-block: 1px;
   padding-inline: 4px;
   border-radius: var(--r-xs);
@@ -1750,7 +1753,7 @@ html[data-composer-dock="open"] [data-composer-box] {
   text-decoration: none;
 }
 
-.prose a[href*="/space/"]:hover {
+.prose a.mention:hover {
   background: var(--panel-hover);
 }
 

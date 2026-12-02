@@ -864,6 +864,9 @@ fn render_media(
         Mode::Plain | Mode::Card => Vec::new(),
     };
     let strip_references = matches!(mode, Mode::Card);
+    // A mention of a member is written with this class, which the sanitizer turns into `mention`: members' own class
+    // attributes are dropped there, and they cannot guess the token, so only a `[@name](member:N)` link becomes one.
+    let mention_marker = format!("gonof-mention-{}", &nonce[32..]);
     let mut events = Vec::new();
     let mut fixed_label = false;
     let mut skip_link = 0_usize;
@@ -904,7 +907,7 @@ fn render_media(
                 id,
             }) => {
                 let mut destination = dest_url.to_string();
-                let mut label = None;
+                let mut label: Option<String> = None;
                 if strip_references
                     && ["member:", "post:", "attachment:"]
                         .iter()
@@ -916,16 +919,22 @@ fn render_media(
                 if image_depth == 0
                     && let Ok(Some(uid)) = reference(&dest_url, "member:")
                 {
-                    let name = members.get(&uid);
-                    destination = if name.is_some() {
-                        crate::urls::space(uid)
-                    } else {
-                        "#unknown-member".into()
-                    };
-                    label =
-                        Some(name.map(|name| format!("@{name}")).unwrap_or_else(|| {
-                            crate::i18n::current().common_deleted_user().into()
-                        }));
+                    // A member's mention is `a.mention` (docs/skins.md, "Other hooks"); a mention of an account that
+                    // is gone stays a plain link to nowhere with the generic name.
+                    if let Some(name) = members.get(&uid) {
+                        events.push(Event::InlineHtml(
+                            format!(
+                                "<a href=\"{}\" class=\"{mention_marker}\">",
+                                escape(&crate::urls::space(uid))
+                            )
+                            .into(),
+                        ));
+                        events.push(Event::Text(format!("@{name}").into()));
+                        fixed_label = true;
+                        continue;
+                    }
+                    destination = "#unknown-member".into();
+                    label = Some(crate::i18n::current().common_deleted_user().into());
                 } else if image_depth == 0
                     && let Ok(Some(pid)) = reference(&dest_url, "post:")
                 {
@@ -998,14 +1007,14 @@ fn render_media(
     let mut html = ammonia::Builder::default()
         .add_tags(&["details", "summary"])
         .add_tag_attributes("details", &["class"])
-        .add_tag_attributes("a", &["hx-boost"])
+        .add_tag_attributes("a", &["hx-boost", "class"])
         // Body images load lazily: long threads need not fetch every original image on page load. Only
         // this one attribute is forced: the sanitizer outputs forced attributes in hash map order, so with more than
         // one their order could differ per process; nor can it be appended as a string after sanitizing, since `<`
         // in attribute values is not escaped.
         .set_tag_attribute_value("img", "loading", "lazy")
         .link_rel(Some("nofollow ugc noreferrer"))
-        .attribute_filter(|element, attribute, value| {
+        .attribute_filter(move |element, attribute, value| {
             use std::borrow::Cow;
             match (element, attribute) {
                 // In-site URLs get this request's path prefix, without adding it twice when already prefixed.
@@ -1016,6 +1025,7 @@ fn render_media(
                 ("a", "href") => Some(Cow::Owned(crate::site::content_href(value))),
                 // Can only be used to turn boost off; hand-written values are always changed to false.
                 ("a", "hx-boost") => Some(Cow::Borrowed("false")),
+                ("a", "class") => (value == mention_marker).then_some(Cow::Borrowed("mention")),
                 (_, "class") => rendered_class(element, value).map(Cow::Owned),
                 _ => Some(Cow::Borrowed(value)),
             }
@@ -1347,6 +1357,35 @@ mod tests {
         assert!(!html.contains("post:"));
     }
     #[test]
+    fn only_member_references_become_mentions() {
+        let members = BTreeMap::from([(4, "NewName".into())]);
+        let html = render(
+            "[@stale](member:4) [@gone](member:9) [by hand](/space/4) [far](https://example.com/space/4) <a class=\"mention\" href=\"/space/4\">forged</a> <a class=\"gonof-mention-0\" href=\"/x\">guessed</a>",
+            &members,
+            None,
+        );
+        assert_eq!(html.matches("class=").count(), 1, "{html}");
+        assert!(html.contains(
+            "<a href=\"/space/4\" class=\"mention\" rel=\"nofollow ugc noreferrer\">@NewName</a>"
+        ));
+        assert!(
+            html.contains("<a href=\"#unknown-member\" rel=\"nofollow ugc noreferrer\">"),
+            "{html}"
+        );
+        assert!(html.contains("<a href=\"/space/4\" rel=\"nofollow ugc noreferrer\">by hand</a>"));
+        // Members cannot write the class by hand, nor the token the sanitizer turns into it.
+        assert!(html.contains("<a rel=\"nofollow ugc noreferrer\" href=\"/space/4\">forged</a>"));
+        // The thread page and the editor preview write it the same way; a mention in a picture's text stays text.
+        for rendered in [
+            render_page("[@stale](member:4)", &members, None, "").html,
+            render_preview("[@stale](member:4)", &members, &BTreeMap::new(), "").html,
+        ] {
+            assert!(rendered.contains("class=\"mention\""), "{rendered}");
+        }
+        let alt = render("![[@stale](member:4)](attachment:7)", &members, None);
+        assert!(!alt.contains("mention"), "{alt}");
+    }
+    #[test]
     fn shared_renderer_sanitizes_and_resolves() {
         let html = render(
             "[@stale](member:4) ![picture](attachment:12)\n\n<script>alert(1)</script>\n\n[x](javascript:alert)\n\n<spoiler>\n\n**hidden**\n\n</spoiler>",
@@ -1388,7 +1427,9 @@ mod tests {
         assert!(html.contains("<img src=\"/media/7?pid=3\" alt=\"inner\" loading=\"lazy\">"));
         assert!(!html.contains("&lt;a"));
         // Other in-site links are boosted as usual; a hand-written hx-boost can only turn boost off.
-        assert!(html.contains("<a href=\"/space/4\" rel=\"nofollow ugc noreferrer\">@NewName</a>"));
+        assert!(html.contains(
+            "<a href=\"/space/4\" class=\"mention\" rel=\"nofollow ugc noreferrer\">@NewName</a>"
+        ));
         assert!(
             html.contains("<a href=\"/posts/5\" rel=\"nofollow ugc noreferrer\">Quoted post</a>")
         );

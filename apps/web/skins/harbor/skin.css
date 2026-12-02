@@ -426,7 +426,7 @@
   background: var(--tag-pinned-text);
 }
 
-.rows--topics .row-icon--pinned ~ .row-icon--locked {
+.rows--topics .row-labels:has(> .row-icon--pinned) > .row-icon--locked {
   inset-block-start: calc(var(--harbor-row-icon-top) + var(--harbor-row-icon) + 2px);
 }
 
@@ -864,12 +864,12 @@ html:not([data-composer-dock="open"]) .reply-box {
 /* Post body                                                           */
 /* ------------------------------------------------------------------ */
 
-.prose a:not([class]) {
+.prose a:is(:not([class]), .mention) {
   font-weight: 600;
   text-decoration-color: var(--line-strong);
 }
 
-.prose a:not([class]):hover {
+.prose a:is(:not([class]), .mention):hover {
   text-decoration-color: currentColor;
 }
 

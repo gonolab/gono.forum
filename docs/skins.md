@@ -439,7 +439,7 @@ the header in the main color.
 - On phones a floor's avatar stands beside the name and the time and the post takes the whole width, Reply is its icon
   alone, a thread page's header begins with a way back to its board (the optional `masthead__back--thread`), and a
   floating button shows the floor being read and opens the timeline (`floor-position`).
-- In a post a quote of a post is one box under the quoted post's name (`post-quote__head`), a mention a grey pill, a
+- In a post a quote of a post is one box under the quoted post's name (`post-quote__head`), a mention a grey pill (`mention`), a
   table ruled across only, a code block has a copy button (`code-copy`) and an image opens over the page
   (`image-viewer`); "Edited" is a pencil (`floor__edited-icon`).
 - The newest-replies lists mark the reader's last visit (`last-visit`) and end by saying so (`list-end`), and a thread
@@ -1145,7 +1145,10 @@ skin may hide the bar while the box is closed (Ledger does, so the Reply buttons
 On pages without a reply box the new-thread links (`a[data-compose-entry]`) open the new-thread page's form in a box
 docked the same way (`section#thread-editor`, `data-composer-box="thread"`), the editor script loaded for it where the
 page has none, as Discourse writes a new topic over the page it was started from; the form posts as on its own page (a
-published thread opens, a failed one takes the page with the message). Where the new-thread page cannot be read (a
+published thread opens, a failed one takes the page with the message). A skin selects the box by
+`[data-composer-box="thread"]` and the form's fields by their classes, not by their ids: the title is
+`div.field.editor__title` and the board `div.field.editor__board`, each a label (`.field__label`) and its control, on
+the new-thread page and in the box alike (an edit of the opening post has the title only). Where the new-thread page cannot be read (a
 visitor sent to log in), the link is followed.
 
 #### `side-nav-toggle`
@@ -1667,6 +1670,11 @@ They carry no `data-board`, `data-kind` or `data-state`. The forum directory (`s
 `row-meta__threads` and `row-meta__today` for its two counts, and each of its rows, child boards included, carries
 the board's `data-board`.
 
+The toolbar over the main list (`div.list-toolbar`) holds its filters in `div.list-toolbar__filters`: the sort tabs
+`nav.tabs.tabs--sort` (with the optional forum directory tab, "Optional elements"), then the category tabs
+`nav.tabs.tabs--categories`; the new-thread button (`a.list-toolbar__compose`) follows. Select either group by its
+modifier, not by its place.
+
 The thread search page (`/search`) has its own search box under its scope tabs, as Discourse's search page has, in
 every skin: `div.list-toolbar.thread-search-bar` with `form.thread-search-form[role="search"]` (the field
 `input.thread-search-input#thread-search-q`, named "Search threads", and a button) and, once a search found threads,
@@ -1686,6 +1694,7 @@ the page ground without cards.
 | `a.thread-head__reply` | First in the thread's tools (in the head, or after the floors under `frame.thread_actions_foot`, "Frame"): a "Reply" button linking to `#reply-editor`, the reply box, which every thread page has (for locked threads and visitors who cannot reply it holds the notice instead of the editor). The core shows it from 760px down, where the aside with its Reply button folds away. |
 | `a.floor__action--reply` (opening post) | In the opening post's actions, after Quote: "Reply", linking to `#reply-editor` like the head's shortcut, as the floors have it. |
 | `svg.floor__action-icon` | First in each floor's Reply and Quote action (`a.floor__action--reply`, `a.floor__action--quote`), whose text is in `span.floor__action-label`. The icon is a `<use>` of a symbol the thread page defines once (`#action-icon-reply`, `#action-icon-quote`), 14px, drawn in the text color; the Reply arrow mirrors in right-to-left pages. A stylesheet that shows only the icon must keep the label readable, hidden visually the way `sr-only` does it ("Text for screen readers only"), not with `display: none`, or the link loses its name. |
+| `a.floor__context-parent`, `a.floor__context-root` | In a reply's context line (`p.floor__context`): the link to the post it answers ("Reply to name"), and, in the flat view only, after it the link to the top-level floor it is nested under ("#3"). A nested reply in the nested view has only the first. |
 | `span.floor__context-avatar` | In a reply's context line (`p.floor__context`, "Reply to … · #3"), while the post it answers can be shown: that post's author's avatar, drawn between the arrow and the link. Left out when that post is hidden (itself, or with the floor it is nested under), withdrawn or erased, its author's account is deleted, or the reader blocked its author. The start of what that post says follows as an optional element ("Optional elements"). |
 | `a.floor__replies` | In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in the nested view, where its nested replies are. The `inline-replies` module ("Behavior modules") opens them under the reply instead. |
 
@@ -2017,6 +2026,13 @@ Two more hooks change the default markup without hiding anything:
   quote is `p.post-quote__head`, so a stylesheet can draw the two as one box; where the quoted post is one of the
   thread's own that counts, its link names it ("name · #3") instead of "Quoted post" (docs/queries.md, "Thread
   page").
+- **Mentions.** A mention of a member in a post (`[@name](member:N)`, what the editor's mention menu writes) is
+  `a.mention`, linking to the member's space with "@" and their current name. Only these links carry it: a link a
+  member writes to someone's space by hand, or to any address with `/space/` in it, is an ordinary link, and so is a
+  mention of an account that no longer exists (it names a deleted user and links nowhere). Members cannot write the
+  class themselves. The default look draws a mention like the post's other links (`prose.css` styles `a.mention` with
+  the links that have no class); select mentions by the class, not by the link's address, which carries the site's
+  path prefix and changes with the routes.
 - **Edited.** A floor's `span.floor__edited` holds its word in `span.floor__edited-label`, carries it as its title,
   and has an optional pencil before it (`svg.floor__edited-icon`, "Optional elements").
 

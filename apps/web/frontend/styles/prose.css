@@ -79,14 +79,15 @@
   margin-block: 0.25em;
 }
 
-.prose :where(a:not([class])) {
+/* Links a member wrote, and mentions of members (a.mention), which the default look draws as links too. */
+.prose :where(a:not([class]), a.mention) {
   color: var(--link);
   text-decoration-line: underline;
   text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
   text-underline-offset: 2px;
 }
 
-.prose :where(a:not([class])):hover {
+.prose :where(a:not([class]), a.mention):hover {
   color: var(--link-hover);
 }
 

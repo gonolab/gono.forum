@@ -351,7 +351,7 @@ body {
   grid-column: 1;
 }
 
-.board-head__top > :is(.board-head__glyph, .board-head__icon) ~ .board-head__title {
+.board-head__top:has(> :is(.board-head__glyph, .board-head__icon)) > .board-head__title {
   grid-column: 2;
   align-self: end;
 }

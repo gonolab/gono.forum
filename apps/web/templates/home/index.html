@@ -64,7 +64,7 @@
 
         <div class="list-toolbar">
           <div class="list-toolbar__filters" role="group" tabindex="0" aria-label="{{ p.t.home_thread_filters() }}">
-            <nav class="tabs" aria-label="{{ p.t.home_thread_sort() }}">
+            <nav class="tabs tabs--sort" aria-label="{{ p.t.home_thread_sort() }}">
               {%- for tab in tabs %}
               <a class="tabs__item" href="{{ crate::site::href(tab.href) }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
               {%- endfor %}
@@ -73,7 +73,7 @@
               <a class="tabs__item tabs__item--boards" href="{{ crate::site::href("/forums") }}" data-optional>{{ p.t.frame_all_forums() }}</a>
               {%- endif %}
             </nav>
-            <nav class="tabs" aria-label="{{ p.t.home_thread_categories() }}">
+            <nav class="tabs tabs--categories" aria-label="{{ p.t.home_thread_categories() }}">
               {%- for tab in categories %}
               <a class="tabs__item" href="{{ crate::site::href(tab.href) }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
               {%- endfor %}

@@ -159,8 +159,8 @@
               {%- if !row.parent_label.is_empty() %}
               <p class="floor__context">
                 <svg class="meta-glyph meta-glyph--mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4v7a4 4 0 0 0 4 4h9"/><path d="m15 11 4 4-4 4"/></svg>
-                <a href="{{ crate::site::href(row.parent_href) }}">{{ row.parent_label }}</a>
-                <a href="{{ crate::site::href(row.root_href) }}">{{ p.t.topic_root_floor(row.root_position) }}</a>
+                <a class="floor__context-parent" href="{{ crate::site::href(row.parent_href) }}">{{ row.parent_label }}</a>
+                <a class="floor__context-root" href="{{ crate::site::href(row.root_href) }}">{{ p.t.topic_root_floor(row.root_position) }}</a>
                 {%- if let Some(avatar) = row.parent_avatar %}
                 {#- The avatar of the author answered (docs/skins.md, "Thread pages") and, optional and hidden unless a skin shows it, the start of what they wrote (docs/skins.md, "Optional elements"). #}
                 <span class="floor__context-avatar">{% include "partials/avatar.html" %}</span>
@@ -234,7 +234,7 @@
                     </div>
                     <p class="floor__context">
                       <svg class="meta-glyph meta-glyph--mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4v7a4 4 0 0 0 4 4h9"/><path d="m15 11 4 4-4 4"/></svg>
-                      <a href="{{ crate::site::href(child.parent_href) }}">{{ child.parent_label }}</a>
+                      <a class="floor__context-parent" href="{{ crate::site::href(child.parent_href) }}">{{ child.parent_label }}</a>
                       {%- if let Some(avatar) = child.parent_avatar %}
                       <span class="floor__context-avatar">{% include "partials/avatar.html" %}</span>
                       <span class="floor__context-excerpt" data-optional>{{ child.post.parent_excerpt }}</span>

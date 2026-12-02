@@ -655,6 +655,97 @@ async fn thread_profile_and_directory_hooks_are_present() {
     services.cleanup().await.unwrap();
 }
 
+/// The hooks of a post's body, a reply's context line, the list toolbar and the new-thread form, which skins select
+/// by class rather than by a link's address, an element's place or an id (docs/skins.md, "Other hooks", "Thread pages",
+/// "List rows", `docked-composer`).
+#[tokio::test]
+async fn mentions_context_links_toolbar_tabs_and_editor_fields_carry_classes() {
+    let Site { app, services, .. } = site(None).await;
+    let uid = scalar(
+        &services.db,
+        &format!("SELECT authorid FROM gonof_forum_thread WHERE tid={FEATURED}"),
+    )
+    .await;
+    let name: String = db::query_scalar(&format!(
+        "SELECT username FROM gonof_common_member WHERE uid={uid}"
+    ))
+    .fetch_one(services.db.executor())
+    .await
+    .unwrap();
+    execute(
+        &services.db,
+        &format!("UPDATE gonof_forum_post SET message='Thanks [@x](member:{uid}), see [by hand](/space/{uid}).', version=version+1 WHERE tid={PLAIN} AND first=1"),
+    )
+    .await;
+    execute(
+        &services.db,
+        &format!("UPDATE gonof_forum_thread SET cache_revision=cache_revision+1 WHERE tid={PLAIN}"),
+    )
+    .await;
+    let thread = page(&app, &format!("/thread-{PLAIN}"), None).await;
+    assert!(
+        thread.contains(&format!(
+            "<a href=\"/space/{uid}\" class=\"mention\" rel=\"nofollow ugc noreferrer\">@{name}</a>"
+        )),
+        "{thread}"
+    );
+    // A link to a space written by hand is an ordinary link.
+    assert!(thread.contains(&format!(
+        "<a href=\"/space/{uid}\" rel=\"nofollow ugc noreferrer\">by hand</a>"
+    )));
+
+    // The flat view links a reply to the post it answers and to its top-level floor; the nested view only to the post.
+    let flat = page(&app, &format!("/thread-{PLAIN}?view=flat"), None).await;
+    assert!(
+        flat.contains("<a class=\"floor__context-parent\" href=\""),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("<a class=\"floor__context-root\" href=\""),
+        "{flat}"
+    );
+    let nested = page(&app, &format!("/thread-{PLAIN}"), None).await;
+    assert!(
+        nested.contains("<a class=\"floor__context-parent\" href=\""),
+        "{nested}"
+    );
+    assert!(!nested.contains("floor__context-root"), "{nested}");
+
+    // The list toolbar's sort tabs, then its category tabs.
+    let home = page(&app, "/", None).await;
+    let sort = home
+        .find("<nav class=\"tabs tabs--sort\"")
+        .expect("sort tabs");
+    let categories = home
+        .find("<nav class=\"tabs tabs--categories\"")
+        .expect("category tabs");
+    assert!(sort < categories);
+
+    // The new-thread form's title and board fields.
+    let identity = Identity::new(
+        services.db.clone(),
+        services.config.identity.clone(),
+        services.root.clone(),
+        services.global.clone(),
+    );
+    // Posting needs a confirmed e-mail address.
+    execute(
+        &services.db,
+        &format!("UPDATE gonof_common_member SET email='hooks-{uid}@example.test', emailstatus=1 WHERE uid={uid}"),
+    )
+    .await;
+    let grant = http_auth::login(&identity, &services.db, uid).await;
+    let editor = page(&app, "/new", Some(&grant.session_token)).await;
+    let title = editor
+        .find("<div class=\"field editor__title\">\n    <label class=\"field__label\" for=\"editor-title\">")
+        .expect("title field");
+    let board = editor
+        .find("<div class=\"field editor__board\">\n    <label class=\"field__label\" for=\"editor-fid\">")
+        .expect("board field");
+    assert!(title < board);
+    services.cleanup().await.unwrap();
+}
+
 #[tokio::test]
 async fn the_page_data_block_describes_the_page_and_the_site() {
     let Site {

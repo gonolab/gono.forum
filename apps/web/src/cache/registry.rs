@@ -270,11 +270,12 @@ pub const FLOORS: Entry = anonymous(
 ///   text when its image tags are cut out.
 /// - v13: a paragraph holding only a quote link before a block quote is the quote's head (`p.post-quote__head`),
 ///   named after the quoted post where it is the thread's own.
+/// - v14: a mention of a member is `a.mention` (docs/skins.md, "Other hooks").
 pub const RENDERED_BODIES: Entry = anonymous(
     "rendered-bodies",
     &[Invalidation::Versioned],
     Lifetime::Page,
-    "rendered-v13",
+    "rendered-v14",
 );
 
 // ---- Data sources (docs/data.md) ----
