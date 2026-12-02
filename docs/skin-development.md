@@ -100,6 +100,13 @@ and leave the narrow ones to the core ([skins.md](skins.md), "Cascade layers").
 element inside a `min-width` query, or check it at 900, 760 and 640px; the browser checks on phone widths catch
 overflow but not a layout that is merely wrong.
 
+**Within one skin** specificity still decides between its own wide and narrow rules: Ledger's
+`.floor:not(.floor--sub) { grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px }` (0,2,0, no query) beat its
+phone rule `.floor { grid-template-columns: 40px minmax(0, 1fr) auto auto }` (0,1,0), so phones kept the wide grid:
+the name, the edited mark and the time fell into implicit columns, and the post, which spans the explicit ones, stopped
+short of the floor's end. The wide rule now stands in `@media (min-width: 641px)`; the same query keeps a wide rule out
+of the skin's own narrow ones.
+
 ### Module styles lose to skins
 
 A behavior module's styles live in the core's `behaviors.css`, so a skin's rule on the same element wins. Ledger's

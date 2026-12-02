@@ -1450,10 +1450,13 @@ html[data-composer-dock="open"] [data-composer-box] {
   }
 }
 
-/* Floors: a 48px round avatar beside each post, a rule above it, the time on the end side. */
-.floor:not(.floor--sub) {
-  grid-template-columns: 48px minmax(0, 1fr);
-  column-gap: 14px;
+/* Floors: a 48px round avatar beside each post, a rule above it, the time on the end side. Above phones only: the
+   phone floor has a grid of its own (see the breakpoints), which this rule would otherwise beat. */
+@media (min-width: 641px) {
+  .floor:not(.floor--sub) {
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 14px;
+  }
 }
 
 .floor:not(.floor--sub) > .row-avatar {
@@ -1933,7 +1936,8 @@ html[data-composer-dock="open"] [data-composer-box] {
 
   /* On phones a floor is Discourse's mobile post: the avatar beside the name and the time, and the post across the
      floor's whole width under them. The body lends its items to the floor's grid (the core's phone floor), the head's
-     to its first row. */
+     to its first row: a 40px avatar column, then the name, the edited mark and the time, 10px apart (the core's phone
+     gap, about what Discourse leaves between its mobile avatar and the names). */
   .floor {
     grid-template-columns: 40px minmax(0, 1fr) auto auto;
   }

@@ -436,12 +436,12 @@ the header in the main color.
 - The side column lists a member's own threads and messages and the staff's content management after the site's
   destinations (the `nav-site` block's optional entries), and ends with a "More" menu of the footer's links, the theme
   switch and the shortcuts button (`frame.side_foot`).
-- On phones a floor's avatar stands beside the name and the time and the post takes the whole width, Reply is its icon
-  alone, a thread page's header begins with a way back to its board (the optional `masthead__back--thread`), and a
-  floating button shows the floor being read and opens the timeline (`floor-position`).
-- In a post a quote of a post is one box under the quoted post's name (`post-quote__head`), a mention a grey pill (`mention`), a
-  table ruled across only, a code block has a copy button (`code-copy`) and an image opens over the page
-  (`image-viewer`); "Edited" is a pencil (`floor__edited-icon`).
+- On phones a floor's 40px avatar stands beside the name and the time and the post takes the whole width, Reply is its
+  icon alone, a thread page's header begins with a way back to its board (the optional `masthead__back--thread`), and
+  a floating button shows the floor being read and opens the timeline (`floor-position`).
+- In a post a quote of a post is one box under the quoted post's name (`post-quote__head`), a mention a grey pill
+  (`mention`), a table ruled across only, a code block has a copy button (`code-copy`) and an image opens over the
+  page (`image-viewer`); "Edited" is a pencil (`floor__edited-icon`).
 - The newest-replies lists mark the reader's last visit (`last-visit`) and end by saying so (`list-end`), and a thread
   ends with where to read on (`thread-more`).
 - The timeline's first end and handle name the day and its last end how long ago (`short-dates`).
