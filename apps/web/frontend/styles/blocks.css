@@ -367,6 +367,17 @@
   position: static;
 }
 
+/* The timeline in the thread page's aside needs no heading on screen, with or without the timeline module's scrubber
+   (behaviors.css hides it wherever the module draws one): the heading stays for screen readers. */
+.layout__aside > .block--thread-outline.block--timeline > .panel__title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* nav-boards and nav-links. */
 .block-nav__post {
   margin-block-end: 10px;

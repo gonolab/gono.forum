@@ -184,11 +184,15 @@ categories map to classes in `content.rs` (`badge_class`).
 The plain `tag` is the neutral style with a thin border. `tag--level` uses the accent, `tag--verified` the success
 roles, `tag--honor` the warning roles and `tag--state` (frozen or deleting accounts) the danger roles.
 
+The six kinds in the table also set `--tag-color` to their text color, so a skin that draws tags another way (filled
+with the kind's color, or a dot in it before the word) reads one variable, with a fallback of its own for the plain tag
+and the others that have none: `background: var(--tag-color, var(--tag-news-text))`.
+
 ## Design variables
 
 | Variable | Value | Use |
 | --- | --- | --- |
-| `--r-xs`, `--r-sm`, `--r-input`, `--r`, `--r-pill` | 4, 4, 4, 12, 9999 px | Corner radii: tags; buttons, navigation items, chips and the search box; inputs; panels; round controls such as page links of a row |
+| `--r-xs`, `--r-sm`, `--r-input`, `--r`, `--r-pill` | 4, 4, 4, 12, 9999 px | Corner radii: tags; buttons, navigation items, chips, the page links of a row and the search box; inputs; panels; round controls such as the theme switch |
 | `--container` | 1200px; 1320px for a skin with wider pages | Maximum page width. The header navigation's widths are fitted for 1200px ("Header navigation widths"), so a wider page only leaves it more room |
 | `--sidebar-w` | 260px | Aside column width |
 | `--side-nav-w` | 200px | Side navigation column width, under skins with `frame.nav = "side"` |

@@ -323,9 +323,10 @@
   gap: 4px;
 }
 
-/* The optional Reply and Quote icons (partials/reply_icon.html, quote_icon.html), hidden unless a skin shows them; the
-   Reply arrow points against the reading direction. */
+/* The Reply and Quote icons (partials/reply_icon.html, quote_icon.html) beside their labels; the Reply arrow points
+   against the reading direction. */
 .floor__action-icon {
+  display: inline-block;
   flex: none;
   inline-size: 14px;
   block-size: 14px;

@@ -1113,7 +1113,7 @@ a.row-title:hover {
 
 .row-pages > a {
   padding-inline: 6px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: var(--panel-alt);
   color: var(--text-muted);
   font-family: var(--font-figures);
@@ -1316,6 +1316,8 @@ a.row-title:hover {
   vertical-align: middle;
 }
 
+/* Each kind's own color is --tag-color too, its text color, for a look that draws tags another way (filled with the
+   color, or as a dot in it, docs/styles.md, "Tag colors"); the plain tag has none, so such a look gives it a fallback. */
 .tag--pinned,
 .tag--featured,
 .tag--bounty,
@@ -1330,31 +1332,37 @@ a.row-title:hover {
 }
 
 .tag--pinned {
+  --tag-color: var(--tag-pinned-text);
   background: var(--tag-pinned-bg);
   color: var(--tag-pinned-text);
 }
 
 .tag--featured {
+  --tag-color: var(--tag-featured-text);
   background: var(--tag-featured-bg);
   color: var(--tag-featured-text);
 }
 
 .tag--bounty {
+  --tag-color: var(--tag-bounty-text);
   background: var(--tag-bounty-bg);
   color: var(--tag-bounty-text);
 }
 
 .tag--redpacket {
+  --tag-color: var(--tag-redpacket-text);
   background: var(--tag-redpacket-bg);
   color: var(--tag-redpacket-text);
 }
 
 .tag--lottery {
+  --tag-color: var(--tag-lottery-text);
   background: var(--tag-lottery-bg);
   color: var(--tag-lottery-text);
 }
 
 .tag--poll {
+  --tag-color: var(--tag-poll-text);
   background: var(--tag-poll-bg);
   color: var(--tag-poll-text);
 }
@@ -1897,7 +1905,12 @@ a.person__name:hover {
   margin-block-start: 10px;
 }
 
-/* The log-in tabs form the top edge of the panel. */
+/* The log-in tabs form the top edge of the panel: the page's heading before them is for screen readers, so they leave
+   no gap for it. */
+.panel--auth > .tabs--auth {
+  margin: 0;
+}
+
 .panel--auth > .tabs--auth + * {
   margin-block-start: 20px;
 }

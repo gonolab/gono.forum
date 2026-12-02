@@ -71,27 +71,13 @@ body {
 /* The rail shows the nav-site block alone (skin.toml). A layout that adds the board tree gets the ordinary side column
    instead (docs/skins.md, "Rail header"): the nav-boards block as a column of quiet items rather than a card, the
    current board filled. */
-.side-nav > .panel {
-  background: transparent;
-}
-
 .side-nav .block-nav__post {
   justify-content: center;
   margin-block-end: 12px;
 }
 
-.side-nav .block-boards__children {
-  display: grid;
-}
-
-.side-nav .block-boards__tree {
-  display: grid;
-}
-
 .side-nav .block-boards__name,
 .side-nav .block-boards__children a {
-  display: flex;
-  align-items: center;
   gap: 10px;
   min-block-size: 32px;
   padding-inline: 8px;
@@ -99,7 +85,6 @@ body {
   color: var(--text);
   font-size: 14px;
   font-weight: 500;
-  text-decoration: none;
 }
 
 .side-nav .block-boards__name:hover,
@@ -116,7 +101,6 @@ body {
 /* The board's glyph on a small square in its color (docs/skins.md, "Board colors and glyphs"); a board without a
    color gets a neutral square. */
 .side-nav .block-boards__glyph {
-  flex: none;
   box-sizing: border-box;
   inline-size: 22px;
   block-size: 22px;
@@ -143,8 +127,7 @@ body {
   border-radius: var(--r-input);
 }
 
-.button--small,
-.row-pages > a {
+.button--small {
   border-radius: var(--r-sm);
 }
 
@@ -159,33 +142,22 @@ body {
 /* Badges                                                              */
 /* ------------------------------------------------------------------ */
 
-/* Thread kinds are solid badges in their own color, read as --badge; the plain tag (news, the thread page's
-   category) takes the neutral one. The text is the page ground, which every tag color passes 4.5:1 against. */
+/* Thread kinds are solid badges in their own color (the core's --tag-color); the plain tag (news, the thread page's
+   category) and the thread head's pinned tag take the neutral one. The text is the page ground, which every tag color
+   passes 4.5:1 against. */
 .tag {
   border-radius: var(--r-input);
   font-weight: 600;
 }
 
-.tag--bounty {
-  --badge: var(--tag-bounty-text);
-}
-
-.tag--redpacket {
-  --badge: var(--tag-redpacket-text);
-}
-
-.tag--lottery {
-  --badge: var(--tag-lottery-text);
-}
-
-.tag--poll {
-  --badge: var(--tag-poll-text);
+.thread-head__tags > .tag--pinned {
+  --tag-color: var(--tag-news-text);
 }
 
 .row-labels > .tag:not(.tag--pinned, .tag--featured),
 .thread-head__tags > .tag {
   border-color: transparent;
-  background: var(--badge, var(--tag-news-text));
+  background: var(--tag-color, var(--tag-news-text));
   color: var(--bg);
 }
 
@@ -1146,18 +1118,6 @@ body {
   font-weight: 500;
 }
 
-/* The Reply button heads the aside (the thread-reply block), a plain block without a card, over the timeline, and
-   the two stick together under the top of the window; the timeline's heading stays for screen readers. Where the
-   aside folds away, from 760px down, the thread head shows its own Reply button instead. */
-.layout__aside > .block--thread-outline.block--timeline > .panel__title {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .replies-head__title {
   font-size: 18px;
   font-weight: 500;
@@ -1291,7 +1251,6 @@ body {
 }
 
 .floor__action-icon {
-  display: inline-block;
   color: var(--accent);
 }
 
@@ -1318,20 +1277,12 @@ body {
 }
 
 .panel--auth > .tabs--auth {
-  display: flex;
-  justify-content: center;
   gap: 20px;
-  margin: 0;
-  box-shadow: none;
 }
 
 .tabs--auth .tabs__item {
   font-size: 28px;
   letter-spacing: -0.02em;
-}
-
-.tabs--auth .tabs__item::after {
-  display: none;
 }
 
 .panel--auth > .tabs--auth + * {

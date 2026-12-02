@@ -154,10 +154,6 @@
 /* the board list and the link to the forum directory                   */
 /* ------------------------------------------------------------------ */
 
-.side-nav > .panel {
-  background: transparent;
-}
-
 .side-nav .block-nav__post {
   inline-size: 100%;
   margin-block-end: 14px;
@@ -209,7 +205,6 @@
 }
 
 .side-nav .block-nav__title {
-  display: block;
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -223,21 +218,11 @@
 }
 
 .side-nav .block-boards__name {
-  display: flex;
-  align-items: center;
   gap: 12px;
   min-block-size: 34px;
   padding-inline: 4px;
   color: var(--text-muted);
-  font-size: 14px;
-  text-decoration: none;
   border-radius: 0;
-}
-
-.side-nav .block-boards__glyph {
-  flex: none;
-  inline-size: 18px;
-  block-size: 18px;
 }
 
 .side-nav .block-boards__name:hover,
@@ -265,7 +250,6 @@
 .side-nav .block-boards__children a {
   display: block;
   padding-block: 4px;
-  text-decoration: none;
   min-block-size: 0;
   padding-inline: 0;
 }
@@ -478,8 +462,6 @@
 
 /* A pinned thread's opening post, two lines under its meta. */
 .rows--topics .row-opening-excerpt {
-  display: -webkit-box;
-  margin-block-start: 2px;
   color: var(--text-subtle);
   font-size: 13px;
 }
@@ -492,6 +474,12 @@
 .rows--topics .row-title,
 .rows--topics .row-pages {
   order: 1;
+}
+
+/* A thread's page links stay round pills; the core gives them the small controls' 4px corners. A focused one takes the
+   core's focus corners. */
+.row-pages > a:not(:focus-visible) {
+  border-radius: var(--r-pill);
 }
 
 .rows--topics .row-labels > .tag {
@@ -559,35 +547,11 @@
 /* Labels: filled with the kind's color                                */
 /* ------------------------------------------------------------------ */
 
-.tag--pinned {
-  --label: var(--tag-pinned-text);
-}
-
-.tag--featured {
-  --label: var(--tag-featured-text);
-}
-
-.tag--bounty {
-  --label: var(--tag-bounty-text);
-}
-
-.tag--redpacket {
-  --label: var(--tag-redpacket-text);
-}
-
-.tag--lottery {
-  --label: var(--tag-lottery-text);
-}
-
-.tag--poll {
-  --label: var(--tag-poll-text);
-}
-
 :is(.row-headline, .thread-head__tags) .tag {
   block-size: 20px;
   padding-inline: 6px;
   border: 0;
-  background: var(--label, var(--tag-news-text));
+  background: var(--tag-color, var(--tag-news-text));
   color: var(--bg);
   font-size: 12px;
   font-weight: 600;
@@ -759,15 +723,6 @@
   font-weight: 600;
 }
 
-.layout__aside > .block--thread-outline.block--timeline > .panel__title {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .thread > .floor--opening {
   padding-block: 24px 20px;
   border-block-start: 0;
@@ -892,8 +847,8 @@ html:not([data-composer-dock="open"]) .reply-box {
   color: var(--link-hover);
 }
 
+/* A pressed control stays without a ground under the pointer too. */
 .actions-bar .icon-button[aria-pressed="true"] {
-  border-color: transparent;
   background: none;
 }
 
@@ -927,7 +882,6 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 .prose blockquote {
-  padding-block: 8px;
   padding-inline: 15px;
   border-inline-start: 0;
   border-radius: var(--r-sm);
@@ -1082,7 +1036,6 @@ html:not([data-composer-dock="open"]) .reply-box {
 
 .profile__head .person--large .person__name {
   font-size: 28px;
-  font-weight: 600;
 }
 
 .profile__head .growth-progress progress {
@@ -1110,17 +1063,8 @@ html:not([data-composer-dock="open"]) .reply-box {
 }
 
 .panel--auth > .tabs--auth {
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  margin: 0;
   padding-block: 24px 0;
   padding-inline: 24px;
-  box-shadow: none;
-}
-
-.tabs--auth .tabs__item::after {
-  display: none;
 }
 
 .panel--auth > .tabs--auth ~ :not(.panel__links) {

@@ -13,11 +13,6 @@
   --font-figures: var(--font-sans);
 }
 
-/* Controls: small square corners. */
-.row-pages > a {
-  border-radius: var(--r-sm);
-}
-
 /* The theme switch stays round, and initials stand as the forum writes them. */
 .theme-switch {
   border-radius: var(--r-pill);
@@ -119,7 +114,6 @@
 
 .side-nav .block-boards__tree,
 .side-nav .block-boards__children {
-  display: grid;
   gap: 1px;
   margin: 0;
   padding: 0;
@@ -171,13 +165,10 @@
    the thread list. */
 .side-nav .block-nav__all {
   display: flex;
-  align-items: center;
   min-block-size: 30px;
   padding-inline: 8px;
   border-radius: var(--r-sm);
-  color: var(--text-muted);
   font-size: 13px;
-  text-decoration: none;
 }
 
 .side-nav .block-nav__all:hover {
@@ -192,7 +183,6 @@
 }
 
 .side-nav .block-nav__title {
-  display: block;
   margin-block: 16px 6px;
   margin-inline: 0;
   padding-block-start: 12px;
@@ -244,7 +234,6 @@
    heavier weight. The category filters after the divider stay quieter. */
 .list-toolbar .tabs__item {
   min-block-size: 44px;
-  padding-inline: 12px;
   font-size: 15px;
   font-weight: 400;
   align-self: auto;
@@ -752,7 +741,6 @@
 
 .profile__head .person--large .person__name {
   color: var(--text-strong);
-  font-weight: 600;
 }
 
 .profile__head > .tally {
@@ -923,9 +911,7 @@
 }
 
 .rows--topics .row-opening-excerpt {
-  display: -webkit-box;
   grid-area: excerpt;
-  margin-block-start: 2px;
   padding-inline-end: 12px;
   font-size: 14px;
   -webkit-line-clamp: 3;
@@ -1075,30 +1061,6 @@
   display: none;
 }
 
-.tag--featured {
-  --badge: var(--tag-featured-text);
-}
-
-.tag--bounty {
-  --badge: var(--tag-bounty-text);
-}
-
-.tag--redpacket {
-  --badge: var(--tag-redpacket-text);
-}
-
-.tag--lottery {
-  --badge: var(--tag-lottery-text);
-}
-
-.tag--poll {
-  --badge: var(--tag-poll-text);
-}
-
-.tag--pinned {
-  --badge: var(--tag-pinned-text);
-}
-
 .rows--topics .row-labels > .tag {
   margin-inline-end: 10px;
 }
@@ -1121,7 +1083,7 @@
   inline-size: 8px;
   block-size: 8px;
   border-radius: 50%;
-  background: var(--badge, var(--line-strong));
+  background: var(--tag-color, var(--line-strong));
 }
 
 /* Unread (docs/skins.md, "Unread"): unread titles a step heavier; where the number of new replies is known, the
@@ -1635,21 +1597,13 @@ html[data-composer-dock="open"] [data-composer-box] {
   color: var(--text-strong);
 }
 
-.actions-bar .icon-button[aria-pressed="true"] {
-  border-color: transparent;
-}
-
 .actions-bar .floor__action {
   gap: 4px;
 }
 
-/* The icons of Reply and Quote. Reply keeps its label beside the icon; Quote and the bookmark show only the
-   icon. Quote's label stays readable, hidden the way sr-only hides (docs/skins.md, "Thread pages"); the bookmark
-   button is named by its aria-label, so its label can go. */
-.floor__action-icon {
-  display: inline-block;
-}
-
+/* The icons of Reply and Quote (the core shows them). Reply keeps its label beside the icon; Quote and the bookmark
+   show only the icon. Quote's label stays readable, hidden the way sr-only hides (docs/skins.md, "Thread pages"); the
+   bookmark button is named by its aria-label, so its label can go. */
 .actions-bar .floor__action--quote .floor__action-label {
   position: absolute;
   inline-size: 1px;
@@ -1791,7 +1745,6 @@ html[data-composer-dock="open"] [data-composer-box] {
 
 /* Post body */
 .prose blockquote {
-  padding-block: 8px;
   padding-inline: 12px;
   border-inline-start-width: 2px;
   background: var(--panel-alt);

@@ -178,16 +178,19 @@ thread head's counts), the default look keeps it.
   of the "Pinned" tag (`harbor`, `ledger`); the author shown by the avatar, the name kept for screen readers (all
   three); the poster avatars (`atrium`, `ledger`); a pinned thread's opening lines (`harbor`, `ledger`); titles in the
   strong text color (all three) at weight 400 (`harbor`, `ledger`), an unread title heavier instead of the dot
-  (`harbor`, `ledger`); rows without a ground of their own; the toolbar's tabs as buttons (`atrium`, `harbor`); on
-  phones no views (all three) and no board strip beside side navigation.
+  (`harbor`, `ledger`); rows without a ground of their own; a thread's page links with the small controls' 4px corners
+  (`atrium`, `ledger`); the toolbar's tabs as buttons (`atrium`, `harbor`); on phones no views (all three) and no
+  board strip beside side navigation.
 - **Thread pages** ("Thread pages"): the board badge in the head (all three) in place of the breadcrumb (`harbor`,
   `ledger`); the head's Reply button where the aside folds away (`atrium`, `harbor`); the opening post's Reply, the
   Reply and Quote icons, the avatar of the author a reply answers and the link to a reply's own replies (`atrium`,
   `ledger`); a post's actions as quiet buttons at its end (all three); nested replies on a rule at their start edge
-  (all three); no link to the other view on each reply (all three); quotes on a ground (`harbor`, `ledger`).
+  (all three); no link to the other view on each reply (all three); quotes on a ground (`harbor`, `ledger`); the
+  timeline's heading in the aside for screen readers only, before its module has drawn it too (all three).
 - **Members**: a member's head without a card (`atrium`, `ledger`), a 96px avatar (`harbor`, `ledger`) beside a 28px
   name (all three), the counts as one line (`harbor`, `ledger`) in the body font (all three); log in and sign up with
-  their tabs as the card's title (`atrium`, `harbor`).
+  their tabs as the card's title (`atrium`, `harbor`) at its top edge, with no gap left for the heading that only
+  screen readers read (all three).
 - **Surfaces and controls** ([styles.md](styles.md)): the list pane, the thread, its replies, the reply box, the board
   head, the board directory and the blocks of an aside and of the side navigation without cards (all three); an aside
   without blocks folded away (all three); 4px corners on buttons, inputs and small controls (`--r-sm`, all three;
@@ -1969,7 +1972,9 @@ Two more hooks change the default markup without hiding anything:
   "›" with `::before` and mirrors it in right-to-left pages. A stylesheet can draw something else or nothing.
 - **The thread page's category tag** has the same class as in lists (`tag--bounty`, `tag--redpacket`,
   `tag--lottery`, `tag--poll`; `news-badge` for news), so it has the category's color there too; a plain thread's
-  ("Normal") is `tag--plain`, so a stylesheet can leave it out.
+  ("Normal") is `tag--plain`, so a stylesheet can leave it out. Each kind's color is also `--tag-color` on the tag
+  ([styles.md](styles.md), "Tag colors"), so a stylesheet that fills tags or draws a dot writes one rule for all
+  kinds.
 - **Counts of nothing.** The counts in a post's actions (`span.actions-bar__count` of the like, bookmark, downvote and
   tip controls) carry `data-zero` while they are 0, so a stylesheet can leave the number out.
 - **Quote heads.** On a thread page, a paragraph that holds only a quote link (`[…](post:N)`) right before a block
