@@ -12,6 +12,11 @@ use site::Site;
 /// Writes the instance skin `id` (the Ruled fixture's palette, the manifest's `extra` sections) and makes it the
 /// site's skin.
 async fn use_skin(site: &Site, id: &str, extra: &str) {
+    use_skin_with(site, id, "", extra).await;
+}
+
+/// [`use_skin`] with `top` among the manifest's top-level keys.
+async fn use_skin_with(site: &Site, id: &str, top: &str, extra: &str) {
     let dir = site.services.root.join(format!("skins/{id}"));
     std::fs::create_dir_all(dir.join("palettes")).unwrap();
     std::fs::copy(
@@ -22,7 +27,7 @@ async fn use_skin(site: &Site, id: &str, extra: &str) {
     std::fs::write(
         dir.join("skin.toml"),
         format!(
-            "contract = 1\nid = \"{id}\"\nversion = \"1.0.0\"\nname = {{ en = \"Frame test\" }}\n[palettes]\ndefault = \"main\"\n{extra}"
+            "contract = 1\nid = \"{id}\"\nversion = \"1.0.0\"\nname = {{ en = \"Frame test\" }}\n{top}[palettes]\ndefault = \"main\"\n{extra}"
         ),
     )
     .unwrap();
@@ -440,6 +445,84 @@ async fn behavior_modules_load_only_where_the_skin_and_the_page_allow() {
     // Other front pages load them too.
     let home = site.get("/", None).await;
     assert!(home.body.contains("/static/js/behaviors/timeline.js"));
+    site.services.cleanup().await.unwrap();
+}
+
+/// The aside of a page.
+fn aside(html: &str) -> &str {
+    let start = html
+        .find("<aside class=\"layout__aside\"")
+        .unwrap_or_else(|| panic!("no aside: {html}"));
+    &html[start..start + html[start..].find("</aside>").unwrap()]
+}
+
+/// A skin with `base = "default"` takes what its manifest leaves out of the frame, the places and the modules from the
+/// default skin; what it writes replaces the default skin's choice, and a site's layout still comes first
+/// (docs/skins.md, "What a manifest leaves out").
+#[tokio::test]
+async fn a_skin_based_on_the_default_takes_what_it_leaves_out() {
+    let site = Site::new(true).await;
+    let default = site.get("/thread-103", None).await;
+    use_skin_with(&site, "based", "base = \"default\"\n", "").await;
+    let thread = site.get("/thread-103", None).await;
+    assert_eq!(thread.status, StatusCode::OK);
+    let body = &thread.body;
+    assert!(body.contains("data-skin=\"based\""));
+    assert!(body.contains(" data-nav=\"side\" data-header-boards=\"false\""));
+    assert!(body.contains(" data-avatar-shape=\"circle\""));
+    let behaviors = |html: &str| {
+        let start = html.find(" data-behaviors=\"").map(|at| at + 17)?;
+        Some(html[start..start + html[start..].find('"').unwrap()].to_owned())
+    };
+    assert_eq!(behaviors(body), behaviors(&default.body));
+    assert_eq!(
+        behaviors(body).unwrap().split(' ').count(),
+        10,
+        "the default skin's modules"
+    );
+    // The default skin's side column (its nav-links block shows nothing while the site has no navigation document).
+    assert_eq!(side_nav(body), side_nav(&default.body));
+    let side = side_nav(body);
+    for id in ["side-site", "side-boards"] {
+        assert!(side.contains(&format!("data-block=\"{id}\"")), "{id}");
+    }
+    let thread_aside = aside(body);
+    assert!(thread_aside.contains("data-block=\"reply\""));
+    assert!(thread_aside.contains("data-block=\"outline\""));
+    assert!(!thread_aside.contains("data-block=\"member-card-thread\""));
+    // Places neither skin writes are the core default's.
+    let home = site.get("/", None).await;
+    assert!(aside(&home.body).contains("data-block=\"member-card\""));
+    // What the skin writes replaces the default skin's choice; what it leaves out is still the default skin's.
+    use_skin_with(
+        &site,
+        "based-top",
+        "base = \"default\"\n",
+        "[frame]\nnav = \"top\"\nheader_boards = true\n[layout]\n\"thread.aside\" = []\n[behaviors]\nenabled = []\n",
+    )
+    .await;
+    let thread = site.get("/thread-103", None).await;
+    let body = &thread.body;
+    assert!(body.contains("data-skin=\"based-top\""));
+    assert!(body.contains(" data-nav=\"top\" data-header-boards=\"true\""));
+    assert!(body.contains(" data-avatar-shape=\"circle\""));
+    assert_eq!(behaviors(body), None);
+    assert!(!body.contains("data-block=\"reply\""));
+    // A site's own place comes before the skin's, inherited or not.
+    test_support::set_setting(
+        site.db(),
+        "settings.layout.body",
+        &json!({"v": 1, "skin": "based", "places": {"thread.aside": [{"id": "me", "source": "member-card"}]}})
+            .to_string(),
+    )
+    .await
+    .unwrap();
+    site.changed();
+    let thread = site.get("/thread-103", None).await;
+    let thread_aside = aside(&thread.body);
+    assert!(thread_aside.contains("data-block=\"me\""));
+    assert!(!thread_aside.contains("data-block=\"reply\""));
+    assert!(side_nav(&thread.body).contains("data-block=\"side-site\""));
     site.services.cleanup().await.unwrap();
 }
 

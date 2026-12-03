@@ -1,7 +1,9 @@
 # The built-in default skin: the standard look of Gono Forum, the base color scheme
 # (frontend/styles/themes/default.json) with nothing changed and no stylesheet of its own. Every site starts with it,
 # and every skin choice that cannot be used falls back to it (docs/skins.md). Its frame, layout and behavior modules
-# are what the other built-in skins have in common: the choices two or more of them make ("Built-in skins").
+# are what the other built-in skins have in common: the choices two or more of them make ("Built-in skins"). A skin
+# with base = "default" takes what its own manifest leaves out of [frame], [layout] and [behaviors] from this file, so
+# a change here reaches those skins too (docs/skins.md, "What a manifest leaves out").
 contract = 1
 id = "default"
 version = "1.1.0"

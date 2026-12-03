@@ -224,6 +224,21 @@ hid them with `:has()` selectors on `layout--stack` and turned the member center
 of the member center (`member.aside`, after the member's own card) are places, with the old content as their core
 default, and Ledger empties both. A member's space (its tabs) and the editor (its help) keep theirs.
 
+### Three defaults
+
+Once the `default` skin took what the built-in skins share, "the default" meant three things: what a manifest that
+leaves out a frame key gets (`Frame::default()`: the top navigation with the header's boards, avatars left to members),
+what a place no layout sets shows (`layout::core_default()`: the asides as before layouts, an empty side column, the
+member card in the thread page's aside), and what the `default` skin's manifest chooses (side navigation, round
+avatars, the Reply button over the timeline, ten modules). An external skin that wrote only its palettes got the first
+two, not the look a site starts with, and nothing said so.
+
+**Since then.** The first two stay the core's, so skins written before keep their look, and `base = "default"` makes a
+manifest take what it leaves out from the `default` skin instead ([skins.md](skins.md), "What a manifest leaves out").
+`skin check` lists what a manifest leaves out of what the `default` skin writes and what the skin gets there, with or
+without `base`. A change to the `default` skin's `[frame]`, `[layout]` or `[behaviors]` now reaches every skin based on
+it, so it needs the same care as a change to the core default.
+
 ### Board variables reach only `[data-board]`
 
 `--board-color`, `--board-on-color` and `--board-glyph` are set on elements carrying `data-board`. A copy of the board
@@ -386,8 +401,11 @@ Before:
       leaves out" lists of the other skins: much of what the reference shows already has a hook, and what the skins
       share is already the default look, so a skin writes only what it does otherwise.
 - [ ] Copy the closest built-in skin's `skin.toml` as a start: frame options, `[layout]` places (the asides of the
-      member lists and the member center included), modules and their options. Write each variant palette over the
-      main one (`"extends"`), with only what it changes.
+      member lists and the member center included), modules and their options. Built-in skins write all three out;
+      an external skin that starts from the default look can write `base = "default"` instead and only what it does
+      otherwise ([skins.md](skins.md), "What a manifest leaves out"). `skin check` lists what the manifest leaves out
+      and what the skin gets there. Write each variant palette over the main one (`"extends"`), with only what it
+      changes.
 - [ ] Add `skin-builtin-<id>-name` and `-description` to `locales/{en,zh-CN}/skin.ftl`, and build once so the new id is
       compiled in; from then on "Rescan" shows changes to its files.
 

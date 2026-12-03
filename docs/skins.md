@@ -34,6 +34,7 @@ description = { en = "Flat surfaces separated by rules" }   # optional; English 
 author = "…"                         # optional
 license = "MIT"                      # optional
 min_forum = "0.2.0"                  # optional: the oldest Gono Forum the skin works with
+base = "default"                     # optional: what [frame], [layout] and [behaviors] leave out is the default skin's ("What a manifest leaves out")
 
 [palettes]
 default = "main"                     # palettes/main.json
@@ -81,6 +82,52 @@ and the names and descriptions shown in every language are the messages `skin-bu
 `skin-builtin-<id>-description` in `locales/<language>/skin.ftl` (listed in `skins::builtin_text`; a unit test keeps
 the English message equal to `skin.toml`). External skins carry no translation files, so they write each language in
 `skin.toml`. The manifest is stored as normalized JSON (`gonof_common_skin.manifest` and the pack).
+
+### What a manifest leaves out
+
+A frame key, a place or the list of modules that `skin.toml` leaves out has a value all the same, and which one depends
+on `base`:
+
+- **Without `base`**, the core's: each frame key as in the example above (the top navigation with the header's boards,
+  avatars left to members, no declared header height and every other option off or at its first value), each place as
+  the core default layout has it ("Places and blocks"), and no modules. This is the frame the templates had before
+  skins, not the look of the `default` skin, which every site starts with and which writes its own choices (below).
+- **With `base = "default"`**, the built-in `default` skin's: each frame key, each place and `[behaviors] enabled` that
+  the manifest leaves out is what the `default` skin's manifest says, and where that leaves it out too, the core's.
+  What the manifest writes replaces the `default` skin's choice whole: a place written as `[]` stays empty, `enabled`
+  is the whole list, and a module's options are the manifest's where it writes some (the `default` skin's options
+  come along only for modules the skin still turns on). Palettes and the stylesheet are never inherited: the `default`
+  skin has no stylesheet, and its palette is the core color scheme, which every palette is written over anyway.
+
+Where the two differ:
+
+| Left out | Without `base` | With `base = "default"` |
+| --- | --- | --- |
+| `frame.nav` | `"top"` | `"side"` |
+| `frame.header_boards` | `true` | `false` |
+| `frame.avatar_shape` | `"member"` | `"circle"` |
+| `side.nav` | empty | `nav-site`, `nav-boards`, `nav-links` (ids `side-site`, `side-boards`, `side-links`) |
+| `thread.aside` | `member-card` | `thread-reply`, then `thread.outline` in its `timeline` view (ids `reply`, `outline`) |
+| `[behaviors] enabled` | none | the ten modules of the `default` skin ("Built-in skins") |
+
+Every other frame key and place is the same either way, since the `default` skin leaves them to the core.
+
+A manifest with `base` is stored and packed as written: the normalized JSON holds `base` and only what the manifest
+writes, and the `default` skin's choices are filled in each time the skin is read. So the skin follows the `default`
+skin of the Gono Forum that runs it, also after an upgrade that changes those choices, as it follows the core
+stylesheets. A manifest without `base` is stored with every frame key it gets, as before `base` existed, so its pack
+and content hash do not change.
+
+The skin is checked with what it inherits, as if it had written it: a skin with `base` that writes `nav = "top"` also
+writes `header_boards = true` (the `default` skin's `false` is only allowed beside side navigation), its blocks may not
+reuse the ids of the `default` skin's blocks it inherits, and those blocks count towards the ten a page may show.
+`base` takes only `"default"`, and the `default` skin itself has none. Gono Forum 0.3.0 and older refuse a manifest
+with this key as unreadable, so a skin that uses it names a later version in `min_forum`.
+
+`gono-forum-cli skin check` lists what the manifest leaves out of what the `default` skin writes, and what the skin gets
+there instead: the core's values beside the `default` skin's without `base`, the `default` skin's with it. The list is
+a note on the command line, not a warning, so it is neither stored nor confirmed on import. A site's or a domain's
+layout document still comes before the skin, inherited places included; the layout editor shows those as the skin's.
 
 ### Palettes
 
@@ -153,6 +200,9 @@ the column, the thread list as the home page, the standard header.
 - `thread.aside`: `thread-reply`, then `thread.outline` in its `timeline` view, which stick together;
 - every other place follows the core default layout ("Places and blocks"): the home page, board pages, the member lists
   and the member center keep the blocks of their asides.
+
+A skin with `base = "default"` takes this frame, these places and these modules for whatever its manifest leaves out
+("What a manifest leaves out"), so this manifest is read again whenever such a skin is.
 
 The modules `timeline`, `progress`, `autohide-header`, `docked-composer`, `post-tools-menu`, `infinite-scroll`,
 `list-menus`, `inline-replies`, `share` and `search-suggest`: those two or more of the other built-in skins turn on.
@@ -747,8 +797,9 @@ uploaded icon image (`icon_aid`) is separate and unchanged.
 
 A page has fixed places, and each place shows a list of blocks. A block is a data source ([data.md](data.md)) with
 its parameters and a view, or one of the core blocks below. A page takes the blocks of each place, place by place,
-from the first of: the domain's layout document, the site's, the skin's manifest (`[layout]`), and the core default
-layout, which shows what the templates showed before layouts (`layout.rs`, `core_default`).
+from the first of: the domain's layout document, the site's, the skin's manifest (`[layout]`, with the `default`
+skin's places it leaves out under `base = "default"`, "What a manifest leaves out"), and the core default layout, which
+shows what the templates showed before layouts (`layout.rs`, `core_default`).
 
 | Place | On | Where | Blocks | What it takes | Core default |
 | --- | --- | --- | --- | --- | --- |
@@ -866,8 +917,9 @@ Three options change single elements rather than the frame:
 
 A skin with `frame.nav = "side"` moves the navigation into a column at the start of the page, beside the main region,
 under the full-width header. The column shows the blocks of the `side.nav` place ("Places and blocks"), so the skin's
-`[layout]` must give it at least one; `nav-boards`, `nav-links` and `markdown` take no data beyond the page frame, so
-the column appears on every page built on `layout/base.html` except the admin area (which keeps its module menu):
+`[layout]` must give it at least one (or, under `base = "default"`, inherit the `default` skin's); `nav-boards`,
+`nav-links` and `markdown` take no data beyond the page frame, so the column appears on every page built on
+`layout/base.html` except the admin area (which keeps its module menu):
 
 ```html
 <div class="site-frame container">
@@ -1050,7 +1102,8 @@ different skins (`/manage/skins` always uses the default) never pairs one skin's
 ## Behavior modules
 
 Behavior modules are scripts compiled into the binary (`static/js/behaviors/<name>.js`) that a skin turns on in its
-manifest, `[behaviors] enabled`; skins bring no scripts of their own, and the administrator chooses modules only by
+manifest, `[behaviors] enabled` (left out, none; under `base = "default"`, the `default` skin's, "What a manifest leaves
+out"); skins bring no scripts of their own, and the administrator chooses modules only by
 choosing the skin. Each one only enhances the page: without JavaScript, or under a skin that does not enable it, the
 page is complete and works as before.
 

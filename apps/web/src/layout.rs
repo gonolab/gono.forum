@@ -3,9 +3,9 @@
 //! templates had written by hand before layouts.
 //!
 //! A page's places come from, place by place: the domain's override document, the site's document, the skin's
-//! manifest (`[layout]`), and the core default layout ([`core_default`]), which renders the pages as they were before
-//! layouts. Documents and skins are checked strictly when they are saved or imported ([`Places::parse`]) and leniently
-//! when pages read them ([`Places::read`]): a block that no longer passes is skipped and logged, never an error page.
+//! manifest (`[layout]`, with the default skin's places it leaves out under `base = "default"`), and the core default
+//! layout ([`core_default`]), which renders the pages as they were before layouts. Documents and skins are checked
+//! strictly when they are saved or imported ([`Places::parse`]) and leniently when pages read them ([`Places::read`]): a block that no longer passes is skipped and logged, never an error page.
 use std::sync::LazyLock;
 
 use serde_json::{Map, Value, json};

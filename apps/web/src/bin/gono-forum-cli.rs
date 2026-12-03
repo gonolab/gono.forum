@@ -236,8 +236,14 @@ async fn main() -> Result<()> {
             } else {
                 gono_forum_web::skins::Source::Imported
             };
-            let (_, checked) = gono_forum_web::skins::check_path(path, source);
+            let (draft, checked) = gono_forum_web::skins::check_path(path, source);
             print!("{}", gono_forum_web::skins::report(&checked));
+            if let Some(draft) = &draft {
+                print!(
+                    "{}",
+                    gono_forum_web::skins::left_out_report(&draft.manifest)
+                );
+            }
             if checked.skin.is_none() {
                 bail!("the skin has errors; fix them and check again");
             }

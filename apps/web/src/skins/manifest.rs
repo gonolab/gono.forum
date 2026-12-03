@@ -4,38 +4,283 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Map;
 
 use crate::css_check::{Finding, Problem, Severity, Trust};
 
 /// The version of the skin contract this core reads.
 pub const CONTRACT: u32 = 1;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// The one value `base` takes: the built-in default skin (docs/skins.md, "What a manifest leaves out").
+pub const BASE_DEFAULT: &str = "default";
+
+/// A skin manifest as pages use it: what it leaves out of `[frame]`, `[layout]` and `[behaviors]` is filled in, from
+/// the core defaults, or with `base = "default"` from the built-in default skin as this core has it. It is stored as
+/// written ([`RawManifest`]): a manifest without `base` in its normalized form (every value it gets, as before `base`
+/// existed, so its bytes and content hash stay the same), one with `base` with only what it writes, so the default
+/// skin's choices are taken again each time it is read.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(from = "RawManifest", into = "RawManifest")]
 pub struct Manifest {
     pub contract: u32,
     pub id: String,
     pub version: String,
     /// By language tag; English is required.
     pub name: BTreeMap<String, String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub description: BTreeMap<String, String>,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub author: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub license: String,
     /// The oldest Gono Forum version the skin works with; empty for any.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub min_forum: String,
+    /// `Some("default")`: what the manifest leaves out comes from the built-in default skin ([`BASE_DEFAULT`]).
+    pub base: Option<String>,
     pub palettes: PaletteList,
-    #[serde(default)]
+    /// The frame with what the manifest leaves out filled in.
     pub frame: Frame,
-    #[serde(default)]
+    /// The modules with what the manifest leaves out filled in.
     pub behaviors: Behaviors,
     /// The skin's default layout: places with their blocks, in the format of a layout document's `places`
-    /// (docs/skins.md, "Places and blocks"), checked as strictly as a saved document.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// (docs/skins.md, "Places and blocks"), checked as strictly as a saved document; with `base`, the default skin's
+    /// places that the manifest leaves out are among them.
     pub layout: Option<serde_json::Value>,
+    /// What the manifest writes of the three.
+    written: Written,
+}
+
+/// Two manifests are the same skin when they are stored the same.
+impl PartialEq for Manifest {
+    fn eq(&self, other: &Self) -> bool {
+        self.to_json() == other.to_json()
+    }
+}
+
+impl Eq for Manifest {}
+
+/// What a manifest writes of `[frame]`, `[behaviors]` and `[layout]`.
+#[derive(Clone, Debug, Default)]
+struct Written {
+    frame: RawFrame,
+    behaviors: RawBehaviors,
+    layout: Option<serde_json::Value>,
+}
+
+/// The manifest as written in `skin.toml`, a pack and `gonof_common_skin.manifest`.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawManifest {
+    contract: u32,
+    id: String,
+    version: String,
+    name: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    description: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    author: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    license: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    min_forum: String,
+    /// Left out of the stored form while absent, so manifests written before it keep their bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base: Option<String>,
+    palettes: PaletteList,
+    #[serde(default, skip_serializing_if = "RawFrame::is_empty")]
+    frame: RawFrame,
+    #[serde(default, skip_serializing_if = "RawBehaviors::is_empty")]
+    behaviors: RawBehaviors,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    layout: Option<serde_json::Value>,
+}
+
+/// `[frame]` as written: each key the manifest leaves out is `None`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawFrame {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    nav: Option<Nav>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    header_boards: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    masthead_height: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    avatar_shape: Option<AvatarShape>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    page_head: Option<PageHead>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    home: Option<HomeView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    header: Option<Header>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    thread_side_nav: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    phone_header: Option<PhoneHeader>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    thread_participants: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    thread_actions_foot: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    like_heart: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    side_foot: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    colophon_column: Option<bool>,
+}
+
+impl RawFrame {
+    fn is_empty(&self) -> bool {
+        serde_json::to_value(self).is_ok_and(|value| value.as_object().is_some_and(Map::is_empty))
+    }
+
+    /// Every key of `frame`.
+    fn full(frame: &Frame) -> Self {
+        Self {
+            nav: Some(frame.nav),
+            header_boards: Some(frame.header_boards),
+            masthead_height: frame.masthead_height.clone(),
+            avatar_shape: Some(frame.avatar_shape),
+            page_head: Some(frame.page_head),
+            home: Some(frame.home),
+            header: Some(frame.header),
+            thread_side_nav: Some(frame.thread_side_nav),
+            phone_header: Some(frame.phone_header),
+            thread_participants: Some(frame.thread_participants),
+            thread_actions_foot: Some(frame.thread_actions_foot),
+            like_heart: Some(frame.like_heart),
+            side_foot: Some(frame.side_foot),
+            colophon_column: Some(frame.colophon_column),
+        }
+    }
+
+    /// The normalized form of a manifest without `base`: `nav`, `header_boards` and `avatar_shape` always, the other
+    /// keys only where they are not the core default, as they were stored before `base` existed.
+    fn normalized(frame: &Frame) -> Self {
+        let core = Frame::default();
+        let mut raw = Self::full(frame);
+        if frame.page_head == core.page_head {
+            raw.page_head = None;
+        }
+        if frame.home == core.home {
+            raw.home = None;
+        }
+        if frame.header == core.header {
+            raw.header = None;
+        }
+        if frame.phone_header == core.phone_header {
+            raw.phone_header = None;
+        }
+        for (value, default) in [
+            (&mut raw.thread_side_nav, core.thread_side_nav),
+            (&mut raw.thread_participants, core.thread_participants),
+            (&mut raw.thread_actions_foot, core.thread_actions_foot),
+            (&mut raw.like_heart, core.like_heart),
+            (&mut raw.side_foot, core.side_foot),
+            (&mut raw.colophon_column, core.colophon_column),
+        ] {
+            if *value == Some(default) {
+                *value = None;
+            }
+        }
+        raw
+    }
+
+    /// The frame with each key this one leaves out taken from `below`.
+    fn over(&self, below: &Frame) -> Frame {
+        Frame {
+            nav: self.nav.unwrap_or(below.nav),
+            header_boards: self.header_boards.unwrap_or(below.header_boards),
+            masthead_height: self
+                .masthead_height
+                .clone()
+                .or_else(|| below.masthead_height.clone()),
+            avatar_shape: self.avatar_shape.unwrap_or(below.avatar_shape),
+            page_head: self.page_head.unwrap_or(below.page_head),
+            home: self.home.unwrap_or(below.home),
+            header: self.header.unwrap_or(below.header),
+            thread_side_nav: self.thread_side_nav.unwrap_or(below.thread_side_nav),
+            phone_header: self.phone_header.unwrap_or(below.phone_header),
+            thread_participants: self
+                .thread_participants
+                .unwrap_or(below.thread_participants),
+            thread_actions_foot: self
+                .thread_actions_foot
+                .unwrap_or(below.thread_actions_foot),
+            like_heart: self.like_heart.unwrap_or(below.like_heart),
+            side_foot: self.side_foot.unwrap_or(below.side_foot),
+            colophon_column: self.colophon_column.unwrap_or(below.colophon_column),
+        }
+    }
+}
+
+/// `[behaviors]` as written: `enabled` is `None` when the manifest leaves it out.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawBehaviors {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    enabled: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    options: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+impl RawBehaviors {
+    fn is_empty(&self) -> bool {
+        self.enabled.is_none() && self.options.is_empty()
+    }
+}
+
+impl From<RawManifest> for Manifest {
+    fn from(raw: RawManifest) -> Self {
+        let below = match raw.base.as_deref() {
+            Some(BASE_DEFAULT) if raw.id != super::DEFAULT_ID => default_skin_manifest(),
+            _ => None,
+        };
+        Self::resolve(raw, below.as_ref())
+    }
+}
+
+impl From<Manifest> for RawManifest {
+    fn from(manifest: Manifest) -> Self {
+        let (frame, behaviors, layout) = if manifest.base.is_some() {
+            let written = manifest.written;
+            (written.frame, written.behaviors, written.layout)
+        } else {
+            (
+                RawFrame::normalized(&manifest.frame),
+                RawBehaviors {
+                    enabled: Some(manifest.behaviors.enabled),
+                    options: manifest.behaviors.options,
+                },
+                manifest.layout,
+            )
+        };
+        Self {
+            contract: manifest.contract,
+            id: manifest.id,
+            version: manifest.version,
+            name: manifest.name,
+            description: manifest.description,
+            author: manifest.author,
+            license: manifest.license,
+            min_forum: manifest.min_forum,
+            base: manifest.base,
+            palettes: manifest.palettes,
+            frame,
+            behaviors,
+            layout,
+        }
+    }
+}
+
+/// The built-in default skin's manifest as this core has it (`skin.toml` in the source tree in a source build, the
+/// copy compiled in otherwise), read without a base of its own; `None`, logged, should it not read.
+fn default_skin_manifest() -> Option<Manifest> {
+    let text = super::default_manifest_text()?;
+    match toml::from_str::<RawManifest>(&text) {
+        Ok(raw) => Some(Manifest::resolve(raw, None)),
+        Err(error) => {
+            tracing::error!(%error, "the default skin's manifest does not read; skins based on it get the core defaults");
+            None
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,12 +311,6 @@ pub enum PageHead {
     Wide,
 }
 
-impl PageHead {
-    fn is_column(&self) -> bool {
-        *self == Self::Column
-    }
-}
-
 /// The header's layout (docs/skins.md, "Frame"): the standard one, a compact one whose search is a button that
 /// opens the search field in a panel and whose guest buttons put sign-up first, or the rail, which on wide screens
 /// stands the compact header's tools in a rail at the end edge of the window, shows the side navigation as a rail
@@ -86,12 +325,6 @@ pub enum Header {
     Rail,
 }
 
-impl Header {
-    fn is_standard(&self) -> bool {
-        *self == Self::Standard
-    }
-}
-
 /// The header on phones (docs/skins.md, "Frame"): the brand as on wider screens, or the page's title in its place,
 /// with a new-thread button at the end, the search as a button that opens it in a panel, and the visitor's sign-in
 /// buttons left to the drawer.
@@ -101,12 +334,6 @@ pub enum PhoneHeader {
     #[default]
     Brand,
     Title,
-}
-
-impl PhoneHeader {
-    fn is_brand(&self) -> bool {
-        *self == Self::Brand
-    }
 }
 
 /// What page 1 of the home page opens with (docs/skins.md, "Board directory home"): the thread list alone, or the
@@ -132,10 +359,6 @@ impl HomeView {
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|view| view.name() == name)
     }
-
-    fn is_threads(&self) -> bool {
-        *self == Self::Threads
-    }
 }
 
 /// Who decides the avatar shape (docs/skins.md, "Frame"): a fixed shape, or the site default and each member's
@@ -160,57 +383,39 @@ impl AvatarShape {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// The frame a skin chooses (docs/skins.md, "Frame"), every key filled in; [`Frame::default`] is the core default.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Frame {
-    #[serde(default = "Frame::top")]
     pub nav: Nav,
-    #[serde(default = "Frame::yes")]
     pub header_boards: bool,
     /// The declared header height (`--masthead-h`), such as `52px`; `None` keeps the core's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub masthead_height: Option<String>,
-    #[serde(default = "Frame::member")]
     pub avatar_shape: AvatarShape,
-    /// Left out of the stored form while it is the default, so manifests written before it keep their bytes.
-    #[serde(default, skip_serializing_if = "PageHead::is_column")]
     pub page_head: PageHead,
-    /// The skin's default for the home page; a layout document may choose otherwise. Left out while it is the
-    /// default.
-    #[serde(default, skip_serializing_if = "HomeView::is_threads")]
+    /// The skin's default for the home page; a layout document may choose otherwise.
     pub home: HomeView,
-    /// The header's layout. Left out while it is the default.
-    #[serde(default, skip_serializing_if = "Header::is_standard")]
+    /// The header's layout.
     pub header: Header,
     /// Thread pages show the side navigation (docs/skins.md, "Side navigation"); `false` leaves it out there, so the
-    /// thread and its aside take the page width and the header's drawer holds the navigation at every width. Left out
-    /// while it is the default.
-    #[serde(default = "Frame::yes", skip_serializing_if = "Frame::is_yes")]
+    /// thread and its aside take the page width and the header's drawer holds the navigation at every width.
     pub thread_side_nav: bool,
-    /// The header on phones. Left out while it is the default.
-    #[serde(default, skip_serializing_if = "PhoneHeader::is_brand")]
+    /// The header on phones.
     pub phone_header: PhoneHeader,
     /// The thread summary also names the thread's likes, how many members posted in it and the most active of them
     /// (docs/skins.md, "Optional elements"), which costs thread pages one more statement (docs/queries.md, "Thread
-    /// page"). Left out while it is the default, `false`.
-    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    /// page").
     pub thread_participants: bool,
     /// The thread's tools (reply, follow, move and share) sit after the floors, before the thread foot, instead of in
-    /// the thread head (docs/skins.md, "Frame"). Left out while it is the default, `false`.
-    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    /// the thread head (docs/skins.md, "Frame").
     pub thread_actions_foot: bool,
-    /// The like control draws a heart instead of a raised thumb. Left out while it is the default, `false`.
-    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    /// The like control draws a heart instead of a raised thumb.
     pub like_heart: bool,
     /// The side column ends with a foot: a "More" menu that holds the footer's links, which the footer then leaves
     /// out, and the theme switch, which the header then leaves out (docs/skins.md, "Side navigation"). Only with side
-    /// navigation outside the rail header. Left out while it is the default, `false`.
-    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    /// navigation outside the rail header.
     pub side_foot: bool,
     /// The footer, "Built on Gono Forum" with it, ends the main column beside the side column instead of spanning the
-    /// page under both (docs/skins.md, "Built on Gono Forum"). Only with side navigation. Left out while it is the
-    /// default, `false`.
-    #[serde(default, skip_serializing_if = "Frame::is_no")]
+    /// page under both (docs/skins.md, "Built on Gono Forum"). Only with side navigation.
     pub colophon_column: bool,
 }
 
@@ -221,22 +426,6 @@ impl Frame {
             Nav::Top => "top",
             Nav::Side => "side",
         }
-    }
-
-    fn top() -> Nav {
-        Nav::Top
-    }
-    fn yes() -> bool {
-        true
-    }
-    fn is_yes(value: &bool) -> bool {
-        *value
-    }
-    fn is_no(value: &bool) -> bool {
-        !*value
-    }
-    fn member() -> AvatarShape {
-        AvatarShape::Member
     }
 }
 
@@ -332,6 +521,15 @@ impl Behaviors {
     }
 }
 
+/// A key or place the built-in default skin writes and a manifest leaves out ([`Manifest::left_out`]): what the skin gets
+/// there and what the default skin chooses, both as `skin.toml` would write them (block ids for a place).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeftOut {
+    pub key: String,
+    pub gets: String,
+    pub default_skin: String,
+}
+
 /// `^[a-z][a-z0-9-]{1,31}$`: it is a directory name, a URL segment and the value of `data-skin`.
 pub fn valid_id(id: &str) -> bool {
     let bytes = id.as_bytes();
@@ -395,6 +593,159 @@ impl Manifest {
                 },
             )]
         })
+    }
+
+    /// The manifest as pages use it: what `raw` leaves out of the frame, the modules and the places, from `below` (the
+    /// default skin's manifest, for a manifest with `base`) or the core defaults. Written module options stay; the
+    /// options `below` gives modules the manifest still turns on come along.
+    fn resolve(raw: RawManifest, below: Option<&Manifest>) -> Self {
+        let core = Frame::default();
+        let frame = raw.frame.over(below.map_or(&core, |below| &below.frame));
+        let enabled = raw
+            .behaviors
+            .enabled
+            .clone()
+            .or_else(|| below.map(|below| below.behaviors.enabled.clone()))
+            .unwrap_or_default();
+        let mut options: BTreeMap<String, BTreeMap<String, String>> = below
+            .map(|below| {
+                below
+                    .behaviors
+                    .options
+                    .iter()
+                    .filter(|(module, _)| enabled.contains(module))
+                    .map(|(module, values)| (module.clone(), values.clone()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        options.extend(raw.behaviors.options.clone());
+        // Place by place: a place the manifest writes, even empty, replaces the one below.
+        let layout = match (
+            below
+                .and_then(Manifest::places_value)
+                .and_then(serde_json::Value::as_object),
+            &raw.layout,
+        ) {
+            (Some(below), None | Some(serde_json::Value::Null)) => {
+                Some(serde_json::Value::Object(below.clone()))
+            }
+            (Some(below), Some(serde_json::Value::Object(own))) => {
+                let mut places = below.clone();
+                for (place, blocks) in own {
+                    places.insert(place.clone(), blocks.clone());
+                }
+                Some(serde_json::Value::Object(places))
+            }
+            _ => raw.layout.clone(),
+        };
+        Self {
+            contract: raw.contract,
+            id: raw.id,
+            version: raw.version,
+            name: raw.name,
+            description: raw.description,
+            author: raw.author,
+            license: raw.license,
+            min_forum: raw.min_forum,
+            base: raw.base,
+            palettes: raw.palettes,
+            frame,
+            behaviors: Behaviors { enabled, options },
+            layout,
+            written: Written {
+                frame: raw.frame,
+                behaviors: raw.behaviors,
+                layout: raw.layout,
+            },
+        }
+    }
+
+    /// What the built-in default skin writes in its `[frame]`, `[layout]` and `[behaviors]` that this manifest leaves
+    /// out, with what this skin gets there: the default skin's choice under `base = "default"`, the core default
+    /// otherwise (docs/skins.md, "What a manifest leaves out"). `skin check` lists them.
+    pub fn left_out(&self) -> Vec<LeftOut> {
+        let Some(default) = default_skin_manifest() else {
+            return Vec::new();
+        };
+        if self.id == super::DEFAULT_ID && self.base.is_none() {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        let object = |frame: &RawFrame| match serde_json::to_value(frame) {
+            Ok(serde_json::Value::Object(map)) => map,
+            _ => Map::new(),
+        };
+        let theirs = object(&default.written.frame);
+        let ours = object(&self.written.frame);
+        let gets = object(&RawFrame::full(&self.frame));
+        for (key, value) in &theirs {
+            if !ours.contains_key(key) {
+                out.push(LeftOut {
+                    key: format!("frame.{key}"),
+                    gets: gets
+                        .get(key)
+                        .map_or_else(|| "none".into(), ToString::to_string),
+                    default_skin: value.to_string(),
+                });
+            }
+        }
+        let ids = |blocks: Option<&serde_json::Value>| {
+            let ids: Vec<&str> = blocks
+                .and_then(serde_json::Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|block| block.get("id").and_then(serde_json::Value::as_str))
+                .collect();
+            if ids.is_empty() {
+                "none".to_owned()
+            } else {
+                ids.join(", ")
+            }
+        };
+        let written_places = self
+            .written
+            .layout
+            .as_ref()
+            .and_then(serde_json::Value::as_object);
+        let core = crate::layout::core_default().json();
+        for (place, blocks) in default
+            .written
+            .layout
+            .as_ref()
+            .and_then(serde_json::Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if written_places.is_some_and(|own| own.contains_key(place)) {
+                continue;
+            }
+            let gets = match self.places_value() {
+                Some(layout) if layout.get(place).is_some() => layout.get(place),
+                _ => core.get(place),
+            };
+            out.push(LeftOut {
+                key: format!("layout \"{place}\""),
+                gets: ids(gets),
+                default_skin: ids(Some(blocks)),
+            });
+        }
+        if let Some(enabled) = &default.written.behaviors.enabled
+            && self.written.behaviors.enabled.is_none()
+        {
+            let list = |names: &[String]| {
+                if names.is_empty() {
+                    "none".to_owned()
+                } else {
+                    names.join(", ")
+                }
+            };
+            out.push(LeftOut {
+                key: "behaviors.enabled".into(),
+                gets: list(&self.behaviors.enabled),
+                default_skin: list(enabled),
+            });
+        }
+        out
     }
 
     /// The `[layout]` places when the manifest has any; absent and empty are no layout.
@@ -496,6 +847,14 @@ impl Manifest {
                 }
                 Some(_) => {}
             }
+        }
+        // Only the built-in default skin can be a base, and not of itself.
+        if let Some(base) = &self.base
+            && (base != BASE_DEFAULT || self.id == super::DEFAULT_ID)
+        {
+            error(Problem::ManifestValue {
+                field: "base".into(),
+            });
         }
         let names: Vec<&str> = self.palette_names().collect();
         if names.len() > 9
@@ -1024,6 +1383,184 @@ avatar_shape = "circle"
         };
         assert_eq!(severity(Trust::Builtin), Some(Severity::Error));
         assert_eq!(severity(Trust::External), Some(Severity::Warning));
+    }
+
+    const BASED: &str = "contract = 1\nid = \"based\"\nversion = \"1.0.0\"\nname = { en = \"Based\" }\nbase = \"default\"\n[palettes]\ndefault = \"main\"\n";
+
+    /// The built-in default skin's manifest, read as a skin of its own.
+    fn default_skin() -> Manifest {
+        default_skin_manifest().expect("the default skin's manifest reads")
+    }
+
+    #[test]
+    fn a_manifest_based_on_the_default_skin_takes_what_it_leaves_out() {
+        let default = default_skin();
+        let based = Manifest::from_toml(BASED).unwrap();
+        assert_eq!(based.check(Trust::External), []);
+        assert_eq!(based.frame, default.frame);
+        assert_eq!(based.frame.nav, Nav::Side);
+        assert!(!based.frame.header_boards);
+        assert_eq!(based.frame.avatar_shape, AvatarShape::Circle);
+        assert_eq!(based.behaviors, default.behaviors);
+        assert_eq!(based.behaviors.enabled.len(), 10);
+        assert_eq!(based.places_value(), default.places_value());
+        // The places it leaves out to the default skin too come from the core default layout.
+        let places = based.places().unwrap();
+        let (side, origin) =
+            crate::layout::resolve(crate::layout::Place::SideNav, None, None, Some(&places));
+        assert_eq!((side.len(), origin), (3, crate::layout::Taken::Skin));
+        let (aside, origin) =
+            crate::layout::resolve(crate::layout::Place::ThreadAside, None, None, Some(&places));
+        assert_eq!(
+            aside
+                .iter()
+                .map(|block| block.id.as_str())
+                .collect::<Vec<_>>(),
+            ["reply", "outline"]
+        );
+        assert_eq!(origin, crate::layout::Taken::Skin);
+        assert_eq!(
+            crate::layout::resolve(crate::layout::Place::HomeAside, None, None, Some(&places)).1,
+            crate::layout::Taken::Core
+        );
+        // A site's own place still comes first.
+        let site = crate::layout::Places::parse(&serde_json::json!({"thread.aside": []})).unwrap();
+        assert_eq!(
+            crate::layout::resolve(
+                crate::layout::Place::ThreadAside,
+                None,
+                Some(&site),
+                Some(&places)
+            ),
+            (&[][..], crate::layout::Taken::Site)
+        );
+        // Stored as written, so it takes the default skin's choices again whenever it is read.
+        let json = based.to_json();
+        assert_eq!(
+            json,
+            r#"{"contract":1,"id":"based","version":"1.0.0","name":{"en":"Based"},"base":"default","palettes":{"default":"main","variants":[]}}"#
+        );
+        let read = serde_json::from_str::<Manifest>(&json).unwrap();
+        assert_eq!(read, based);
+        assert_eq!(read.frame, default.frame);
+        assert_eq!(read.places_value(), default.places_value());
+    }
+
+    #[test]
+    fn what_a_based_manifest_writes_replaces_the_default_skins_choice() {
+        let manifest = Manifest::from_toml(&format!(
+            "{BASED}[frame]\nnav = \"top\"\nheader_boards = true\npage_head = \"banner\"\n[layout]\n\"thread.aside\" = []\n\"footer\" = [{{ id = \"note\", source = \"markdown\", body = {{ en = \"Hi\" }} }}]\n[behaviors]\nenabled = [\"timeline\"]\n"
+        ))
+        .unwrap();
+        assert_eq!(manifest.check(Trust::External), []);
+        assert_eq!(manifest.frame.nav, Nav::Top);
+        assert!(manifest.frame.header_boards);
+        assert_eq!(manifest.frame.page_head, PageHead::Banner);
+        // Keys it leaves out are still the default skin's.
+        assert_eq!(manifest.frame.avatar_shape, AvatarShape::Circle);
+        assert_eq!(manifest.behaviors.enabled, ["timeline"]);
+        let layout = manifest.places_value().unwrap();
+        assert_eq!(layout["thread.aside"], serde_json::json!([]));
+        assert_eq!(layout["footer"][0]["id"], "note");
+        assert_eq!(layout["side.nav"].as_array().unwrap().len(), 3);
+        let json = manifest.to_json();
+        assert!(
+            json.ends_with(r#""base":"default","palettes":{"default":"main","variants":[]},"frame":{"nav":"top","header_boards":true,"page_head":"banner"},"behaviors":{"enabled":["timeline"]},"layout":{"footer":[{"body":{"en":"Hi"},"id":"note","source":"markdown"}],"thread.aside":[]}}"#),
+            "{json}"
+        );
+        assert_eq!(serde_json::from_str::<Manifest>(&json).unwrap(), manifest);
+        // The merged result is checked: the top navigation with the header's boards left out, as the default skin
+        // chooses, is refused; so is a block id the default skin's places already use.
+        assert!(matches!(
+            &problems(&format!("{BASED}[frame]\nnav = \"top\"\n"))[..],
+            [Problem::ManifestValue { field }] if field == "frame.header_boards"
+        ));
+        assert!(matches!(
+            &problems(&format!(
+                "{BASED}[layout]\n\"home.aside\" = [{{ id = \"reply\", source = \"member-card\" }}]\n"
+            ))[..],
+            [Problem::ManifestLayout { .. }]
+        ));
+        // Only the built-in default skin can be a base, and not of itself; a base that cannot be used gives the core
+        // defaults.
+        let other = BASED.replace("base = \"default\"", "base = \"ledger\"");
+        assert!(matches!(
+            &problems(&other)[..],
+            [Problem::ManifestValue { field }] if field == "base"
+        ));
+        assert_eq!(Manifest::from_toml(&other).unwrap().frame, Frame::default());
+        let itself = BASED.replace("\"based\"", "\"default\"");
+        assert!(matches!(
+            &problems(&itself)[..],
+            [Problem::ManifestValue { field }] if field == "base"
+        ));
+        assert_eq!(
+            Manifest::from_toml(&itself).unwrap().frame,
+            Frame::default()
+        );
+    }
+
+    #[test]
+    fn module_options_of_the_base_follow_the_modules_the_skin_keeps() {
+        let below = Manifest::from_toml(&format!(
+            "{}[behaviors]\nenabled = [\"timeline\", \"docked-composer\"]\n[behaviors.options.docked-composer]\npreview = \"wide\"\n",
+            BASED.replace("base = \"default\"\n", "")
+        ))
+        .unwrap();
+        let raw = |text: &str| toml::from_str::<RawManifest>(&format!("{BASED}{text}")).unwrap();
+        let inherited = Manifest::resolve(raw(""), Some(&below));
+        assert_eq!(inherited.behaviors, below.behaviors);
+        let dropped =
+            Manifest::resolve(raw("[behaviors]\nenabled = [\"timeline\"]\n"), Some(&below));
+        assert!(dropped.behaviors.options.is_empty());
+        let own = Manifest::resolve(
+            raw("[behaviors.options.docked-composer]\npreview = \"on\"\n"),
+            Some(&below),
+        );
+        assert_eq!(
+            own.behaviors
+                .options_json(&own.behaviors.enabled)
+                .as_deref(),
+            Some(r#"{"docked-composer":{"preview":"on"}}"#)
+        );
+        assert_eq!(own.check(Trust::External), []);
+    }
+
+    #[test]
+    fn skin_check_lists_what_a_manifest_leaves_out_to_the_core_or_the_default_skin() {
+        let plain = Manifest::from_toml(
+            "contract = 1\nid = \"ruled\"\nversion = \"1.0.0\"\nname = { en = \"Ruled\" }\n[palettes]\ndefault = \"main\"\n[frame]\navatar_shape = \"circle\"\n",
+        )
+        .unwrap();
+        let left_out = plain.left_out();
+        let keys: Vec<&str> = left_out.iter().map(|item| item.key.as_str()).collect();
+        assert_eq!(
+            keys,
+            [
+                "frame.header_boards",
+                "frame.nav",
+                "layout \"side.nav\"",
+                "layout \"thread.aside\"",
+                "behaviors.enabled"
+            ]
+        );
+        assert_eq!(left_out[1].gets, "\"top\"");
+        assert_eq!(left_out[1].default_skin, "\"side\"");
+        assert_eq!(left_out[2].gets, "none");
+        assert_eq!(left_out[3].gets, "member-card-thread");
+        assert_eq!(left_out[3].default_skin, "reply, outline");
+        assert_eq!(left_out[4].gets, "none");
+        // Based on the default skin, it gets the default skin's choice in each.
+        let based =
+            Manifest::from_toml(&format!("{BASED}[frame]\navatar_shape = \"square\"\n")).unwrap();
+        let left_out = based.left_out();
+        assert_eq!(left_out.len(), 5);
+        assert!(left_out.iter().all(|item| item.gets == item.default_skin));
+        // The default skin and a skin that writes everything leave out nothing.
+        assert_eq!(default_skin().left_out(), []);
+        let mut full = default_skin();
+        full.id = "copy".into();
+        assert_eq!(full.left_out(), []);
     }
 
     #[test]

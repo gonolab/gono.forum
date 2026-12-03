@@ -763,6 +763,37 @@ pub fn report(checked: &Checked) -> String {
     out
 }
 
+/// For the command line: what the manifest leaves out of what the built-in default skin writes, and what the skin
+/// gets there instead ([`manifest::Manifest::left_out`]); empty when it leaves out nothing.
+pub fn left_out_report(manifest: &Manifest) -> String {
+    let left_out = manifest.left_out();
+    if left_out.is_empty() {
+        return String::new();
+    }
+    let based = manifest.base.as_deref() == Some(manifest::BASE_DEFAULT);
+    let mut out = if based {
+        String::from("From the default skin (base = \"default\"):\n")
+    } else {
+        String::from(
+            "Left out of skin.toml, so the core default applies, not the default skin's choice (docs/skins.md, \"What a manifest leaves out\"):\n",
+        )
+    };
+    for item in &left_out {
+        if based {
+            out.push_str(&format!("  {}: {}\n", item.key, item.gets));
+        } else {
+            out.push_str(&format!(
+                "  {}: {} (the default skin: {})\n",
+                item.key, item.gets, item.default_skin
+            ));
+        }
+    }
+    if !based {
+        out.push_str("Write base = \"default\" to take the default skin's choices for what skin.toml leaves out.\n");
+    }
+    out
+}
+
 /// The built-in skins, read and checked once per process: in a source build from their files in the source tree
 /// ([`read_builtin`]), in a release package as `build.rs` compiled them in.
 pub static BUILTIN_SKINS: LazyLock<Vec<(String, Checked)>> = LazyLock::new(read_builtin);
@@ -770,6 +801,23 @@ pub static BUILTIN_SKINS: LazyLock<Vec<(String, Checked)>> = LazyLock::new(read_
 /// Where a source build reads the built-in skins from.
 fn builtin_source_dir() -> std::path::PathBuf {
     crate::project_root().join("apps/web/skins")
+}
+
+/// The built-in default skin's `skin.toml`, from where [`read_builtin`] reads it: its directory in the source tree in a
+/// source build, else the copy compiled in. Skins with `base = "default"` take what they leave out from it
+/// (docs/skins.md, "What a manifest leaves out").
+pub(crate) fn default_manifest_text() -> Option<String> {
+    if !crate::BUNDLED
+        && let Ok(text) =
+            std::fs::read_to_string(builtin_source_dir().join(DEFAULT_ID).join("skin.toml"))
+    {
+        return Some(text);
+    }
+    BUILTIN
+        .iter()
+        .find(|(directory, _)| *directory == DEFAULT_ID)
+        .and_then(|(_, files)| files.iter().find(|(path, _)| *path == "skin.toml"))
+        .map(|(_, text)| (*text).to_owned())
 }
 
 /// Reads and checks the built-in skins. A release package (`bundled`) uses the copies `build.rs` compiled in. A
@@ -937,6 +985,46 @@ mod tests {
             &from_pack(&text.replace("gono-forum-skin", "zip")).unwrap_err()[0].problem,
             Problem::PackFormat
         ));
+    }
+
+    #[test]
+    fn a_skin_based_on_the_default_packs_as_written_and_is_used_with_its_choices() {
+        let (draft, found) = from_files([
+            (
+                "skin.toml",
+                "contract = 1\nid = \"based\"\nversion = \"1.0.0\"\nname = { en = \"Based\" }\nbase = \"default\"\n[palettes]\ndefault = \"main\"\n[frame]\npage_head = \"banner\"\n",
+            ),
+            ("palettes/main.json", r##"{"light":{"--accent":"#0f766e"}}"##),
+        ])
+        .unwrap();
+        assert_eq!(found, []);
+        let checked = check(&draft, Source::Imported, None);
+        assert_eq!(checked.findings, []);
+        let skin = checked.skin.unwrap();
+        assert_eq!(skin.manifest.frame.nav, manifest::Nav::Side);
+        assert_eq!(skin.manifest.frame.page_head, manifest::PageHead::Banner);
+        assert_eq!(skin.manifest.behaviors, DEFAULT_SKIN.manifest.behaviors);
+        let places = skin.places.as_ref().unwrap();
+        assert_eq!(
+            places.get(crate::layout::Place::SideNav),
+            DEFAULT_SKIN
+                .places
+                .as_ref()
+                .unwrap()
+                .get(crate::layout::Place::SideNav)
+        );
+        // The pack holds what the manifest writes, so an imported copy takes the default skin's choices of the core
+        // that reads it.
+        let text = pack(&draft);
+        assert!(text.contains("\"base\": \"default\""), "{text}");
+        assert!(
+            text.contains("\"frame\": {\n      \"page_head\": \"banner\"\n    }"),
+            "{text}"
+        );
+        assert!(!text.contains("\"nav\""));
+        assert!(!text.contains("\"behaviors\""));
+        assert!(!text.contains("\"layout\""));
+        assert_eq!(from_pack(&text).unwrap(), draft);
     }
 
     #[test]
