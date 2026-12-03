@@ -274,7 +274,8 @@
   overflow-wrap: anywhere;
 }
 
-.floor__context > a + a::before {
+/* The flat view's link to the top-level floor follows the link to the post answered, after a dot. */
+.floor__context > .floor__context-root::before {
   content: "·";
   content: "·" / "";
   display: inline-block;
