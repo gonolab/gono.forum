@@ -94,6 +94,8 @@ on `base`:
   skins, not the look of the `default` skin, which every site starts with and which writes its own choices (below).
 - **With `base = "default"`**, the built-in `default` skin's: each frame key, each place and `[behaviors] enabled` that
   the manifest leaves out is what the `default` skin's manifest says, and where that leaves it out too, the core's.
+  It is the `default` skin in effect ("Sources"): the copy compiled in when the source tree's fails its checks, and
+  the core's values throughout under the stand-in, which writes nothing.
   What the manifest writes replaces the `default` skin's choice whole: a place written as `[]` stays empty, `enabled`
   is the whole list, and a module's options are the manifest's where it writes some (the `default` skin's options
   come along only for modules the skin still turns on). Palettes and the stylesheet are never inherited: the `default`
@@ -222,7 +224,8 @@ the column, the thread list as the home page, the standard header.
   and the member center keep the blocks of their asides.
 
 A skin with `base = "default"` takes this frame, these places and these modules for whatever its manifest leaves out
-("What a manifest leaves out"), so this manifest is read again whenever such a skin is.
+("What a manifest leaves out"), so this manifest, as the copy in effect has it ("Sources", "The `default` skin in
+effect"), is what such a skin gets whenever it is read.
 
 The modules `timeline`, `progress`, `autohide-header`, `docked-composer`, `post-tools-menu`, `infinite-scroll`,
 `list-menus`, `inline-replies`, `share` and `search-suggest`: those two or more of the other built-in skins turn on.
@@ -583,7 +586,7 @@ whose violet ground and rounded white cards are Meta's, not Foundation's). What 
 
 | Source | Where | Read | When it fails its checks |
 | --- | --- | --- | --- |
-| Built in | `apps/web/skins/<id>/`, compiled in by `build.rs` like the translations; a source build reads the same directories from the source tree instead | Once per process; a source build again whenever the instance directory is read | A unit test fails (`skins::tests`); at run time it is unusable and logged |
+| Built in | `apps/web/skins/<id>/`, compiled in by `build.rs` like the translations; a source build reads the same directories from the source tree instead | Once per process; a source build again whenever the instance directory is read | A unit test fails (`skins::tests`); at run time it is unusable and logged, except `default` ("The `default` skin in effect") |
 | Imported | `gonof_common_skin`, one row per id, imported at `/manage/skins` | With the process cache, checked again on every load | The import is refused with every problem listed; a row that no longer passes (edited by hand, rules changed) is unusable and logged |
 | Instance directory | `$GONOF_HOME/skins/<id>/` (in a source build, `skins/` in the source tree) | At start and after "Rescan", an import or a delete (a broadcast reaches every process) | Unusable, listed with its problems and logged |
 
@@ -598,6 +601,21 @@ whose violet ground and rounded white cards are Meta's, not Foundation's). What 
   instance directory again ("Rescan" at `/manage/skins`), so a change to its `skin.toml`, `skin.css` or palettes shows
   without building again; the ids are those compiled in, so a new built-in skin needs a build, and a directory that is
   gone keeps its compiled copy.
+- **The `default` skin in effect**: every site starts with `default` and every choice that cannot be used falls back
+  to it, so it is never unusable. The first of these that passes its checks is in effect, and each step past the first
+  logs an error that says why:
+  1. its directory in the source tree, in a source build while the directory is there;
+  2. the copy compiled in, which the unit tests check in every build (`skins::tests`), so a source build whose
+     `apps/web/skins/default/` fails its checks still shows the look of the last build;
+  3. a stand-in: the core frame (what a manifest gets that writes no frame, places or modules, "What a manifest leaves
+     out"), the base palette and no stylesheet, with the version `0.0.0-stand-in`, so a choice saved meanwhile and the
+     stylesheet's comment show that it was no release of `default` ("Versions").
+
+  `/manage/skins` lists the one in effect as `default`, with the problems of the copies that failed before it. A source
+  build chooses again whenever it reads the built-in skins again, as the files change. Pages that use the built-in
+  default where no skin can be read (the admin area's skin pages, a catalog that cannot be read) keep the one chosen
+  when the process first needed it. Skins with `base = "default"` take what they leave out from the one in effect, so
+  under the stand-in they get the core's values, as without `base`.
 - **Broken at run time**: when the chosen skin cannot be used (deleted, shadowed, failing its checks after an upgrade,
   or the catalog cannot be read), pages use the built-in `default` and an error is logged, at most once a minute per
   skin. A skin never turns a page into an error.

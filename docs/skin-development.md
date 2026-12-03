@@ -249,6 +249,14 @@ manifest take what it leaves out from the `default` skin instead ([skins.md](ski
 without `base`. A change to the `default` skin's `[frame]`, `[layout]` or `[behaviors]` now reaches every skin based on
 it, so it needs the same care as a change to the core default.
 
+**Which `default` skin.** A source build whose `apps/web/skins/default/` failed its checks used to swap the `default`
+skin for a stand-in, the core frame, for the rest of the process, while a skin with `base` still read that failing
+`skin.toml` whenever it parsed: it inherited choices the `default` skin itself no longer showed. Now the `default`
+skin in effect is the first that passes of the source tree's copy, the copy compiled in and the stand-in (version
+`0.0.0-stand-in`), each step logged with why, and a skin with `base` inherits that one: the last build's choices while
+the source tree's file is broken, and the core's under the stand-in, which writes nothing ([skins.md](skins.md),
+"Sources", "The `default` skin in effect"). The unit tests check the compiled copies as well as the source tree.
+
 ### Board variables reach only `[data-board]`
 
 `--board-color`, `--board-on-color` and `--board-glyph` are set on elements carrying `data-board`. A copy of the board

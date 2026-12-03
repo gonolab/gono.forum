@@ -270,17 +270,11 @@ impl From<Manifest> for RawManifest {
     }
 }
 
-/// The built-in default skin's manifest as this core has it (`skin.toml` in the source tree in a source build, the
-/// copy compiled in otherwise), read without a base of its own; `None`, logged, should it not read.
+/// The manifest of the built-in default skin in effect (the copy in the source tree in a source build, else the copy
+/// compiled in, else the stand-in, which writes nothing: [`super::effective_default`]), read without a base of its
+/// own; `None` for the core's values.
 fn default_skin_manifest() -> Option<Manifest> {
-    let text = super::default_manifest_text()?;
-    match toml::from_str::<RawManifest>(&text) {
-        Ok(raw) => Some(Manifest::resolve(raw, None)),
-        Err(error) => {
-            tracing::error!(%error, "the default skin's manifest does not read; skins based on it get the core defaults");
-            None
-        }
-    }
+    super::default_manifest()
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

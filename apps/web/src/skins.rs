@@ -12,7 +12,7 @@
 //!   the footer guard colors in the `guards` layer, then the palettes, the declared header height and the skin's own
 //!   stylesheet in the `skin` layer.
 use std::path::Path;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -341,7 +341,20 @@ pub fn from_files<'a>(
 
 /// Reads the files of a skin directory. Files over [`MAX_PACK_BYTES`] and unreadable ones are errors.
 pub fn read_dir(dir: &Path) -> Result<(Draft, Vec<Finding>), Vec<Finding>> {
-    let mut files: Vec<(String, String)> = Vec::new();
+    let files = read_files(dir)?;
+    from_files(
+        files
+            .iter()
+            .map(|(path, text)| (path.as_str(), text.as_str())),
+    )
+}
+
+/// The files of a skin directory as [`from_files`] takes them, `/` separated paths and their text.
+type Files = Vec<(String, String)>;
+
+/// Reads the files of a skin directory ([`read_dir`]) without reading them as a skin.
+fn read_files(dir: &Path) -> Result<Files, Vec<Finding>> {
+    let mut files: Files = Vec::new();
     let mut findings = Vec::new();
     let mut visit = |relative: String, path: &Path| match std::fs::metadata(path) {
         Ok(meta) if meta.len() > MAX_PACK_BYTES as u64 => {
@@ -415,11 +428,7 @@ pub fn read_dir(dir: &Path) -> Result<(Draft, Vec<Finding>), Vec<Finding>> {
     if !findings.is_empty() {
         return Err(findings);
     }
-    from_files(
-        files
-            .iter()
-            .map(|(path, text)| (path.as_str(), text.as_str())),
-    )
+    Ok(files)
 }
 
 /// The exchange format: one JSON file made by `gono-forum-cli skin pack` (docs/skins.md, "Packs").
@@ -803,46 +812,30 @@ fn builtin_source_dir() -> std::path::PathBuf {
     crate::project_root().join("apps/web/skins")
 }
 
-/// The built-in default skin's `skin.toml`, from where [`read_builtin`] reads it: its directory in the source tree in a
-/// source build, else the copy compiled in. Skins with `base = "default"` take what they leave out from it
-/// (docs/skins.md, "What a manifest leaves out").
-pub(crate) fn default_manifest_text() -> Option<String> {
-    if !crate::BUNDLED
-        && let Ok(text) =
-            std::fs::read_to_string(builtin_source_dir().join(DEFAULT_ID).join("skin.toml"))
-    {
-        return Some(text);
-    }
-    BUILTIN
-        .iter()
-        .find(|(directory, _)| *directory == DEFAULT_ID)
-        .and_then(|(_, files)| files.iter().find(|(path, _)| *path == "skin.toml"))
-        .map(|(_, text)| (*text).to_owned())
-}
-
 /// Reads and checks the built-in skins. A release package (`bundled`) uses the copies `build.rs` compiled in. A
 /// source build reads each one's directory under `apps/web/skins/` in the source tree, so a change to a built-in
 /// skin's files shows after a restart, or after the skins block is cleared ("Rescan"), without building again
 /// (docs/skins.md, "Sources"); a skin whose directory is gone keeps its compiled copy. The ids are always those
-/// compiled in: a new built-in skin needs a build.
+/// compiled in: a new built-in skin needs a build. The `default` skin is the one in effect ([`effective_default`]),
+/// listed with the problems of the copies that failed before it.
 pub fn read_builtin() -> Vec<(String, Checked)> {
     let source = (!crate::BUNDLED).then(builtin_source_dir);
     BUILTIN
         .iter()
         .map(|(directory, files)| {
+            if *directory == DEFAULT_ID {
+                let default = effective_default();
+                let checked = Checked {
+                    skin: Some(default.skin.clone()),
+                    findings: default.findings.clone(),
+                };
+                return ((*directory).to_owned(), checked);
+            }
             let read = match source.as_ref().map(|root| root.join(directory)) {
                 Some(dir) if dir.is_dir() => read_dir(&dir),
                 _ => from_files(files.iter().copied()),
             };
-            let checked = match read {
-                Ok((draft, mut found)) => {
-                    let mut checked = check(&draft, Source::Builtin, Some(directory));
-                    found.append(&mut checked.findings);
-                    checked.findings = found;
-                    checked
-                }
-                Err(findings) => Checked::failed(findings),
-            };
+            let checked = checked_read(read, directory);
             for finding in checked.errors() {
                 tracing::error!(skin = directory, finding = %finding.text(crate::i18n::Lang::default()), "built-in skin fails its checks");
             }
@@ -851,19 +844,188 @@ pub fn read_builtin() -> Vec<(String, Checked)> {
         .collect()
 }
 
-/// The built-in default skin. It is checked by the unit tests; should it ever fail at run time, a skin with only the
-/// base palette stands in, so pages always have their colors.
-pub static DEFAULT_SKIN: LazyLock<Arc<Skin>> = LazyLock::new(|| {
-    for (directory, checked) in BUILTIN_SKINS.iter() {
-        if directory == DEFAULT_ID
-            && let Some(skin) = &checked.skin
-        {
-            return skin.clone();
+/// Checks a built-in skin as read, its reading problems first.
+fn checked_read(read: Result<(Draft, Vec<Finding>), Vec<Finding>>, directory: &str) -> Checked {
+    match read {
+        Ok((draft, mut found)) => {
+            let mut checked = check(&draft, Source::Builtin, Some(directory));
+            found.append(&mut checked.findings);
+            checked.findings = found;
+            checked
+        }
+        Err(findings) => Checked::failed(findings),
+    }
+}
+
+/// Which copy of the built-in default skin is in effect ([`effective_default`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DefaultCopy {
+    /// `apps/web/skins/default/` in the source tree, in a source build.
+    SourceTree,
+    /// The copy `build.rs` compiled in.
+    Compiled,
+    /// The core frame with the base palette ([`stand_in`]), when no copy passes its checks.
+    StandIn,
+}
+
+/// The built-in default skin in effect: what the catalog lists under `default`, what [`DEFAULT_SKIN`] is, and what
+/// skins with `base = "default"` take what they leave out from.
+#[derive(Debug)]
+pub struct EffectiveDefault {
+    pub copy: DefaultCopy,
+    pub skin: Arc<Skin>,
+    /// The problems of each copy that failed before this one, then this one's warnings.
+    pub findings: Vec<Finding>,
+}
+
+/// The source-tree files the default skin in effect was last chosen from (`None` where it was not read from there),
+/// and that choice.
+type ChosenDefault = (Option<Result<Files, Vec<Finding>>>, Arc<EffectiveDefault>);
+static CHOSEN_DEFAULT: Mutex<Option<ChosenDefault>> = Mutex::new(None);
+
+/// The built-in default skin in effect, first of: the copy in the source tree (a source build, while its directory
+/// is there), the copy compiled in, the stand-in ([`stand_in`]). It is chosen again when the source tree's files
+/// change, so it follows the same files as [`read_builtin`]; each step past the first that fails its checks is logged
+/// with why (docs/skins.md, "Sources").
+pub fn effective_default() -> Arc<EffectiveDefault> {
+    let files = (!crate::BUNDLED)
+        .then(|| builtin_source_dir().join(DEFAULT_ID))
+        .filter(|dir| dir.is_dir())
+        .map(|dir| read_files(&dir));
+    let mut chosen = CHOSEN_DEFAULT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((read, default)) = chosen.as_ref()
+        && *read == files
+    {
+        return default.clone();
+    }
+    let compiled = BUILTIN
+        .iter()
+        .find(|(directory, _)| *directory == DEFAULT_ID)
+        .map_or(&[][..], |(_, files)| *files);
+    let default = Arc::new(choose_default(files.clone(), compiled));
+    *chosen = Some((files, default.clone()));
+    default
+}
+
+/// Chooses the default skin in effect from the files read from the source tree (`None` when it was not read) and
+/// the files compiled in ([`effective_default`]).
+fn choose_default(
+    source: Option<Result<Files, Vec<Finding>>>,
+    compiled: &[(&str, &str)],
+) -> EffectiveDefault {
+    // A copy is read as the default skin itself: a manifest of it that names a base takes nothing from another copy.
+    with_default_manifest(None, || {
+        let mut failed = Vec::new();
+        if let Some(read) = source {
+            let read = read.and_then(|files| {
+                from_files(
+                    files
+                        .iter()
+                        .map(|(path, text)| (path.as_str(), text.as_str())),
+                )
+            });
+            let checked = checked_read(read, DEFAULT_ID);
+            match checked.skin {
+                Some(skin) => {
+                    return EffectiveDefault {
+                        copy: DefaultCopy::SourceTree,
+                        skin,
+                        findings: checked.findings,
+                    };
+                }
+                None => {
+                    tracing::error!(
+                        reason = %reasons(&checked.findings),
+                        "the default skin in the source tree (apps/web/skins/default) fails its checks; using the copy compiled in"
+                    );
+                    failed.extend(checked.findings);
+                }
+            }
+        }
+        let checked = checked_read(from_files(compiled.iter().copied()), DEFAULT_ID);
+        match checked.skin {
+            Some(skin) => {
+                failed.extend(checked.findings);
+                EffectiveDefault {
+                    copy: DefaultCopy::Compiled,
+                    skin,
+                    findings: failed,
+                }
+            }
+            None => {
+                tracing::error!(
+                    reason = %reasons(&checked.findings),
+                    "the default skin compiled in fails its checks; using the stand-in: the core frame with the base palette"
+                );
+                failed.extend(checked.findings);
+                EffectiveDefault {
+                    copy: DefaultCopy::StandIn,
+                    skin: stand_in(),
+                    findings: failed,
+                }
+            }
+        }
+    })
+}
+
+/// The errors among `findings`, in English, for the log.
+fn reasons(findings: &[Finding]) -> String {
+    let t = crate::i18n::Lang::default();
+    findings
+        .iter()
+        .filter(|finding| finding.severity == Severity::Error)
+        .map(|finding| finding.text(t))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+thread_local! {
+    /// The manifest [`with_default_manifest`] set on this thread: `Some(None)` for the core's values.
+    static PINNED_DEFAULT: std::cell::RefCell<Option<Option<Manifest>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` with skins read on this thread that are based on the default skin taking what they leave out from
+/// `manifest`, the core's values where it is `None`, instead of from the default skin in effect: while that skin is
+/// chosen, and in tests.
+pub(crate) fn with_default_manifest<T>(manifest: Option<Manifest>, f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<Option<Manifest>>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let before = self.0.take();
+            PINNED_DEFAULT.with(|pinned| *pinned.borrow_mut() = before);
         }
     }
+    let _restore = Restore(PINNED_DEFAULT.with(|pinned| pinned.replace(Some(manifest))));
+    f()
+}
+
+/// The manifest skins with `base = "default"` take what they leave out from: that of the default skin in effect
+/// ([`effective_default`]), the stand-in's included, which writes nothing, so they get the core's values; or what
+/// [`with_default_manifest`] set on this thread (docs/skins.md, "What a manifest leaves out").
+pub(crate) fn default_manifest() -> Option<Manifest> {
+    if let Some(pinned) = PINNED_DEFAULT.with(|pinned| pinned.borrow().clone()) {
+        return pinned;
+    }
+    Some(effective_default().skin.manifest.clone())
+}
+
+/// The version of the stand-in ([`stand_in`]): below every version of the `default` skin, and with a pre-release
+/// that names it, so a choice saved while it stood in (`based_on`) and its stylesheet's comment show it was not a
+/// release of the `default` skin (docs/skins.md, "Versions").
+pub const STAND_IN_VERSION: &str = "0.0.0-stand-in";
+
+/// The built-in default skin as it is once per process ([`effective_default`] at the first use): the unit tests check
+/// both copies, so the stand-in only shows when neither passes its checks.
+pub static DEFAULT_SKIN: LazyLock<Arc<Skin>> = LazyLock::new(|| effective_default().skin.clone());
+
+/// What stands in for the `default` skin when no copy of it passes its checks, so pages always have their colors:
+/// the core frame (a manifest that writes no frame, places or modules) with only the base palette and no stylesheet.
+fn stand_in() -> Arc<Skin> {
     let draft = Draft {
         manifest: Manifest::from_toml(&format!(
-            "contract = 1\nid = \"{DEFAULT_ID}\"\nversion = \"1.0.0\"\nname = {{ en = \"Default\" }}\n[palettes]\ndefault = \"default\"\n"
+            "contract = 1\nid = \"{DEFAULT_ID}\"\nversion = \"{STAND_IN_VERSION}\"\nname = {{ en = \"Default\" }}\n[palettes]\ndefault = \"default\"\n"
         ))
         .expect("the stand-in manifest parses"),
         palettes: Palettes(vec![("default".into(), palette::Overrides::default())]),
@@ -904,7 +1066,7 @@ pub static DEFAULT_SKIN: LazyLock<Arc<Skin>> = LazyLock::new(|| {
         seeds: None,
         places: None,
     })
-});
+}
 
 #[cfg(test)]
 mod tests {
@@ -965,6 +1127,190 @@ mod tests {
         assert!(guards < skin, "the guards come first");
         // The footer guard keeps the default colors.
         assert!(css.contains(":root[data-palette=\"default\"] .colophon__legal, :root:not([data-palette]) .colophon__legal {\n  color: #57637a !important;\n  background-color: #ffffff !important;\n}"));
+    }
+
+    /// The default skin's files as `build.rs` compiled them in.
+    fn compiled_default() -> &'static [(&'static str, &'static str)] {
+        BUILTIN
+            .iter()
+            .find(|(directory, _)| *directory == DEFAULT_ID)
+            .expect("the default skin is compiled in")
+            .1
+    }
+
+    /// The compiled default skin's files as a directory would give them, with `skin.toml`'s lines that start with
+    /// one of `lines`' keys replaced by its value.
+    fn edited_default(lines: &[(&str, &str)]) -> Files {
+        compiled_default()
+            .iter()
+            .map(|(path, text)| {
+                let text = if *path == "skin.toml" {
+                    let edited = text
+                        .lines()
+                        .map(|line| {
+                            lines
+                                .iter()
+                                .find(|(key, _)| line.starts_with(key))
+                                .map_or(line, |(_, new)| new)
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    assert_ne!(&edited, text, "the edit applies");
+                    edited
+                } else {
+                    (*text).to_owned()
+                };
+                ((*path).to_owned(), text)
+            })
+            .collect()
+    }
+
+    /// A source-tree default skin that still reads as a manifest, with square avatars, but fails its checks.
+    fn failing_source_tree() -> Files {
+        edited_default(&[
+            ("version = ", "version = \"broken\""),
+            ("avatar_shape = ", "avatar_shape = \"square\""),
+        ])
+    }
+
+    /// A skin that writes nothing but `base = "default"`, read while `default` is the default skin in effect.
+    fn based_on(default: Option<&EffectiveDefault>) -> Manifest {
+        const BASED: &str = "contract = 1\nid = \"based\"\nversion = \"1.0.0\"\nname = { en = \"Based\" }\nbase = \"default\"\n[palettes]\ndefault = \"main\"\n";
+        with_default_manifest(default.map(|default| default.skin.manifest.clone()), || {
+            Manifest::from_toml(BASED).unwrap()
+        })
+    }
+
+    #[test]
+    fn the_compiled_copies_pass_every_rule_and_the_source_tree_comes_first() {
+        let compiled = choose_default(None, compiled_default());
+        assert_eq!(compiled.copy, DefaultCopy::Compiled);
+        assert_eq!(compiled.findings, []);
+        // Built-in skins based on the default skin are checked with the compiled copy's choices, as they would be
+        // were it in effect.
+        with_default_manifest(Some(compiled.skin.manifest.clone()), || {
+            for (directory, files) in BUILTIN {
+                let checked = checked_read(from_files(files.iter().copied()), directory);
+                assert!(checked.skin.is_some(), "{directory}");
+                assert_eq!(checked.findings, [], "{directory}");
+            }
+        });
+        let effective = effective_default();
+        let expected = if crate::BUNDLED {
+            DefaultCopy::Compiled
+        } else {
+            DefaultCopy::SourceTree
+        };
+        assert_eq!(effective.copy, expected);
+        assert_eq!(effective.findings, []);
+        assert_eq!(effective.skin.content_hash, DEFAULT_SKIN.content_hash);
+        let listed = BUILTIN_SKINS
+            .iter()
+            .find(|(directory, _)| directory == DEFAULT_ID)
+            .and_then(|(_, checked)| checked.skin.as_ref())
+            .unwrap();
+        assert_eq!(listed.content_hash, effective.skin.content_hash);
+        assert_eq!(default_manifest().as_ref(), Some(&effective.skin.manifest));
+    }
+
+    #[test]
+    fn a_default_skin_failing_in_the_source_tree_gives_way_to_the_compiled_copy() {
+        let compiled = choose_default(None, compiled_default());
+        let source = failing_source_tree();
+        let default = choose_default(Some(Ok(source.clone())), compiled_default());
+        assert_eq!(default.copy, DefaultCopy::Compiled);
+        assert_eq!(default.skin.content_hash, compiled.skin.content_hash);
+        assert_eq!(
+            default.skin.manifest.version,
+            compiled.skin.manifest.version
+        );
+        // The source tree's problem is listed with the copy in effect.
+        assert!(
+            default
+                .findings
+                .iter()
+                .any(|finding| finding.severity == Severity::Error
+                    && matches!(finding.problem, Problem::ManifestVersion { .. }))
+        );
+        // A skin based on the default skin takes the compiled copy's choices, not those of the file that failed.
+        let based = based_on(Some(&default));
+        assert_eq!(based.frame, compiled.skin.manifest.frame);
+        assert_eq!(based.frame.avatar_shape, AvatarShape::Circle);
+        assert_eq!(based.behaviors, compiled.skin.manifest.behaviors);
+        assert_eq!(based.layout, compiled.skin.manifest.layout);
+        let toml = &source
+            .iter()
+            .find(|(path, _)| path == "skin.toml")
+            .unwrap()
+            .1;
+        let failed = with_default_manifest(None, || Manifest::from_toml(toml)).unwrap();
+        assert_eq!(failed.frame.avatar_shape, AvatarShape::Square);
+        // A source tree whose files do not read at all gives way the same.
+        let unreadable = edited_default(&[("[palettes]", "[palettes")]);
+        let default = choose_default(Some(Ok(unreadable)), compiled_default());
+        assert_eq!(default.copy, DefaultCopy::Compiled);
+        assert!(!default.findings.is_empty());
+    }
+
+    #[test]
+    fn with_no_copy_passing_the_core_frame_stands_in() {
+        let compiled: Vec<(&str, &str)> = compiled_default()
+            .iter()
+            .map(|&(path, text)| {
+                (
+                    path,
+                    if path == "palettes/default.json" {
+                        "{"
+                    } else {
+                        text
+                    },
+                )
+            })
+            .collect();
+        let default = choose_default(Some(Ok(failing_source_tree())), &compiled);
+        assert_eq!(default.copy, DefaultCopy::StandIn);
+        // Both copies' problems are listed.
+        assert!(
+            default
+                .findings
+                .iter()
+                .any(|finding| matches!(finding.problem, Problem::ManifestVersion { .. }))
+        );
+        assert!(
+            default
+                .findings
+                .iter()
+                .any(|finding| matches!(finding.problem, Problem::PaletteSyntax { .. }))
+        );
+        let skin = &default.skin;
+        assert_eq!(skin.id(), DEFAULT_ID);
+        assert_eq!(skin.source, Source::Builtin);
+        assert_eq!(skin.manifest.version, STAND_IN_VERSION);
+        assert!(manifest::parse_version(STAND_IN_VERSION) < manifest::parse_version("1.0.0"));
+        assert_eq!(skin.manifest.check(Trust::Builtin), []);
+        assert_eq!(skin.manifest.base, None);
+        assert_eq!(skin.manifest.frame, manifest::Frame::default());
+        assert_eq!(skin.manifest.behaviors, manifest::Behaviors::default());
+        assert!(skin.places.is_none());
+        assert_eq!(skin.palettes, ["default"]);
+        assert!(skin.stylesheet.contains(STAND_IN_VERSION));
+        let (merged, _) = palette::merge("default", &palette::Overrides::default(), None, "x");
+        let mut base = String::new();
+        palette::css(&merged, true, &mut base);
+        assert!(skin.stylesheet.contains(&base));
+        // A skin based on the default skin gets the core's values, as without `base`.
+        let based = based_on(Some(&default));
+        let core = based_on(None);
+        assert_eq!(based.frame, core.frame);
+        assert_eq!(based.frame, manifest::Frame::default());
+        assert_eq!(based.behaviors, core.behaviors);
+        assert_eq!(based.layout, core.layout);
+        // `skin check` lists nothing left out, since the stand-in writes nothing.
+        let manifest = default.skin.manifest.clone();
+        assert_eq!(
+            with_default_manifest(Some(manifest), || based.left_out()),
+            []
+        );
     }
 
     #[test]
