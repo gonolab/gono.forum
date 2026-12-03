@@ -65,9 +65,10 @@ impl StaticFiles {
             ),
         );
         match self {
-            Self::Disk(dir) => {
-                router.nest_service("/static", scripts.fallback_service(ServeDir::new(dir)))
-            }
+            Self::Disk(dir) => router.nest_service(
+                "/static",
+                compressed(scripts.fallback_service(ServeDir::new(dir))),
+            ),
             Self::Embedded(files) => {
                 let files: Table = files;
                 let service = scripts.route(
@@ -80,10 +81,58 @@ impl StaticFiles {
                         },
                     ),
                 );
-                router.nest_service("/static", service)
+                router.nest_service("/static", compressed(service))
             }
         }
     }
+}
+
+/// Sends what `router` answers compressed when the browser accepts it: brotli or gzip at tower-http's levels (brotli
+/// quality 4, gzip 6), with `Vary: Accept-Encoding`, for responses over 32 bytes that are not images or fonts (already
+/// compressed). Used for the static assets and the skin and board stylesheets, which are the same for everyone; not
+/// for pages, whose secrets (CSRF tokens) beside text a visitor can put on the page would make the compressed size
+/// a way to guess them. The build does not minify the stylesheets (docs/styles.md, "Where styles live"): compressed,
+/// a minified `forum.css` is only about a tenth smaller.
+///
+/// A compressed response's validator is weak (`W/"…"`), since its bytes are not those the strong validator names,
+/// and so is a `304 Not Modified` that answers a weak one. The handlers compare `If-None-Match` weakly, so either
+/// form revalidates.
+pub fn compressed<S>(router: Router<S>) -> Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+{
+    use tower_http::compression::{
+        CompressionLayer, Predicate,
+        predicate::{DefaultPredicate, NotForContentType},
+    };
+    let predicate = DefaultPredicate::new().and(NotForContentType::const_new("font/"));
+    router
+        .layer(CompressionLayer::new().compress_when(predicate))
+        .layer(axum::middleware::from_fn(weak_validators))
+}
+
+async fn weak_validators(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let weak_asked = request
+        .headers()
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.contains("W/"));
+    let mut response = next.run(request).await;
+    let weaken = response.headers().contains_key(header::CONTENT_ENCODING)
+        || (weak_asked && response.status() == StatusCode::NOT_MODIFIED);
+    let weak = response
+        .headers()
+        .get(header::ETAG)
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| weaken && value.starts_with('"'))
+        .and_then(|value| HeaderValue::from_str(&format!("W/{value}")).ok());
+    if let Some(weak) = weak {
+        response.headers_mut().insert(header::ETAG, weak);
+    }
+    response
 }
 
 /// The cache rule of an asset address. Pages link assets with `?v=<this build's asset version>`
@@ -228,17 +277,28 @@ mod tests {
 
     const FILES: Table = &[
         ("css/forum.css", b"body{color:red}"),
+        ("css/long.css", LONG),
         ("fonts/a.woff2", b"wOF2"),
+        ("fonts/long.woff2", LONG),
         ("js/site.js", b"void 0"),
     ];
+    /// Long enough to be compressed (more than 32 bytes).
+    const LONG: &[u8] = b".a{color:red}.b{color:red}.c{color:red}.d{color:red}.e{color:red}";
 
     /// The asset version the test service was started with.
     const VERSION: &str = "abc";
 
     async fn get(uri: &str, if_none_match: Option<&str>) -> Response {
+        get_encoded(uri, if_none_match, None).await
+    }
+
+    async fn get_encoded(uri: &str, if_none_match: Option<&str>, accept: Option<&str>) -> Response {
         let mut request = Request::get(uri);
         if let Some(value) = if_none_match {
             request = request.header(header::IF_NONE_MATCH, value);
+        }
+        if let Some(value) = accept {
+            request = request.header(header::ACCEPT_ENCODING, value);
         }
         StaticFiles::Embedded(FILES)
             .mount(Router::new(), VERSION.into())
@@ -286,7 +346,13 @@ mod tests {
         for validator in [etag.clone(), format!("W/{etag}"), format!("\"x\", {etag}")] {
             let response = get("/static/css/forum.css", Some(&validator)).await;
             assert_eq!(response.status(), StatusCode::NOT_MODIFIED, "{validator}");
-            assert_eq!(response.headers()[header::ETAG], etag.as_str());
+            // A weak validator is what a compressed response gave, and is answered weak (`compressed`).
+            let expected = if validator.starts_with("W/") {
+                format!("W/{etag}")
+            } else {
+                etag.clone()
+            };
+            assert_eq!(response.headers()[header::ETAG], expected.as_str());
         }
         assert_eq!(
             get("/static/css/forum.css", Some("\"other\""))
@@ -345,6 +411,89 @@ mod tests {
         for uri in ["/static/js/site.js", "/static//css/forum.css"] {
             assert_eq!(get(uri, None).await.status(), StatusCode::OK, "{uri}");
         }
+    }
+
+    #[tokio::test]
+    async fn text_assets_are_compressed_with_weak_validators() {
+        let plain = get("/static/css/long.css?v=abc", None).await;
+        assert!(!plain.headers().contains_key(header::CONTENT_ENCODING));
+        let strong = plain.headers()[header::ETAG].to_str().unwrap().to_owned();
+        assert!(strong.starts_with('"'), "{strong}");
+
+        for (accept, encoding) in [("gzip", "gzip"), ("br", "br"), ("gzip, deflate, br", "br")] {
+            let response = get_encoded("/static/css/long.css?v=abc", None, Some(accept)).await;
+            assert_eq!(response.status(), StatusCode::OK, "{accept}");
+            assert_eq!(
+                response.headers()[header::CONTENT_ENCODING],
+                encoding,
+                "{accept}"
+            );
+            assert_eq!(
+                response.headers()[header::VARY],
+                "accept-encoding",
+                "{accept}"
+            );
+            assert_eq!(
+                response.headers()[header::ETAG],
+                format!("W/{strong}").as_str()
+            );
+            assert_eq!(
+                response.headers()[header::CACHE_CONTROL],
+                "public, max-age=31536000, immutable"
+            );
+            let body = axum::body::to_bytes(response.into_body(), 4096)
+                .await
+                .unwrap();
+            if encoding == "gzip" {
+                use std::io::Read;
+                let mut text = Vec::new();
+                flate2::read::GzDecoder::new(&body[..])
+                    .read_to_end(&mut text)
+                    .unwrap();
+                assert_eq!(text, LONG);
+            } else {
+                assert_ne!(&body[..], LONG);
+            }
+        }
+        // The weak validator revalidates, and the answer keeps it weak; the strong one stays strong.
+        let response = get_encoded(
+            "/static/css/long.css",
+            Some(&format!("W/{strong}")),
+            Some("gzip"),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(
+            response.headers()[header::ETAG],
+            format!("W/{strong}").as_str()
+        );
+        let response = get_encoded("/static/css/long.css", Some(&strong), None).await;
+        assert_eq!(response.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(response.headers()[header::ETAG], strong.as_str());
+
+        // Fonts are compressed already, and short files are not worth it.
+        for uri in [
+            "/static/fonts/long.woff2",
+            "/static/css/forum.css",
+            "/static/js/site.js",
+        ] {
+            let response = get_encoded(uri, None, Some("gzip, br")).await;
+            assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            assert!(
+                !response.headers().contains_key(header::CONTENT_ENCODING),
+                "{uri}"
+            );
+            assert!(
+                response.headers()[header::ETAG]
+                    .to_str()
+                    .unwrap()
+                    .starts_with('"'),
+                "{uri}"
+            );
+        }
+        // The generated translation catalogs are compressed too.
+        let response = get_encoded("/static/i18n/en.js?v=abc", None, Some("gzip")).await;
+        assert_eq!(response.headers()[header::CONTENT_ENCODING], "gzip");
     }
 
     #[test]

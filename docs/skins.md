@@ -715,7 +715,8 @@ order:
 2. `@layer skin { … }` with each palette's three rules, `--masthead-h` when the manifest declares a header height,
    and the skin's stylesheet as written.
 
-The address is served without a session or cookies. With the current hash it is cached for a year: `public` for skins
+The address is served without a session or cookies, compressed with brotli or gzip when the browser accepts it
+(`Vary: Accept-Encoding`), like `/boards.css` and the static assets. With the current hash it is cached for a year: `public` for skins
 a page of the site uses (the site's or a domain's choice, and `default`) and for the colored variants a page uses (the
 skin and seed colors of the site or of a domain), `private` for others, so a skin being previewed stays out of shared
 caches. Another hash gets the current stylesheet with `no-cache`; a `c` that is not twelve hex digits is not found.

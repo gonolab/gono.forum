@@ -14,12 +14,14 @@ sizes, visible focus) is reported as warnings ([skins.md](skins.md), "Two kinds 
   `guards.css` holds the rules nothing may override, and `themes/default.json` holds every color.
 - **Build.** `npm run build` (or only `npm run build:styles` after a style change) runs `scripts/build-styles.mjs`. It
   bundles the stylesheets through esbuild into `apps/web/static/css/forum.css` in cascade layers: first the statement
-  `@layer guards, core, skin, member;`, then `guards.css` with the guard copies for built-in skins it generates from
-  the core stylesheets (header sizes and focus rings, see [skins.md](skins.md), "Cascade layers") in `guards`, then
+  `@layer guards, core, skin, member;`, then `guards.css` with the guard copies for built-in skins it generates from the
+  core stylesheets (header sizes and focus rings, see [skins.md](skins.md), "Cascade layers") in `guards`, then
   `index.css` in `core`. It bundles `debug.css` on its own into `apps/web/static/css/debug.css`. The output is not
-  minified. Both files are git-ignored build output: do not edit or commit them. `cargo build` does not build CSS, so
-  run `npm run build` after a style change; `scripts/package-release.sh` runs it itself and compiles the built files
-  into the release binary.
+  minified: the server sends it compressed (brotli or gzip, `static_files::compressed`), and compressed, a minified
+  `forum.css` would be only about a tenth smaller, while the readable file keeps the comments that name each source
+  file, which DevTools shows and `scripts/ui-measure.mjs` uses to leave files out. Both files are git-ignored build
+  output: do not edit or commit them. `cargo build` does not build CSS, so run `npm run build` after a style change;
+  `scripts/package-release.sh` runs it itself and compiles the built files into the release binary.
 - **Colors** are not in `forum.css`. The server turns `themes/default.json`, which `build.rs` compiles into the binary,
   and the active skin's palettes into custom-property rules and serves them with the skin's stylesheet at
   `/skin/<id>.css` (see "Color scheme"). After changing `default.json`, run `cargo build`.

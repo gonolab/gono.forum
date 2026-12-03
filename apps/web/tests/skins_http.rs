@@ -1927,3 +1927,69 @@ async fn forms_shown_for_a_deleted_import_leave_a_newer_one_under_the_same_id_al
     );
     site.services.cleanup().await.unwrap();
 }
+
+/// The skin stylesheet and the static assets are sent compressed when the browser accepts it, with a weak validator
+/// where there is one; pages are not (`static_files::compressed`).
+#[tokio::test]
+async fn stylesheets_and_assets_are_compressed_and_pages_are_not() {
+    use std::io::Read;
+    let site = Site::new(&[]).await;
+    let fetch = |path: &str, accept: Option<&str>| {
+        let mut request = Site::base(TEST_SITE_URL, "GET", path, &[]);
+        if let Some(accept) = accept {
+            request = request.header(header::ACCEPT_ENCODING, accept);
+        }
+        site.app
+            .clone()
+            .oneshot(request.body(Body::empty()).unwrap())
+    };
+    let bytes = |response: axum::response::Response| async move {
+        response
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes()
+            .to_vec()
+    };
+    let href = skins::DEFAULT_SKIN.href();
+    let plain = fetch(&href, None).await.unwrap();
+    assert!(!plain.headers().contains_key(header::CONTENT_ENCODING));
+    let plain = bytes(plain).await;
+
+    let gzip = fetch(&href, Some("gzip")).await.unwrap();
+    assert_eq!(gzip.status(), StatusCode::OK);
+    assert_eq!(gzip.headers()[header::CONTENT_ENCODING], "gzip");
+    assert_eq!(gzip.headers()[header::VARY], "accept-encoding");
+    assert_eq!(
+        gzip.headers()[header::CACHE_CONTROL],
+        "public, max-age=31536000, immutable"
+    );
+    let packed = bytes(gzip).await;
+    assert!(
+        packed.len() * 3 < plain.len(),
+        "{} of {}",
+        packed.len(),
+        plain.len()
+    );
+    let mut text = Vec::new();
+    flate2::read::GzDecoder::new(&packed[..])
+        .read_to_end(&mut text)
+        .unwrap();
+    assert_eq!(text, plain);
+
+    let br = fetch(&href, Some("gzip, deflate, br")).await.unwrap();
+    assert_eq!(br.headers()[header::CONTENT_ENCODING], "br");
+
+    // The generated translation catalog, under /static like the assets (the test instance has no asset directory;
+    // static_files' own tests cover the files).
+    let catalog = fetch("/static/i18n/en.js", Some("br")).await.unwrap();
+    assert_eq!(catalog.status(), StatusCode::OK);
+    assert_eq!(catalog.headers()[header::CONTENT_ENCODING], "br");
+
+    // Pages carry tokens beside text visitors can put there, so they stay uncompressed.
+    let page = fetch("/", Some("gzip, br")).await.unwrap();
+    assert_eq!(page.status(), StatusCode::OK);
+    assert!(!page.headers().contains_key(header::CONTENT_ENCODING));
+    site.services.cleanup().await.unwrap();
+}

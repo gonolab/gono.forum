@@ -160,7 +160,10 @@ server {
   text to merge into the domain root's `robots.txt` (rules with the path prefix and the sitemap line); merge it again
   after changing the rules or the indexing switch.
 
-Static files are served by the application; the proxy does not need to serve them. An address with the running build's
+Static files are served by the application; the proxy does not need to serve them. The application sends them, and
+the skin and board stylesheets, compressed (brotli or gzip) to browsers that accept it, so the proxy need not compress
+them; it sends pages uncompressed, since a page's compressed size could give away its tokens to someone who can put
+text on it (BREACH), and a proxy that compresses pages takes on the same risk. An address with the running build's
 asset version is cached for a year and every other one is revalidated, so while an upgrade rolls across several
 machines, one still on the old build cannot leave its old files cached under the new build's addresses.
 

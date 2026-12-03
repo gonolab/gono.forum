@@ -29,7 +29,9 @@ instructions, `https://gono.dev/forum.install.sh`, redirects to that file of the
 - **Profile.** `--profile dist`: the release profile plus thin LTO and stripped symbols.
 - **The `bundled` feature.** `build.rs` embeds every file under `apps/web/static/` with `include_bytes!`, and fails if
   the `npm run build` output (`css/forum.css`, `css/debug.css`, `js/composer.js`) is missing. The binary serves these
-  files from memory with a strong ETag and `304 Not Modified`. Pages link them with `?v=` and the asset version, a
+  files from memory with a strong ETag and `304 Not Modified`; text files are sent compressed (brotli or gzip, with
+  `Vary: Accept-Encoding`) when the browser accepts it, and then with the ETag made weak (`W/"…"`), since those bytes
+  are not the file's. Pages link them with `?v=` and the asset version, a
   hash of the stylesheets, the scripts (the behavior modules included) and the translation catalogs; an address with
   the version of the build that answers is cached for a year, every other address is revalidated, another build's
   `?v=` included, so while a rolling release runs, a process still on the old build cannot pin its old files in

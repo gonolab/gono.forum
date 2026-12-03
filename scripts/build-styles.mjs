@@ -159,6 +159,9 @@ for (const file of imports) {
   if (copied) builtinGuards += `/* ${file} */\n${copied}`;
 }
 
+// Not minified: the server sends the files compressed (static_files::compressed), after which minifying saves about a
+// tenth, and the readable output keeps the comments naming each source file, which DevTools shows and
+// scripts/ui-measure.mjs splits on (docs/styles.md, "Where styles live").
 await build({
   stdin: {
     contents: '@layer guards, core, skin, member;\n@import "./guards.css" layer(guards);\n@import "forum:builtin-guards" layer(guards);\n@import "./index.css" layer(core);\n',

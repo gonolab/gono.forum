@@ -16,9 +16,14 @@ pub(super) const VISITOR_PREVIEW_COOKIE: &str = "gonof_skin_visitor";
 const PATH: &str = "/manage/skins";
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
+    // The stylesheets are sent compressed when the browser accepts it, like the static assets.
+    let stylesheets = crate::static_files::compressed(
+        Router::new()
+            .route("/skin/{file}", get(stylesheet))
+            .route("/boards.css", get(board_stylesheet)),
+    );
     Router::new()
-        .route("/skin/{file}", get(stylesheet))
-        .route("/boards.css", get(board_stylesheet))
+        .merge(stylesheets)
         .route(PATH, get(page))
         .route("/manage/skins/select", post(select))
         .route("/manage/skins/rescan", post(rescan))
