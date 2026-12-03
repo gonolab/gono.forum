@@ -454,12 +454,13 @@ the header in the main color.
   menu, with the unread count on the avatar (`account-notifications`), and once a thread's title has scrolled away the
   header shows it with the board badge (`header-title`).
 - Posts are flat, with a 48px round avatar; the head has the author's name in muted bold and, on the end side, whom the
-  post answers (the reply tag with the answered author's avatar, `floor__context-avatar`; on phones on a
-  line of its own) and the time, without the floor number, the view switch, the level and the author tag; the actions
-  sit on the end side, Quote and the bookmark as icons only, the like as a heart (`frame.like_heart`) and counts of
-  nothing left out (`data-zero`), the post's tools in a menu (`post-tools-menu`) that also holds the bookmark, the
-  downvote, the tip and Quote, a button that copies the floor's link before it (`post-menu`), and Reply last, the
-  opening post's too; for members a post's likes are a button before the heart that shows who liked it (`like-count`).
+  post answers (the reply tag with the answered author's avatar, `floor__context-avatar`; on phones on a line of its
+  own) and the time, without the floor number, the view switch, the level and the author tag; the actions sit on the end
+  side, Quote and the bookmark as icons only, the like as a heart (`frame.like_heart`), red once pressed
+  (`--reaction-active`, as Discourse draws a liked heart), and counts of nothing left out (`data-zero`), the post's
+  tools in a menu (`post-tools-menu`) that also holds the bookmark, the downvote, the tip and Quote, a button that
+  copies the floor's link before it (`post-menu`), and Reply last, the opening post's too; for members a post's likes
+  are a button before the heart that shows who liked it (`like-count`).
 - In the flat view a reply's nested replies open under it (`inline-replies`), and a member's name or avatar opens their
   card (`user-card`).
 - Selecting text in a post offers to quote it (`quote-selection`), and keys move through threads and floors
@@ -1752,7 +1753,11 @@ the page ground without cards.
 | `a.floor__replies` | In the flat view, after the actions of a top-level reply that has nested replies: "Show replies", a link to the reply in the nested view, where its nested replies are. The `inline-replies` module ("Behavior modules") opens them under the reply instead. |
 
 A post's actions (`div.actions-bar`) are quiet buttons at the end side of the post, and nested replies
-(`ol.sub-replies`) hang on a rule at their start edge. Each reply's link to the same floor in the other view
+(`ol.sub-replies`) hang on a rule at their start edge. A quiet button keeps its state: a pressed favorite, like or
+downvote (`aria-pressed="true"`, a locked thread's favorite `data-active="true"`) its color (`--favorite-text`,
+`--reaction-active`, `--text`) and filled icon, and a tipped post's button (`data-tipped`) its ground
+(`--warning-soft`). A skin that restyles the buttons leaves these states out of its rules, as the built-in skins do
+(`.actions-bar .icon-button:not([aria-pressed="true"], [data-active="true"], [data-tipped]):hover`). Each reply's link to the same floor in the other view
 (`a.floor__switch`) is in the page and left out by the core, since the switch over the replies does that for all of
 them; a skin may show it.
 

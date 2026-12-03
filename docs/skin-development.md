@@ -107,6 +107,16 @@ the name, the edited mark and the time fell into implicit columns, and the post,
 short of the floor's end. The wide rule now stands in `@media (min-width: 641px)`; the same query keeps a wide rule out
 of the skin's own narrow ones.
 
+**States, too.** The layers make a skin's rule for an element in every state beat the core's rules for a state of
+it. Harbor and Ledger wrote `color`, `background` and `border-color` on every `.actions-bar .icon-button` and
+`.floor__action`, which took the core's pressed colors (a bookmarked post's favorite color, a liked post's like) and a
+tipped post's ground away: under both a pressed control kept only its filled icon, and Ledger's palettes named a red
+for a liked heart that never showed. The skins now leave the states out of their rules
+(`:not([aria-pressed="true"], [data-active="true"], [data-tipped])`, also in Ledger's post menu) and let the core
+draw them ([skins.md](skins.md), "Thread pages"). A state the server writes is listed with its element in
+[skins.md](skins.md); a comparison at rest does not see one, so check a restyled control pressed, tipped, hovered and
+focused.
+
 ### Module styles lose to skins
 
 A behavior module's styles live in the core's `behaviors.css`, so a skin's rule on the same element wins. Ledger's

@@ -1569,17 +1569,16 @@ html[data-composer-dock="open"] [data-composer-box] {
   order: 1;
 }
 
+/* The core makes them quiet (no border, no ground until the pointer is over one) and keeps the states: a pressed like
+   its color and filled heart, as Discourse draws a liked heart red, a pressed bookmark or downvote its color and
+   filled icon, a tipped post's button its ground. The rules below leave those states alone. */
 .actions-bar .icon-button,
 .actions-bar .floor__action {
-  border-color: transparent;
-  background: none;
-  color: var(--text-muted);
   font-weight: 400;
 }
 
-.actions-bar .icon-button:hover,
+.actions-bar .icon-button:not([aria-pressed="true"], [data-active="true"], [data-tipped]):hover,
 .actions-bar .floor__action:hover {
-  background: var(--panel-hover);
   color: var(--text-strong);
 }
 
@@ -1613,12 +1612,16 @@ html[data-composer-dock="open"] [data-composer-box] {
   padding-inline: 10px;
   border: 0;
   border-radius: var(--r-xs);
-  background: none;
-  color: var(--text);
   font-size: 13px;
 }
 
-.mod-tools__items > [data-post-menu] :is(.icon-button, .floor__action, summary):hover {
+/* A pressed bookmark or downvote keeps its color in the menu too, and a tipped post's button its ground. */
+.mod-tools__items > [data-post-menu] :is(.icon-button:not([aria-pressed="true"], [data-active="true"], [data-tipped]), .floor__action, summary) {
+  background: none;
+  color: var(--text);
+}
+
+.mod-tools__items > [data-post-menu] :is(.icon-button:not([data-tipped]), .floor__action, summary):hover {
   background: var(--panel-hover);
 }
 

@@ -823,17 +823,16 @@ html:not([data-composer-dock="open"]) .reply-box {
   gap: 0;
 }
 
+/* The core makes them quiet (no border, no ground) and keeps the states: a pressed favorite, like or downvote its
+   color and filled icon, a tipped post's button its ground. The rules below leave those states alone. */
 .actions-bar .icon-button,
 .actions-bar .floor__action {
   min-block-size: 34px;
   padding-inline: 12px;
-  border-color: transparent;
-  background: none;
-  color: var(--text-muted);
   font-weight: 400;
 }
 
-.actions-bar .icon-button:hover,
+.actions-bar .icon-button:not([aria-pressed="true"], [data-active="true"], [data-tipped]):hover,
 .actions-bar .floor__action:hover {
   background: var(--panel-alt);
   color: var(--link-hover);
