@@ -3,7 +3,7 @@
 # column, and posts hung along a vertical rule beside a timeline of the thread (docs/skins.md, "Built-in skins").
 contract = 1
 id = "atrium"
-version = "1.0.0"
+version = "1.1.0"
 # Built-in skins write only English here: their names and descriptions are translated in the translation files
 # (skin-builtin-atrium-name and -description in locales/<language>/skin.ftl, docs/skins.md, "The manifest").
 name = { en = "Atrium" }

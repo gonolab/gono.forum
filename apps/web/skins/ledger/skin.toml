@@ -3,7 +3,7 @@
 # window (docs/skins.md, "Built-in skins"). See skin.css.
 contract = 1
 id = "ledger"
-version = "1.0.0"
+version = "1.1.0"
 # Built-in skins write only English here: their names and descriptions are translated in the translation files
 # (skin-builtin-ledger-name and -description in locales/<language>/skin.ftl, docs/skins.md, "The manifest").
 name = { en = "Ledger" }

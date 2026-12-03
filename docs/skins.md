@@ -187,6 +187,23 @@ Built-in skins follow every rule of [styles.md](styles.md) ("Two kinds of rules"
 of them, and use only the hooks below, so they show what a skin can do without changing the templates. Any site can
 choose them at `/manage/skins`.
 
+**Versions.** A skin's `version` is only recorded: in a site's or domain's choice (`based_on`, "Choosing a skin"), in
+the comment that heads its compiled stylesheet (so a new version also gets a new address), in a pack's file name, on
+the admin page and in the log of an import. Nothing compares two versions of a skin, and `min_forum` is about the core.
+A built-in skin's version is counted from the last release of Gono Forum, once per release:
+
+- the minor version goes up (1.0.0 → 1.1.0) with the first change since that release to what the skin shows or
+  brings: its stylesheet, a palette's values, its frame, places or modules, a palette added; for `default`, which has
+  no stylesheet or palette of its own, the default look and its manifest;
+- the patch version goes up (1.1.0 → 1.1.1) when the only changes since are fixes that bring back what the skin meant
+  to show;
+- the major version goes up (1.x → 2.0.0) when something a site's saved choice names goes away or changes its
+  meaning: a palette removed or renamed (the site falls back to the default palette), or another skin contract.
+
+Writing a palette over another (`extends`) or a manifest over the `default` skin (`base`) changes how the files are
+written, not what the skin shows, and counts only where what it shows changes. An external skin may number its
+versions as it likes; the same rule is a fair one to follow.
+
 #### `default`
 
 **Look.** The standard look: the core color scheme unchanged and no stylesheet. It is what the other three built-in
