@@ -138,8 +138,8 @@ step skin-lint node scripts/skin-lint.mjs --strict
 
 # The Rust suite: the skin and layout tests only with --quick, else all of it.
 skin_tests=(--lib --test skin_docs --test skins_http --test skin_frame_http --test skin_hooks_http
-  --test skin_harbor_http --test skin_ledger_http --test default_layout_http --test layout_blocks_http
-  --test layout_admin_http)
+  --test skin_atrium_http --test skin_harbor_http --test skin_ledger_http --test default_layout_http
+  --test layout_blocks_http --test layout_admin_http)
 if $quick; then
   step rust-skins-sqlite env GONOF_TEST_BACKEND=sqlite \
     cargo test -p gono-forum-web "${skin_tests[@]}" --no-fail-fast -- --test-threads=4
