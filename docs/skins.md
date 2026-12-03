@@ -139,6 +139,9 @@ palette has the same three objects and lists only what it changes:
   leaks into dark mode.)
 - Every token keeps the core's position; tokens the core does not have are ignored with a warning, since no core
   stylesheet reads them.
+- Some core tokens refer to others ([styles.md](styles.md), "Color scheme"): the accent's colored text (`--link`,
+  `--info`, `--mark-soft-text`, `--info-soft-text`) is `var(--accent)`, and `--primary-border` and `--mark` are
+  `var(--primary-bg)`. A palette that changes `--accent` or `--primary-bg` changes them too, unless it writes them.
 - Values are single CSS values that the stylesheet checker accepts on their own (colors, `transparent`, `var()` of
   other tokens, shadows, `color-mix()` and the like), without braces, semicolons, `!`, `<`, `>` or `url()`.
   References to tokens that do not exist and reference cycles are errors. Names under `--gonof-` are reserved for the

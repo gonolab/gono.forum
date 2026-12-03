@@ -194,6 +194,12 @@ fn literal(tokens: &Tokens, name: &str) -> Option<Rgba> {
     color::parse(value)
 }
 
+/// A token's value as a literal color, following `var()` references to the token that holds one: what a hovered
+/// token steps from, where its base refers to another token (the base scheme's `--link` and `--mark` do).
+fn followed(tokens: &Tokens, name: &str) -> Option<Rgba> {
+    holder(tokens, name).and_then(|holder| literal(tokens, holder))
+}
+
 /// The token whose literal value `name` resolves to through `var()` references.
 fn holder<'a>(tokens: &'a Tokens, name: &'a str) -> Option<&'a str> {
     let mut name = name;
@@ -317,6 +323,11 @@ impl Mode<'_> {
         literal(self.skin, name).map(|c| c.oklch().l)
     }
 
+    /// The skin's own lightness for the base a hovered token steps from, through `var()` references.
+    fn skin_base_l(&self, name: &str) -> Option<f64> {
+        followed(self.skin, name).map(|c| c.oklch().l)
+    }
+
     /// The skin writes a literal color for this token, so the derivation replaces it.
     fn owned(&self, name: &str) -> bool {
         literal(self.skin, name).is_some()
@@ -420,12 +431,12 @@ fn derive_mode(skin: &Tokens, ink: Option<Rgba>, dark: bool, seeds: Seeds) -> To
             continue;
         }
         // The skin's own step from text to hovered text, or a small step towards more contrast.
-        let shift = match (mode.skin_l(name), mode.skin_l(base)) {
+        let shift = match (mode.skin_l(name), mode.skin_base_l(base)) {
             (Some(hover), Some(base)) => hover - base,
             _ if dark => 0.06,
             _ => -0.06,
         };
-        let start = literal(&mode.tokens, base).map_or(from.l, |c| c.oklch().l);
+        let start = followed(&mode.tokens, base).map_or(from.l, |c| c.oklch().l);
         mode.set(name, lift(tone(from, start + shift), &grounds, 4.5));
     }
     // Soft grounds: a translucent one is the derived accent with the skin's alpha; an opaque one keeps the skin's
@@ -468,10 +479,10 @@ fn derive_mode(skin: &Tokens, ink: Option<Rgba>, dark: bool, seeds: Seeds) -> To
         if !mode.owned(name) {
             continue;
         }
-        let Some(fill) = literal(&mode.tokens, base) else {
+        let Some(fill) = followed(&mode.tokens, base) else {
             continue;
         };
-        let shift = match (mode.skin_l(name), mode.skin_l(base)) {
+        let shift = match (mode.skin_l(name), mode.skin_base_l(base)) {
             (Some(hover), Some(base)) if (hover - base).abs() > 0.005 => hover - base,
             _ if dark => 0.06,
             _ => -0.06,
@@ -689,8 +700,10 @@ mod tests {
             gold.light.get("--primary-text"),
             gold.light.get("--text-strong")
         );
-        // Gold is too light as text on white: links are darkened until they reach 4.5:1.
-        let link = color::parse(gold.light.get("--link").unwrap()).unwrap();
+        // Gold is too light as text on white: links (the accent, which the base scheme's links refer to) are darkened
+        // until they reach 4.5:1.
+        assert_eq!(gold.light.get("--link"), Some("var(--accent)"));
+        let link = palette::resolve(&gold.light, "--link").unwrap();
         assert!(link.oklch().l < 0.7);
     }
 

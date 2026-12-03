@@ -89,6 +89,13 @@ with different token sets, and checks the contrast pairs of [skins.md](skins.md)
 borders and the focus ring 3:1. Values may be colors, `transparent` or `var()` of another token. Visitors cannot
 choose a palette; a skin's palettes and the seed colors (see "Seed colors") are chosen by the administrator.
 
+One color is written once per mode where several roles share it: the accent's colored text refers to it (`--link`,
+`--info`, `--mark-soft-text` and `--info-soft-text` are `var(--accent)`), and the fills of the main action's color to
+the main action (`--primary-border` and `--mark` are `var(--primary-bg)`), so a palette that changes `--accent` or
+`--primary-bg` changes those roles too, unless it writes them itself. `--accent` and `--primary-bg` stay apart, since
+seed colors treat text and fills differently (see "Seed colors"), and so does `--choice-accent`, which keeps the light
+accent in dark mode.
+
 Stylesheets contain no literal colors: every color is a `var(--…)` from the scheme. The black in the SVG masks in
 `composer.css` only gives the mask its shape. Reuse a role where its meaning fits. When a component needs a color of
 its own, as the tags and the favorite button do, add a token named after its use to `light`, and to `dark` where it
@@ -144,7 +151,8 @@ the like); the seeds are not variables of the contract.
   what it refers to; shadows, the backdrop, status colors and tags keep the skin's values unless a pair below needs
   them raised. A literal color takes its hue and chroma from its seed and its lightness from the skin's own value in
   that mode (in OKLCH), and a translucent one keeps its alpha. In light mode the fills are the primary itself, in dark
-  mode the primary at the skin's lightness for that fill; a hovered fill or text keeps the skin's step from its base.
+  mode the primary at the skin's lightness for that fill; a hovered fill or text keeps the skin's step from its base,
+  read through `var()` where the base refers to another token (the base scheme's `--link` and `--mark` do).
 - **Contrast.** Text on a fill is white or the light mode's `--text-strong`, whichever stands out more, and a fill that
   still falls short of 4.5:1 moves away from it. Then every pair is raised to its minimum by moving the text's
   lightness no further than needed (black or white when no lightness is enough): the pairs of [skins.md](skins.md),

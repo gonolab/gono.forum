@@ -1035,7 +1035,7 @@ mod tests {
                 "contract = 1\nid = \"ruled\"\nversion = \"1.0.0\"\nname = { en = \"Ruled\" }\n[palettes]\ndefault = \"main\"\nvariants = [\"night\"]\n[frame]\nmasthead_height = \"52px\"\n",
             ),
             ("palettes/main.json", r##"{"light":{"--accent":"#0f766e"}}"##),
-            ("palettes/night.json", r##"{"shared":{"--accent":"#115e59"}}"##),
+            ("palettes/night.json", r##"{"light":{"--accent":"#115e59"}}"##),
             ("skin.css", ".pane { border: 0; font-weight: 700; }"),
             ("README.md", "notes"),
         ])
@@ -1122,7 +1122,7 @@ mod tests {
             r##"{"extends":"dusk","light":{"--link":"#0b5c56"}}"##,
             &[(
                 "palettes/dusk.json",
-                r##"{"shared":{"--accent":"#115e59"}}"##,
+                r##"{"light":{"--accent":"#115e59"}}"##,
             )],
         );
         assert_eq!(based.findings, []);
@@ -1130,7 +1130,7 @@ mod tests {
             r##"{"extends":"main"}"##,
             &[(
                 "palettes/dusk.json",
-                r##"{"shared":{"--accent":"#115e59"}}"##,
+                r##"{"light":{"--accent":"#115e59"}}"##,
             )],
         );
         assert!(matches!(
