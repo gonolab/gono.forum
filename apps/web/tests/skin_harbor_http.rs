@@ -98,10 +98,7 @@ async fn harbor_spans_its_bands_and_gives_threads_the_page() {
         .scalar("SELECT COUNT(*) FROM gonof_forum_thread WHERE displayorder > 0 AND opening_summary <> ''")
         .await;
     assert!(pinned > 0);
-    assert!(
-        home.body
-            .contains("<p class=\"row-opening-excerpt\">")
-    );
+    assert!(home.body.contains("<p class=\"row-opening-excerpt\">"));
     let excerpts = home.body.matches("row-opening-excerpt").count();
     assert!(
         excerpts >= 1 && excerpts <= home.body.matches("rows__item--pinned").count(),

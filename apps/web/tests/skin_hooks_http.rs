@@ -357,9 +357,7 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     let pinned = opening_tag(row(&home, PINNED));
     assert!(pinned.contains("data-state=\"pinned\"") && !pinned.contains("data-kind"));
     assert!(row(&home, PINNED).contains("<span class=\"row-labels\">"));
-    assert!(
-        row(&home, PINNED).contains("<span class=\"row-icon row-icon--pinned\">")
-    );
+    assert!(row(&home, PINNED).contains("<span class=\"row-icon row-icon--pinned\">"));
     assert!(row(&home, PINNED).contains("<span class=\"sr-only\">Pinned</span>"));
 
     let featured = opening_tag(row(&home, FEATURED));
@@ -370,10 +368,7 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
     assert!(poll.contains(&format!("data-board=\"{ai}\"")));
     assert!(poll.contains("data-kind=\"poll\"") && poll.contains("data-state=\"closed\""));
     assert!(row(&home, LOCKED_POLL).contains("<span class=\"tag tag--poll\">"));
-    assert!(
-        row(&home, LOCKED_POLL)
-            .contains("<span class=\"row-icon row-icon--locked\">")
-    );
+    assert!(row(&home, LOCKED_POLL).contains("<span class=\"row-icon row-icon--locked\">"));
     assert!(row(&home, LOCKED_POLL).contains("<span class=\"sr-only\">Locked</span>"));
 
     // The highest floor, for site.js to compare with what the reader saw (docs/skins.md, "Unread").
@@ -453,9 +448,21 @@ async fn list_rows_carry_their_classes_states_and_optional_elements() {
         let badge = &tagline[tagline.find("<a ").unwrap()..];
         badge[..badge.find('>').unwrap()].ends_with(" hidden")
     };
-    assert!(copy_hidden(row(&board, FEATURED)), "{}", row(&board, FEATURED));
-    assert!(!copy_hidden(row(&board, LOCKED_POLL)), "{}", row(&board, LOCKED_POLL));
-    assert!(!copy_hidden(row(&home, FEATURED)), "{}", row(&home, FEATURED));
+    assert!(
+        copy_hidden(row(&board, FEATURED)),
+        "{}",
+        row(&board, FEATURED)
+    );
+    assert!(
+        !copy_hidden(row(&board, LOCKED_POLL)),
+        "{}",
+        row(&board, LOCKED_POLL)
+    );
+    assert!(
+        !copy_hidden(row(&home, FEATURED)),
+        "{}",
+        row(&home, FEATURED)
+    );
 
     // Every pinned row a page shows after its first is marked extra, which phones leave out: the first cross-forum
     // pin stays, and with cross-forum pins every pinned row of the list is extra.
@@ -551,9 +558,12 @@ async fn thread_profile_and_directory_hooks_are_present() {
         "<p class=\"thread-head__tags\">\n          <span class=\"thread-head__board\"><a class=\"board-chip\" href=\"/showcase\">Showcase</a></span>"
     ), "{thread}");
     let poll = page(&app, &format!("/thread-{LOCKED_POLL}"), None).await;
-    assert!(poll.contains(
-        "<span class=\"thread-head__board\"><a class=\"board-chip\" href=\"/ai\">AI</a></span>"
-    ), "{poll}");
+    assert!(
+        poll.contains(
+            "<span class=\"thread-head__board\"><a class=\"board-chip\" href=\"/ai\">AI</a></span>"
+        ),
+        "{poll}"
+    );
     // The action icons are <use> references to symbols drawn once per page.
     assert_eq!(
         thread

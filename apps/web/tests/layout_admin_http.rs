@@ -944,7 +944,11 @@ async fn publishing_a_previewed_skin_asks_first_about_a_changed_layout() {
     let asked = post_with_cookie(&site, "/manage/skins/preview/publish", &sealed, &[]).await;
     assert_eq!(asked.status, StatusCode::OK, "{}", asked.body);
     assert!(asked.body.contains("data-layout-switch"), "{}", asked.body);
-    assert!(asked.body.contains("<code>side.nav</code>"), "{}", asked.body);
+    assert!(
+        asked.body.contains("<code>side.nav</code>"),
+        "{}",
+        asked.body
+    );
     assert!(!asked.body.contains("data-layout-hidden"), "{}", asked.body);
     assert!(
         asked

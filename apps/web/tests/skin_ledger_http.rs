@@ -509,9 +509,11 @@ async fn ledger_ends_threads_and_the_side_column_as_discourse_does() {
         "<section class=\"reply-box\"",
     );
     assert!(!foot_summary.contains(" id=\""), "{foot_summary}");
-    assert!(plain.body.contains(
-        "<a class=\"floor__action floor__action--reply\" href=\"#reply-editor\">"
-    ));
+    assert!(
+        plain
+            .body
+            .contains("<a class=\"floor__action floor__action--reply\" href=\"#reply-editor\">")
+    );
     assert!(
         plain
             .body

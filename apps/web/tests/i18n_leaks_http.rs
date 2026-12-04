@@ -288,7 +288,14 @@ async fn english_frame_has_no_untranslated_text() {
     );
     let (_, page) = http.page("/", None).await;
     // The default skin's side column: the site's destinations and the heading over the board tree.
-    for label in ["New thread", "All threads", "Newest threads", "Featured", "All forums", "Leaderboard"] {
+    for label in [
+        "New thread",
+        "All threads",
+        "Newest threads",
+        "Featured",
+        "All forums",
+        "Leaderboard",
+    ] {
         assert!(
             page.contains(&format!("<span class=\"block-site__label\">{label}</span>")),
             "{label}"
@@ -303,7 +310,9 @@ async fn english_frame_has_no_untranslated_text() {
     f.global.refresh_all().await.unwrap();
     let (_, top) = http.page("/", None).await;
     assert!(top.contains("<summary class=\"masthead__board forum-more__toggle\">More<svg"));
-    set_setting(&f.db, "settings.layout.body", "").await.unwrap();
+    set_setting(&f.db, "settings.layout.body", "")
+        .await
+        .unwrap();
     f.global.refresh_all().await.unwrap();
     assert!(
         page.contains(">Gono Forum</a>"),
